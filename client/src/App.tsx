@@ -1,0 +1,68 @@
+import { lazy } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { ConsentGate } from './components/ConsentGate';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { AuthProvider } from './context/AuthContext';
+import { SaveHistoryProvider } from './context/SaveHistoryContext';
+import { EmptyState } from './components/ui';
+
+const HomePage = lazy(() => import('./pages/HomePage').then((module) => ({ default: module.HomePage })));
+const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })));
+const JournalPage = lazy(() => import('./pages/JournalPage').then((module) => ({ default: module.JournalPage })));
+const MoodPage = lazy(() => import('./pages/MoodPage').then((module) => ({ default: module.MoodPage })));
+const CommunityPage = lazy(() => import('./pages/CommunityPage').then((module) => ({ default: module.CommunityPage })));
+const CommunityDetailPage = lazy(() =>
+  import('./pages/CommunityPage').then((module) => ({ default: module.CommunityDetailPage }))
+);
+const CounsellingPage = lazy(() =>
+  import('./pages/CounsellingPage').then((module) => ({ default: module.CounsellingPage }))
+);
+const CrisisPage = lazy(() => import('./pages/CrisisPage').then((module) => ({ default: module.CrisisPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
+const CareerPage = lazy(() => import('./pages/CareerPage').then((module) => ({ default: module.CareerPage })));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then((module) => ({ default: module.FeedbackPage })));
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage }))
+);
+
+function NotFoundPage() {
+  const { t } = useLanguage();
+  return (
+    <EmptyState
+      title={t('notFoundTitle')}
+      text={t('notFoundText')}
+      action={<a href="/" className="btn-primary">{t('backHome')}</a>}
+    />
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AuthProvider>
+        <SaveHistoryProvider>
+        <ConsentGate />
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<HomePage />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="journal" element={<JournalPage />} />
+            <Route path="mood" element={<MoodPage />} />
+            <Route path="community" element={<CommunityPage />} />
+            <Route path="community/:slug" element={<CommunityDetailPage />} />
+            <Route path="counselling" element={<CounsellingPage />} />
+            <Route path="crisis" element={<CrisisPage />} />
+            <Route path="career" element={<CareerPage />} />
+            <Route path="feedback" element={<FeedbackPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="privacy" element={<Navigate to="/settings" replace />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+        </SaveHistoryProvider>
+      </AuthProvider>
+    </LanguageProvider>
+  );
+}

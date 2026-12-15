@@ -1,0 +1,402 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-cream text-ink font-sans antialiased;
+  background-image:
+    radial-gradient(circle at 15% 5%, rgba(7, 138, 203, 0.08), transparent 32rem),
+    radial-gradient(circle at 85% 25%, rgba(255, 193, 91, 0.1), transparent 30rem),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  min-height: 100vh;
+}
+
+::selection {
+  background: #078ACB;
+  color: #ffffff;
+}
+
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .panel {
+    @apply rounded-xl border border-blue-100 bg-white/90 shadow-card backdrop-blur;
+  }
+
+  .panel-strong {
+    @apply rounded-xl border border-blue-200 bg-white shadow-soft;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/20;
+  }
+
+  .btn-secondary {
+    @apply btn border border-blue-200 bg-white text-blue-700 hover:border-blue-300 hover:bg-blue-50;
+  }
+
+  .btn-gold {
+    @apply btn bg-gold-500 text-navy-900 hover:bg-gold-400 shadow-sm shadow-gold-500/20;
+  }
+
+  .btn-ghost {
+    @apply btn text-blue-700 hover:bg-blue-50;
+  }
+
+  .btn-danger {
+    @apply btn bg-rose-600/90 text-white hover:bg-rose-700/90 shadow-sm shadow-rose-600/15;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-blue-200 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-blue-400/60 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-blue-500;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700;
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.22em] text-blue-600;
+  }
+
+  .font-display {
+    font-weight: 600;
+  }
+
+  .display-title {
+    @apply font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl lg:text-6xl;
+  }
+
+  .section-title {
+    @apply font-display text-3xl font-semibold leading-tight text-ink sm:text-4xl;
+  }
+
+  .muted {
+    @apply text-sm leading-relaxed text-blue-400;
+  }
+
+  .nav-link {
+    @apply rounded-lg px-3.5 py-2 text-sm font-medium text-blue-500 transition hover:bg-blue-50 hover:text-blue-700;
+  }
+
+  .nav-link-active {
+    @apply rounded-lg bg-blue-100 px-3.5 py-2 text-sm font-semibold text-blue-700;
+  }
+
+  .risk-low {
+    @apply border-green-200 bg-green-50 text-green-800;
+  }
+
+  .risk-moderate {
+    border-color: #ffe3b7;
+    background-color: #fff8ed;
+    color: #994d20;
+  }
+
+  .risk-high {
+    border-color: #ffd080;
+    background-color: #fff8ed;
+    color: #994d20;
+  }
+
+  .risk-crisis {
+    @apply border-rose-200 bg-rose-50 text-rose-800;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-blue-100/60;
+  }
+
+  .card-hover {
+    @apply transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1;
+  }
+
+  .focus-ring {
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2;
+  }
+
+  /* Continuous animations - respect reduced motion, contained to prevent layout thrashing */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-float-gentle,
+    .animate-pulse-slow,
+    .animate-spin-slow,
+    .animate-pulse-glow,
+    .animate-bounce-subtle,
+    .animate-slide-right,
+    .animate-float-slow,
+    .animate-shimmer::before,
+    .avatar-bob,
+    .avatar-blink,
+    .avatar-talk,
+    .avatar-wave,
+    .avatar-progress,
+    .avatar-equalizer {
+      animation: none !important;
+    }
+  }
+
+  @keyframes float-gentle {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-8px) rotate(1deg); }
+    50% { transform: translateY(-4px) rotate(0deg); }
+    75% { transform: translateY(-6px) rotate(-1deg); }
+  }
+
+  @keyframes pulse-slow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.85; transform: scale(1.02); }
+  }
+
+  @keyframes spin-slow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(7, 138, 203, 0.3), 0 10px 35px -24px rgba(7, 138, 203, 0.35); }
+    50% { box-shadow: 0 0 30px rgba(7, 138, 203, 0.5), 0 10px 35px -24px rgba(7, 138, 203, 0.5); }
+  }
+
+  @keyframes bounce-subtle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+
+  @keyframes slide-right {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(3px); }
+  }
+
+  @keyframes float-slow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .animate-float-gentle {
+    animation: float-gentle 6s ease-in-out infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .animate-pulse-slow {
+    animation: pulse-slow 3s ease-in-out infinite;
+    will-change: transform, opacity;
+    contain: layout paint;
+  }
+
+  .animate-spin-slow {
+    animation: spin-slow 8s linear infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 2.5s ease-in-out infinite;
+    will-change: box-shadow;
+    contain: layout paint;
+  }
+
+  .animate-bounce-subtle {
+    animation: bounce-subtle 2s ease-in-out infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .animate-slide-right {
+    animation: slide-right 2s ease-in-out infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .animate-float-slow {
+    animation: float-slow 3s ease-in-out infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .animate-shimmer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    transform: translateX(-100%);
+    animation: shimmer 3s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  /* Icon personality animations */
+  @keyframes icon-chat {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    15% { transform: scale(1.1) rotate(-5deg); }
+    30% { transform: scale(1.05) rotate(3deg); }
+    45% { transform: scale(1.1) rotate(-3deg); }
+    60% { transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes icon-mood {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.15); }
+    50% { transform: scale(1) rotate(5deg); }
+    75% { transform: scale(1.1); }
+  }
+
+  @keyframes icon-community {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    20% { transform: translateX(-3px) rotate(-3deg); }
+    40% { transform: translateX(3px) rotate(3deg); }
+    60% { transform: translateX(-2px) rotate(-2deg); }
+    80% { transform: translateX(2px) rotate(2deg); }
+  }
+
+  @keyframes icon-counsel {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    30% { transform: scale(1.1); }
+    50% { transform: scale(1) translateY(-2px); }
+    70% { transform: scale(1.05) rotate(2deg); }
+  }
+
+  @keyframes icon-crisis {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(10deg) scale(1.1); }
+    50% { transform: rotate(-10deg) scale(1.05); }
+    75% { transform: rotate(5deg) scale(1.1); }
+  }
+
+  @keyframes icon-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-4px) rotate(2deg); }
+  }
+
+  /* Avatar explainer video - contained animations */
+  .avatar-bob,
+  .avatar-blink,
+  .avatar-talk,
+  .avatar-wave {
+    transform-box: fill-box;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .avatar-bob {
+    transform-origin: center bottom;
+    animation: avatar-bob 4.8s ease-in-out infinite;
+  }
+
+  .avatar-blink {
+    transform-origin: center;
+    animation: avatar-blink 4.2s infinite;
+  }
+
+  .avatar-talk {
+    transform-origin: center;
+    animation: avatar-talk 380ms ease-in-out infinite;
+  }
+
+  .avatar-wave {
+    transform-origin: 20% 100%;
+    animation: avatar-wave 2.6s ease-in-out infinite;
+  }
+
+  .avatar-progress {
+    animation: avatar-progress 8s linear infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .avatar-equalizer > span {
+    transform-origin: center bottom;
+    animation: avatar-equalizer 720ms ease-in-out infinite;
+    will-change: transform;
+    contain: layout paint;
+  }
+
+  .avatar-equalizer > span:nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  .avatar-equalizer > span:nth-child(3) {
+    animation-delay: 240ms;
+  }
+
+  .avatar-equalizer > span:nth-child(4) {
+    animation-delay: 360ms;
+  }
+
+  .avatar-video[data-playing='false'] .avatar-talk,
+  .avatar-video[data-playing='false'] .avatar-wave,
+  .avatar-video[data-playing='false'] .avatar-progress,
+  .avatar-video[data-playing='false'] .avatar-equalizer > span {
+    animation-play-state: paused;
+  }
+
+  /* Header breathing exercise */
+  @keyframes breath-in {
+    from { transform: scale(0.78); }
+    to { transform: scale(1.05); }
+  }
+
+  @keyframes breath-hold {
+    0%, 100% { transform: scale(1.05); }
+  }
+
+  @keyframes breath-out {
+    from { transform: scale(1.05); }
+    to { transform: scale(0.78); }
+  }
+
+  .breath-circle {
+    will-change: transform;
+    transition: transform 500ms ease;
+  }
+
+  .breath-circle[data-running='false'] {
+    transform: scale(0.88);
+  }
+
+  .breath-circle[data-running='true'][data-phase='in'] {
+    animation: breath-in 4s ease-in-out forwards;
+  }
+
+  .breath-circle[data-running='true'][data-phase='hold'] {
+    animation: breath-hold 4s ease-in-out forwards;
+  }
+
+  .breath-circle[data-running='true'][data-phase='out'] {
+    animation: breath-out 6s ease-in-out forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-bob,
+    .avatar-blink,
+    .avatar-talk,
+    .avatar-wave,
+    .avatar-progress,
+    .avatar-equalizer > span,
+    .breath-circle {
+      animation: none;
+    }
+  }
+}

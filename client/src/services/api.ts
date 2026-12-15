@@ -1,0 +1,221 @@
+import axios from 'axios';
+import type {
+  AuthUser,
+  CareerGuidance,
+  CareerInterest,
+  ChatMessage,
+  ChatSession,
+  Community,
+  CommunityPost,
+  Consent,
+  CounselingRequest,
+  Counselor,
+  CrisisContact,
+  EducationLevel,
+  FeedbackPayload,
+  FeedbackSummary,
+  JournalEntry,
+  JournalPrompt,
+  Language,
+  Metrics,
+  ModelQuality,
+  ModerationQueue,
+  ReviewAction,
+  ReportReason,
+  ReviewDecision,
+  RiskLevel,
+  SafetyEvent,
+  MoodEntry,
+  MoodSummary,
+  RiskInfo
+} from '../types';
+
+export const http = axios.create({
+  baseURL: '/api',
+  withCredentials: true,
+  timeout: 20000
+});
+
+export function getApiError(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const message = error.response?.data?.message;
+    if (typeof message === 'string') return message;
+  }
+  return fallback;
+}
+
+export const api = {
+  auth: {
+    me: () => http.get<AuthUser>('/auth/me').then((response) => response.data),
+    login: (payload: { email: string; password: string }) =>
+      http.post<AuthUser>('/auth/login', payload).then((response) => response.data),
+    logout: () => http.post('/auth/logout').then((response) => response.data),
+    createKey: (payload: { pin: string; language?: Language }) =>
+      http.post<AuthUser>('/auth/key', payload).then((response) => response.data),
+    restoreKey: (payload: { privateKey: string; pin: string }) =>
+      http.post<AuthUser>('/auth/key/restore', payload).then((response) => response.data),
+    rotateKey: (pin: string) =>
+      http.post<{ privateKey: string }>('/auth/key/rotate', { pin }).then((response) => response.data),
+    unlock: (pin: string) => http.post('/auth/unlock', { pin }).then((response) => response.data),
+    lock: () => http.post('/auth/lock').then((response) => response.data),
+    setPin: (payload: { currentPin?: string; newPin: string }) =>
+      http.post('/auth/pin', payload).then((response) => response.data)
+  },
+  chat: {
+    list: () => http.get<ChatSession[]>('/chat/sessions').then((response) => response.data),
+    create: (language: Language) =>
+      http.post<ChatSession>('/chat/sessions', { language }).then((response) => response.data),
+    messages: (id: string) =>
+      http.get<ChatMessage[]>(`/chat/sessions/${id}/messages`).then((response) => response.data),
+    send: (id: string, payload: { text: string; language: Language }) =>
+      http
+        .post<{
+          userMessage: ChatMessage;
+          reply: ChatMessage;
+          risk: RiskInfo;
+          crisisContacts: CrisisContact[];
+          sessionTitle?: string;
+        }>(`/chat/sessions/${id}/messages`, payload)
+        .then((response) => response.data),
+    remove: (id: string) => http.delete(`/chat/sessions/${id}`).then((response) => response.data)
+  },
+  journal: {
+    prompts: (language: Language) =>
+      http.get<JournalPrompt[]>('/journal/prompts', { params: { language } }).then((response) => response.data),
+    list: () => http.get<JournalEntry[]>('/journal/entries').then((response) => response.data),
+    create: (payload: {
+      promptId: string;
+      content: string;
+      mood?: number;
+      tags?: string[];
+      language: Language;
+    }) => http.post<{ entry: JournalEntry; risk: RiskInfo }>('/journal/entries', payload).then((response) => response.data),
+    remove: (id: string) => http.delete(`/journal/entries/${id}`).then((response) => response.data)
+  },
+  mood: {
+    list: () => http.get<MoodEntry[]>('/mood').then((response) => response.data),
+    save: (payload: MoodEntry) => http.post<MoodEntry>('/mood', payload).then((response) => response.data),
+    summary: (days = 14) =>
+      http.get<MoodSummary>('/mood/summary', { params: { days } }).then((response) => response.data),
+    remove: (id: string) => http.delete(`/mood/${id}`).then((response) => response.data)
+  },
+  communities: {
+    list: () => http.get<Community[]>('/communities').then((response) => response.data),
+    posts: (slug: string, status?: 'all') =>
+      http
+        .get<{ community: Community; posts: CommunityPost[] }>(`/communities/${slug}/posts`, { params: { status } })
+        .then((response) => response.data),
+    createPost: (slug: string, payload: { content: string; language: Language; replyToId?: string }) =>
+      http
+        .post<{
+          post: CommunityPost;
+          status: string;
+          moderationMessage: string | null;
+          risk: RiskInfo;
+          crisisContacts: CrisisContact[];
+        }>(`/communities/${slug}/posts`, payload)
+        .then((response) => response.data),
+    react: (id: string) =>
+      http.post<{ reactions: number; reacted: boolean }>(`/communities/posts/${id}/react`).then((response) => response.data),
+    report: (id: string, reason: ReportReason) =>
+      http.post(`/communities/posts/${id}/report`, { reason }).then((response) => response.data),
+    moderate: (id: string, status: 'published' | 'removed') =>
+      http.patch(`/communities/posts/${id}/moderate`, { status }).then((response) => response.data)
+  },
+  counseling: {
+    counselors: (language: Language) =>
+      http.get<Counselor[]>('/counseling/counselors', { params: { language } }).then((response) => response.data),
+    request: (payload: {
+      counselorId?: string;
+      message: string;
+      language: Language;
+      urgency: 'low' | 'medium' | 'high';
+      contactPreference: 'in_app' | 'email';
+      email?: string;
+    }) =>
+      http
+        .post<{
+          request: CounselingRequest;
+          counselor: { id: string; displayName: string; responseTimeHours: number };
+          risk: RiskInfo;
+          crisisContacts: CrisisContact[];
+        }>('/counseling/requests', payload)
+        .then((response) => response.data),
+    requests: () => http.get<CounselingRequest[]>('/counseling/requests').then((response) => response.data),
+    followUp: (id: string, text: string) =>
+      http
+        .post<{ request: CounselingRequest; risk: RiskInfo; crisisContacts: CrisisContact[] }>(
+          `/counseling/requests/${id}/messages`,
+          { text }
+        )
+        .then((response) => response.data),
+    inbox: (status?: 'all') =>
+      http.get<CounselingRequest[]>('/counseling/inbox', { params: { status } }).then((response) => response.data),
+    respond: (id: string, payload: { status?: 'accepted' | 'declined' | 'completed'; response?: string }) =>
+      http.patch<CounselingRequest>(`/counseling/requests/${id}/respond`, payload).then((response) => response.data)
+  },
+  crisis: {
+    contacts: () => http.get<CrisisContact[]>('/crisis/contacts').then((response) => response.data),
+    alert: (reason: string, language: Language) =>
+      http
+        .post<{ ok: boolean; message: string; contacts: CrisisContact[] }>('/crisis/alert', { reason, language })
+        .then((response) => response.data)
+  },
+  privacy: {
+    consent: () => http.get<{ consent: Consent | null }>('/privacy/consent').then((response) => response.data),
+    saveConsent: (payload: { version: string; analyticsOptIn: boolean; emergencyUnderstanding: boolean }) =>
+      http.post<{ consent: Consent }>('/privacy/consent', payload).then((response) => response.data),
+    exportData: async () => {
+      const response = await http.get('/privacy/export', { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'urumuri-data-export.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    },
+    deleteAll: () => http.delete('/privacy/me').then((response) => response.data)
+  },
+  moderation: {
+    queue: () => http.get<ModerationQueue>('/moderation/queue').then((response) => response.data),
+    metrics: () => http.get<Metrics>('/moderation/metrics').then((response) => response.data),
+    reviewEvent: (
+      id: string,
+      payload: { decision: ReviewDecision; reviewerLevel?: RiskLevel; action?: ReviewAction; note?: string }
+    ) => http.patch<SafetyEvent>(`/moderation/safety-events/${id}/review`, payload).then((response) => response.data),
+    modelQuality: () => http.get<ModelQuality>('/moderation/model-quality').then((response) => response.data)
+  },
+  career: {
+    options: (language: Language) =>
+      http
+        .get<{ interests: Array<{ id: CareerInterest; label: string }>; educationLevels: EducationLevel[] }>(
+          '/career/options',
+          { params: { language } }
+        )
+        .then((response) => response.data),
+    guidance: (payload: { interests: CareerInterest[]; educationLevel: EducationLevel; concern?: string; language: Language }) =>
+      http
+        .post<{ guidance: CareerGuidance; risk: RiskInfo; crisisContacts: CrisisContact[] }>('/career/guidance', payload)
+        .then((response) => response.data)
+  },
+  feedback: {
+    mine: () =>
+      http
+        .get<{ version: string; submitted: boolean; susScore: number | null }>('/feedback/mine')
+        .then((response) => response.data),
+    submit: (payload: FeedbackPayload) =>
+      http.post<{ submitted: boolean; susScore: number }>('/feedback', payload).then((response) => response.data),
+    summary: () => http.get<FeedbackSummary>('/feedback/summary').then((response) => response.data)
+  },
+  research: {
+    track: (payload: {
+      event: string;
+      feature?: string;
+      language: Language;
+      riskLevel?: RiskInfo['level'];
+      meta?: Record<string, string | number | boolean>;
+    }) => http.post('/research/events', payload).catch(() => undefined)
+  }
+};

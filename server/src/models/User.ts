@@ -1,0 +1,22 @@
+import { Schema, model, InferSchemaType } from 'mongoose';
+
+const userSchema = new Schema(
+  {
+    publicId: { type: String, required: true, unique: true, index: true },
+    emailHash: { type: String, unique: true, sparse: true, index: true },
+    passwordHash: { type: String, select: false },
+    // Private-key accounts: no email, only a keyed hash of a random key plus a hashed PIN.
+    keyHash: { type: String, unique: true, sparse: true, index: true },
+    pinHash: { type: String, select: false },
+    pinFailures: { type: Number, default: 0, select: false },
+    pinLockedUntil: { type: Date, default: null, select: false },
+    role: { type: String, enum: ['user', 'counsellor', 'admin'], default: 'user' },
+    language: { type: String, enum: ['en', 'rw'], default: 'en' },
+    lastSeenAt: { type: Date, default: Date.now },
+    deletedAt: { type: Date, default: null }
+  },
+  { timestamps: true }
+);
+
+export type UserDocument = InferSchemaType<typeof userSchema>;
+export const User = model('User', userSchema);

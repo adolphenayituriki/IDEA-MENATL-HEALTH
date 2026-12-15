@@ -1,0 +1,101 @@
+﻿import bcrypt from 'bcryptjs';
+import { connectDatabase, disconnectDatabase } from '../db.js';
+import { env } from '../config/env.js';
+import { CrisisContact } from '../models/CrisisContact.js';
+import { Community } from '../models/Community.js';
+import { User } from '../models/User.js';
+import { Counselor } from '../models/Counselor.js';
+import { Post } from '../models/Post.js';
+import { crisisContactsSeed, communitiesSeed } from '../data/seedData.js';
+import { hashEmail, encrypt, randomId } from '../utils/crypto.js';
+
+async function seed(): Promise<void> {
+  await connectDatabase();
+
+  for (const contact of crisisContactsSeed) {
+    await CrisisContact.findOneAndUpdate(
+      { name: contact.name, phone: contact.phone },
+      { $set: { ...contact, active: true } },
+      { upsert: true }
+    );
+  }
+
+  for (const community of communitiesSeed) {
+    await Community.findOneAndUpdate(
+      { slug: community.slug },
+      { $set: { ...community, isActive: true } },
+      { upsert: true }
+    );
+  }
+
+  const emailHash = hashEmail(env.SEED_COUNSELLOR_EMAIL);
+  let counsellorUser = await User.findOne({ emailHash, deletedAt: null });
+  if (!counsellorUser) {
+    counsellorUser = await User.create({
+      publicId: randomId(),
+      emailHash,
+      passwordHash: await bcrypt.hash(env.SEED_COUNSELLOR_PASSWORD, 12),
+      role: 'counsellor',
+      language: 'en'
+    });
+  }
+
+  const existingCounselor = await Counselor.findOne({ userId: counsellorUser._id });
+  if (!existingCounselor) {
+    await Counselor.create({
+      userId: counsellorUser._id,
+      displayName: 'Florence M.',
+      title: 'Licensed counsellor',
+      bio: {
+        en: 'A warm, practical counsellor who supports young adults with stress, grief, relationships, and finding next steps.',
+        rw: 'Umujyanama ufite urugwiro kandi ufasha urubyiruko mu munaniro, agahinda, imibanire no gushaka intambwe zikurikira.'
+      },
+      languages: ['en', 'rw'],
+      specialties: ['Stress', 'Grief', 'Relationships', 'Young adults'],
+      verified: true,
+      acceptingRequests: true,
+      responseTimeHours: 48
+    });
+  }
+
+  const supportCommunity = await Community.findOne({ slug: 'hope-and-recovery' });
+  if (supportCommunity && (await Post.countDocuments({ ownerId: 'seed-community' })) === 0) {
+    const samplePosts = [
+      {
+        alias: 'Urumuri Team',
+        content: {
+          en: 'Welcome. This is a moderated space. You can share a small step, ask for support, or simply read. If you are in danger, please use the crisis button.',
+          rw: 'Murakaza neza. Aha ni ahantu hagenzurwa. Ushobora gusangiza intambwe nto, gusaba inkunga, cyangwa gusoma gusa. Niba uri mu kaga, koresha buto y’ubufasha bwihutirwa.'
+        }
+      },
+      {
+        alias: 'Gentle Hill',
+        content: {
+          en: 'I started writing one sentence in the journal every night. It does not fix everything, but it helps me notice what I am carrying.',
+          rw: 'Natangiye kwandika interuro imwe muri journal buri joro. Ntibikemura byose, ariko binfasha kumenya ibiremereye ndi kwitwaza.'
+        }
+      }
+    ];
+
+    for (const post of samplePosts) {
+      await Post.create({
+        communityId: supportCommunity._id,
+        ownerId: 'seed-community',
+        alias: post.alias,
+        ciphertext: encrypt(post.content.en),
+        status: 'published',
+        risk: { level: 'low', score: 0.05 }
+      });
+    }
+  }
+
+  console.log('Seed complete');
+  console.log(`Counsellor login: ${env.SEED_COUNSELLOR_EMAIL}`);
+  await disconnectDatabase();
+}
+
+seed().catch(async (error) => {
+  console.error('Seed failed', error);
+  await disconnectDatabase();
+  process.exit(1);
+});

@@ -1,0 +1,52 @@
+import path from 'node:path';
+import { z } from 'zod';
+import dotenv from 'dotenv';
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+
+const schema = z.object({
+  PORT: z.coerce.number().default(4000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  CLIENT_URL: z.string().default('http://localhost:5173'),
+  MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/urumuri'),
+  // Optional, comma separated, e.g. "1.1.1.1,8.8.8.8": DNS servers for Atlas (mongodb+srv) lookups.
+  MONGODB_DNS_SERVERS: z.string().optional(),
+  JWT_SECRET: z.string().min(8).default('change-me-in-production'),
+  COOKIE_SECRET: z.string().min(8).default('change-me-in-production'),
+  DATA_ENCRYPTION_KEY: z.string().default('urumuri-dev-encryption-key'),
+  AI_PROVIDER: z.enum(['local', 'openai', 'gemini']).default('local'),
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
+  RISK_MODEL_PATH: z.string().default('./src/ml/model.json'),
+  ML_DATASET_PATH: z.string().optional(),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900_000),
+  RATE_LIMIT_MAX: z.coerce.number().default(300),
+  SEED_COUNSELLOR_EMAIL: z.string().default('counsellor@urumuri.rw'),
+  SEED_COUNSELLOR_PASSWORD: z.string().default('change-me')
+});
+
+const parsed = schema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('Invalid environment configuration', parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+export const env = parsed.data;
+export const isProduction = env.NODE_ENV === 'production';
+
+// Mental health data must never be protected by a published default secret.
+const insecureDefaults = new Set(['change-me-in-production', 'urumuri-dev-encryption-key', 'change-me']);
+if (isProduction) {
+  const weak = (['JWT_SECRET', 'COOKIE_SECRET', 'DATA_ENCRYPTION_KEY'] as const).filter(
+    (key) => insecureDefaults.has(env[key]) || env[key].length < 32
+  );
+  if (weak.length > 0) {
+    console.error(
+      `Refusing to start in production: ${weak.join(', ')} must be set to unique random values of at least 32 characters.`
+    );
+    process.exit(1);
+  }
+}
