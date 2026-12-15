@@ -1,23 +1,37 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { api } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from './ui';
 
+/** Features where Urumuri keeps what the person writes or shares. Everything else is open to browse. */
+const CONSENT_ROUTES = ['/chat', '/journal', '/mood', '/counselling', '/career'];
+
+function needsConsent(pathname: string): boolean {
+  if (CONSENT_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return true;
+  // The group list is browsable; inside a group people post.
+  return pathname.startsWith('/community/');
+}
+
 export function ConsentGate() {
   const { t, language } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const [open, setOpen] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [emergency, setEmergency] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   // A locked account cannot read its consent yet; check again once it is unlocked.
   const waiting = authLoading || Boolean(user?.locked);
+  const gated = needsConsent(pathname);
 
   useEffect(() => {
     if (waiting) {
@@ -29,7 +43,7 @@ export function ConsentGate() {
       .consent()
       .then(({ consent }) => {
         if (!active) return;
-        setOpen(!consent);
+        setAccepted(Boolean(consent));
         if (consent) {
           setEmergency(consent.emergencyUnderstanding);
           setAnalytics(consent.analyticsOptIn);
@@ -37,7 +51,7 @@ export function ConsentGate() {
         }
       })
       .catch(() => {
-        if (active) setOpen(true);
+        if (active) setAccepted(false);
       })
       .finally(() => {
         if (active) setLoaded(true);
@@ -46,6 +60,17 @@ export function ConsentGate() {
       active = false;
     };
   }, [waiting, user?.userId]);
+
+  // Visitors can look around freely; the agreement is only asked for where Urumuri keeps what they share.
+  useEffect(() => {
+    setOpen(loaded && !waiting && !accepted && gated);
+  }, [loaded, waiting, accepted, gated]);
+
+  const notNow = () => {
+    setOpen(false);
+    setError('');
+    navigate('/', { replace: true });
+  };
 
   const submit = async () => {
     if (!emergency || !privacy) {
@@ -61,7 +86,7 @@ export function ConsentGate() {
         emergencyUnderstanding: emergency
       });
       await api.research.track({ event: 'consent_given', language, meta: { analytics } });
-      setOpen(false);
+      setAccepted(true);
     } catch {
       setError(t('errorGeneric'));
     } finally {
@@ -97,6 +122,9 @@ export function ConsentGate() {
         {error && <p className="text-sm font-medium text-clay-700">{error}</p>}
 
         <div className="flex flex-col-reverse gap-2 border-t border-blue-100 pt-3 sm:flex-row sm:justify-end">
+          <button type="button" className="btn-secondary w-full sm:w-auto" onClick={notNow}>
+            {t('consentNotNow')}
+          </button>
           <button className="btn-primary w-full sm:w-auto" disabled={saving} onClick={submit}>
             {saving ? t('loading') : t('acceptAndContinue')}
           </button>
