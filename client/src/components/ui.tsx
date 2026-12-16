@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import type { RiskLevel } from '../types';
+import { BrandLoader, BrandSpinner } from './BrandLoader';
 
 export function Logo({ size = 'lg' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const { t } = useLanguage();
@@ -117,35 +118,11 @@ export function Modal({
 }
 
 export function Spinner({ label }: { label?: string }) {
-  return (
-    <div className="flex items-center gap-3 text-sm text-dusk" role="status" aria-live="polite">
-      <span className="relative flex h-5 w-5 items-center justify-center">
-        <span className="absolute inset-0 animate-ping rounded-full bg-sage-200 opacity-60" />
-        <span className="relative h-5 w-5 animate-spin rounded-full border-2 border-sage-300 border-t-sage-700" />
-      </span>
-      {label && <span>{label}</span>}
-      <span className="flex items-center gap-1" aria-hidden="true">
-        {[0, 1, 2].map((index) => (
-          <span
-            key={index}
-            className="h-1 w-1 animate-dot rounded-full bg-sage-500"
-            style={{ animationDelay: `${index * 120}ms` }}
-          />
-        ))}
-      </span>
-    </div>
-  );
+  return <BrandSpinner label={label} />;
 }
 
 export function LoadingScreen({ label }: { label?: string }) {
-  return (
-    <div className="panel flex flex-col items-center gap-4 px-6 py-16" role="status" aria-live="polite">
-      <Spinner label={label} />
-      <span className="block h-1 w-40 overflow-hidden rounded-full bg-sage-100" aria-hidden="true">
-        <span className="block h-full w-1/2 animate-loading-bar rounded-full bg-sage-600" />
-      </span>
-    </div>
-  );
+  return <BrandLoader label={label} />;
 }
 
 export function LoadingCards({ count = 4, label }: { count?: number; label?: string }) {

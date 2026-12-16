@@ -185,6 +185,54 @@ function navLinks(lang: SeoLanguage): string {
   ).join('\n          ');
 }
 
+const LOGO_SMALL_PATH = '/icon-192.png';
+
+/**
+ * First-paint splash shown before the app's JavaScript runs: logo plus the speaking companion.
+ * It sits inside #root, so React removes it on mount. If the script never runs it fades away
+ * after a few seconds and leaves the readable page underneath.
+ */
+export function splash(lang: SeoLanguage): string {
+  const css = [
+    '#us-splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#f5f9ff,#ffffff);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b2a4d;animation:us-out .5s ease 7s forwards}',
+    '#us-splash img{width:64px;height:64px;object-fit:contain;border-radius:16px;box-shadow:0 6px 18px -10px rgba(11,63,134,.45)}',
+    '#us-splash .us-face{position:relative;width:112px;height:112px}',
+    '#us-splash .us-face:before{content:"";position:absolute;inset:-10px;border-radius:50%;background:rgba(29,116,216,.18);animation:us-halo 2.2s ease-out infinite}',
+    '#us-splash svg{position:relative;width:112px;height:112px}',
+    '#us-splash .us-mouth{transform-box:fill-box;transform-origin:center;animation:us-talk .9s ease-in-out infinite}',
+    '#us-splash .us-eyes{transform-box:fill-box;transform-origin:center;animation:us-blink 4.2s infinite}',
+    '#us-splash p{margin:0;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px}',
+    '#us-splash .us-bars{display:inline-flex;align-items:flex-end;gap:3px;height:12px}',
+    '#us-splash .us-bars i{display:block;width:3px;height:100%;border-radius:3px;background:#1d74d8;transform-origin:bottom;animation:us-bar .8s ease-in-out infinite}',
+    '#us-splash .us-bars i:nth-child(2){animation-delay:.14s}#us-splash .us-bars i:nth-child(3){animation-delay:.28s}#us-splash .us-bars i:nth-child(4){animation-delay:.42s}',
+    '@keyframes us-talk{0%,100%{transform:scale(1,.35)}20%{transform:scale(.9,1)}40%{transform:scale(1.1,.55)}60%{transform:scale(.85,.95)}80%{transform:scale(1,.45)}}',
+    '@keyframes us-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}',
+    '@keyframes us-halo{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.35);opacity:0}}',
+    '@keyframes us-bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}',
+    '@keyframes us-out{to{opacity:0;visibility:hidden}}',
+    '@media (prefers-reduced-motion:reduce){#us-splash *,#us-splash .us-face:before{animation:none!important}}'
+  ].join('');
+  const face = [
+    '<svg viewBox="0 0 120 120" aria-hidden="true">',
+    '<circle cx="60" cy="60" r="56" fill="#e8f1fd"/>',
+    '<path d="M22 118c4-20 19-30 38-30s34 10 38 30Z" fill="#1d74d8"/>',
+    '<rect x="52" y="76" width="16" height="16" rx="7" fill="#e6b08a"/>',
+    '<circle cx="60" cy="54" r="26" fill="#f3c9a6"/>',
+    '<path d="M34 52c0-18 11-30 26-30s26 12 26 30c-3-6-7-10-14-10-5 0-8-4-12-4-7 0-12 4-19 4-4 0-7 4-7 10Z" fill="#122436"/>',
+    '<g class="us-eyes"><ellipse cx="50" cy="54" rx="2.3" ry="3" fill="#122436"/><ellipse cx="70" cy="54" rx="2.3" ry="3" fill="#122436"/></g>',
+    '<ellipse class="us-mouth" cx="60" cy="66" rx="5" ry="3.2" fill="#a24f3b"/>',
+    '</svg>'
+  ].join('');
+  return [
+    `<div id="us-splash" aria-hidden="true">`,
+    `<style>${css}</style>`,
+    `<img src="${LOGO_SMALL_PATH}" alt="" />`,
+    `<div class="us-face">${face}</div>`,
+    `<p><span class="us-bars"><i></i><i></i><i></i><i></i></span>${escapeHtml(UI_TEXT[lang].loading)}</p>`,
+    `</div>`
+  ].join('');
+}
+
 /**
  * Readable content for the page. React replaces it as soon as the app starts,
  * so people see the full app and crawlers without JavaScript still see real text.
@@ -193,6 +241,7 @@ export function pageBody(page: SeoPage, lang: SeoLanguage): string {
   const copy = page[lang];
   const other: SeoLanguage = lang === 'en' ? 'rw' : 'en';
   const parts = [
+    splash(lang),
     `<div data-seo-static style="${STYLE.wrap}">`,
     `  <header>`,
     `    <a href="${localizedPath('/', lang)}" style="${STYLE.link};font-weight:700;font-size:20px">${SITE_NAME} · ${ORG_NAME}</a>`,
@@ -231,6 +280,7 @@ export function shellHead(lang: SeoLanguage): string {
 
 export function shellBody(lang: SeoLanguage): string {
   return [
+    splash(lang),
     `<div data-seo-static style="${STYLE.wrap}">`,
     `  <nav style="${STYLE.nav}">`,
     `          ${navLinks(lang)}`,
