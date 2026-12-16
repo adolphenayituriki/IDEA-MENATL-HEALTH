@@ -131,8 +131,6 @@ export const api = {
       message: string;
       language: Language;
       urgency: 'low' | 'medium' | 'high';
-      contactPreference: 'in_app' | 'email';
-      email?: string;
     }) =>
       http
         .post<{

@@ -6,7 +6,7 @@ import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk } from '../services/riskService.js';
-import { hashEmail, decrypt, encrypt } from '../utils/crypto.js';
+import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody, languageSchema } from '../middleware/validation.js';
 import { requireRole } from '../middleware/auth.js';
@@ -17,9 +17,9 @@ const requestSchema = z.object({
   counselorId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
   message: z.string().trim().min(5).max(5000),
   language: languageSchema.default('en'),
-  urgency: z.enum(['low', 'medium', 'high']).default('medium'),
-  contactPreference: z.enum(['in_app', 'email']).default('in_app'),
-  email: z.string().email().optional()
+  urgency: z.enum(['low', 'medium', 'high']).default('medium')
+  // Replies only arrive in the app. No email or phone is asked for or kept: an 'email' or
+  // 'contactPreference' sent by an older version of the app is dropped by the schema.
 });
 
 const responseSchema = z
@@ -158,8 +158,7 @@ counselingRouter.post(
       language: req.body.language,
       urgency: assessment.level === 'crisis' || assessment.level === 'high' ? 'high' : req.body.urgency,
       ciphertext: encrypt(req.body.message),
-      contactPreference: req.body.contactPreference,
-      emailHash: req.body.email ? hashEmail(req.body.email) : null,
+      contactPreference: 'in_app',
       risk: { level: assessment.level, score: assessment.score }
     });
 

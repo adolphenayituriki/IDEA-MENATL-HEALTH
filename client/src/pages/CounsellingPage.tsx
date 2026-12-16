@@ -7,7 +7,6 @@ import {
   Inbox,
   LifeBuoy,
   Lock,
-  Mail,
   MessageSquareText,
   PenLine,
   Send,
@@ -22,7 +21,6 @@ import { CrisisContactCards } from '../components/CrisisContactCards';
 import { Flag } from '../components/LanguageToggle';
 
 type Urgency = 'low' | 'medium' | 'high';
-type ContactPreference = 'in_app' | 'email';
 
 const STATUS_STYLE: Record<CounselingRequest['status'], string> = {
   pending: 'border-gold-200 bg-gold-50 text-gold-800',
@@ -122,8 +120,6 @@ export function CounsellingPage() {
   const [requestOpen, setRequestOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [urgency, setUrgency] = useState<Urgency>('medium');
-  const [contactPreference, setContactPreference] = useState<ContactPreference>('in_app');
-  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -185,13 +181,10 @@ export function CounsellingPage() {
         counselorId: selected?.id,
         message,
         language,
-        urgency,
-        contactPreference,
-        email: contactPreference === 'email' ? email.trim() || undefined : undefined
+        urgency
       });
       setRequests((current) => [result.request, ...current]);
       setMessage('');
-      setEmail('');
       setRisk(result.risk);
       setContacts(result.crisisContacts || []);
       setNotice(`${t('requestSent')} ${t('matchedWith')} ${result.counselor.displayName}.`);
@@ -532,38 +525,11 @@ export function CounsellingPage() {
               </div>
             </fieldset>
 
-            <fieldset>
-              <legend className="label">{t('contactPreference')}</legend>
-              <div role="radiogroup" aria-label={t('contactPreference')} className="grid gap-2 sm:grid-cols-2">
-                <OptionCard
-                  selected={contactPreference === 'in_app'}
-                  onSelect={() => setContactPreference('in_app')}
-                  title={t('inApp')}
-                  hint={t('counselInAppHint')}
-                  icon={<Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />}
-                />
-                <OptionCard
-                  selected={contactPreference === 'email'}
-                  onSelect={() => setContactPreference('email')}
-                  title={t('emailOptional')}
-                  hint={t('counselEmailHint')}
-                  icon={<Mail className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />}
-                />
-              </div>
-            </fieldset>
-
-            {contactPreference === 'email' && (
-              <div>
-                <label className="label" htmlFor="counsel-email">{t('email')}</label>
-                <input
-                  id="counsel-email"
-                  type="email"
-                  className="input"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </div>
-            )}
+            {/* Replies only ever arrive in the app: we never ask for an email or phone number. */}
+            <p className="flex items-start gap-2.5 border border-blue-100 bg-blue-50/60 p-3 text-sm leading-relaxed text-navy-700">
+              <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
+              {t('counselReplyHere')}
+            </p>
 
             {notice && <Alert tone="info">{notice}</Alert>}
             {error && <p className="text-sm font-medium text-clay-700">{error}</p>}

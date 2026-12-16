@@ -8,6 +8,7 @@ const counselingRequestSchema = new Schema(
     urgency: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
     ciphertext: { type: Schema.Types.Mixed, required: true },
     contactPreference: { type: String, enum: ['in_app', 'email'], default: 'in_app' },
+    // Kept only so older requests still load; nothing writes it any more.
     emailHash: { type: String, default: null },
     status: {
       type: String,

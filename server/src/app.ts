@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { env, isProduction } from './config/env.js';
 import { attachIdentity, requireUnlocked } from './middleware/auth.js';
+import { connectingIp } from './middleware/clientIp.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { requestContext } from './middleware/validation.js';
 import { authRouter } from './routes/auth.js';
@@ -52,27 +53,22 @@ export function createApp() {
     legacyHeaders: false,
     message: { message: 'Too many requests. Please slow down and try again.', code: 'rate_limited' }
   });
+  // Backstop keyed on the unforgeable connecting address (see connectingIp).
+  const edgeLimiter = rateLimit({
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    limit: env.EDGE_RATE_LIMIT_MAX,
+    keyGenerator: (req) => `edge:${connectingIp(req)}`,
+    standardHeaders: false,
+    legacyHeaders: false,
+    message: { message: 'Too many requests. Please slow down and try again.', code: 'rate_limited' }
+  });
+  app.use('/api', edgeLimiter);
   app.use('/api', limiter);
   app.use('/api', attachIdentity);
   // Everything personal needs the PIN on a locked device. Sign-in and crisis help always stay open.
   app.use('/api', (req, res, next) => {
     if (req.path === '/health' || req.path.startsWith('/auth/') || req.path.startsWith('/crisis')) return next();
     return requireUnlocked(req, res, next);
-  });
-
-  // TEMPORARY: shows the proxy chain so TRUST_PROXY can be set correctly. Remove after checking.
-  app.get('/api/health/proxy-chain', (req, res) => {
-    const pick = (name: string) => (req.headers[name] as string | undefined) ?? null;
-    res.json({
-      xForwardedFor: pick('x-forwarded-for'),
-      xRealIp: pick('x-real-ip'),
-      cfConnectingIp: pick('cf-connecting-ip'),
-      trueClientIp: pick('true-client-ip'),
-      xVercelForwardedFor: pick('x-vercel-forwarded-for'),
-      socket: req.socket.remoteAddress ?? null,
-      trustProxy: env.TRUST_PROXY,
-      reqIp: req.ip
-    });
   });
 
   app.get('/api/health', (_req, res) => {

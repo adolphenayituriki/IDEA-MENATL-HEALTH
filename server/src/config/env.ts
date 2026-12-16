@@ -10,8 +10,12 @@ const schema = z.object({
   // On Render the site and API share one address, which Render provides as RENDER_EXTERNAL_URL.
   CLIENT_URL: z.string().default(process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'),
   // How many proxies sit in front of the server, so rate limits see each visitor's real IP.
-  // 1 = host only (Render). 2 = Vercel forwarding /api to Render.
+  // Measured on the live site (Dec 2026): visitor -> Vercel -> Cloudflare -> Render load balancer
+  // -> Render's local proxy, so production needs 4. Local development has no proxy: 0 or 1.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  // Second, larger limit per address that connected to Cloudflare (cannot be faked). Stops anyone
+  // calling the Render address directly with a forged X-Forwarded-For from escaping the limits.
+  EDGE_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(1500),
   MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/urumuri'),
   // Optional, comma separated, e.g. "1.1.1.1,8.8.8.8": DNS servers for Atlas (mongodb+srv) lookups.
   MONGODB_DNS_SERVERS: z.string().optional(),
