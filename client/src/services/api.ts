@@ -29,6 +29,7 @@ import type {
   MoodSummary,
   RiskInfo
 } from '../types';
+import { OFFLINE_CRISIS_CONTACTS } from '../pwa/crisisContacts';
 
 export const http = axios.create({
   baseURL: '/api',
@@ -155,7 +156,12 @@ export const api = {
       http.patch<CounselingRequest>(`/counseling/requests/${id}/respond`, payload).then((response) => response.data)
   },
   crisis: {
-    contacts: () => http.get<CrisisContact[]>('/crisis/contacts').then((response) => response.data),
+    // Crisis numbers must always show: with no signal or a sleeping server, use the built-in copy.
+    contacts: () =>
+      http
+        .get<CrisisContact[]>('/crisis/contacts', { timeout: 8000 })
+        .then((response) => (Array.isArray(response.data) && response.data.length ? response.data : OFFLINE_CRISIS_CONTACTS))
+        .catch(() => OFFLINE_CRISIS_CONTACTS),
     alert: (reason: string, language: Language) =>
       http
         .post<{ ok: boolean; message: string; contacts: CrisisContact[] }>('/crisis/alert', { reason, language })

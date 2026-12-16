@@ -1,16 +1,40 @@
 {
+  "id": "/",
   "name": "Urumuri – IDEA Mental Health",
   "short_name": "Urumuri",
-  "description": "Private, anonymous mental health support for young people in Rwanda, in Kinyarwanda and English.",
+  "description": "Private, anonymous mental health support for young people in Rwanda, in Kinyarwanda and English. Crisis numbers work offline.",
   "lang": "en",
-  "start_url": "/",
+  "dir": "ltr",
+  "start_url": "/?source=app",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#0b5cab",
+  "theme_color": "#078ACB",
   "categories": ["health", "lifestyle", "medical"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Crisis help / Ubufasha bwihutirwa",
+      "short_name": "Crisis help",
+      "url": "/crisis",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Talk to Urumuri / Vugana na Urumuri",
+      "short_name": "Talk",
+      "url": "/chat",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mood check-in / Kureba uko wiyumva",
+      "short_name": "Mood",
+      "url": "/mood",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

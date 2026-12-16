@@ -7,7 +7,11 @@ import '@fontsource/quicksand/latin-600.css';
 import '@fontsource/quicksand/latin-700.css';
 import App from './App';
 import { addressLanguage, preferredLanguageRedirect } from './seo/languageUrl';
+import { setupPwa } from './pwa/usePwa';
 import './index.css';
+
+// Offline crisis help and the Install button (service worker in production only).
+setupPwa();
 
 // Someone who chose Kinyarwanda before goes straight to the Kinyarwanda address of the same page.
 const redirect = preferredLanguageRedirect();

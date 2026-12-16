@@ -34,6 +34,8 @@ import { CrisisDialog } from './CrisisDialog';
 import { LoadingScreen, Logo } from './ui';
 import { LockScreen } from './PrivateKey';
 import { LanguageToggle } from './LanguageToggle';
+import { InstallApp, OfflineBanner } from './PwaBits';
+import { PageErrorBoundary } from './PageErrorBoundary';
 
 interface NavItem {
   to: string;
@@ -572,23 +574,27 @@ export function Layout() {
                 </div>
                 <LanguageToggle variant="wide" />
               </div>
+              <InstallApp className="mt-4" />
             </div>
           </div>
         )}
       </header>
+      <OfflineBanner />
 
       <main id="main-content" tabIndex={-1} className="flex-1 py-8 outline-none sm:py-12">
         <div className="page-shell">
-          <Suspense fallback={<LoadingScreen label={t('loading')} />}>
-            <div className="animate-fade-up" key={location.pathname}>
-              {/* A locked account shows only the PIN screen; crisis help stays reachable. */}
-              {user?.locked && location.pathname !== '/crisis' ? (
-                <LockScreen onCrisis={openCrisis} />
-              ) : (
-                <Outlet context={{ openCrisis }} />
-              )}
-            </div>
-          </Suspense>
+          <PageErrorBoundary key={location.pathname} onCrisis={openCrisis}>
+            <Suspense fallback={<LoadingScreen label={t('loading')} />}>
+              <div className="animate-fade-up" key={location.pathname}>
+                {/* A locked account shows only the PIN screen; crisis help stays reachable. */}
+                {user?.locked && location.pathname !== '/crisis' ? (
+                  <LockScreen onCrisis={openCrisis} />
+                ) : (
+                  <Outlet context={{ openCrisis }} />
+                )}
+              </div>
+            </Suspense>
+          </PageErrorBoundary>
         </div>
       </main>
 
@@ -610,6 +616,7 @@ export function Layout() {
                   </span>
                 </Link>
                 <p className="mt-5 text-sm leading-relaxed text-navy-700">{t('footerDisclaimer')}</p>
+                <InstallApp className="mt-5" />
               </div>
 
               <nav aria-label={t('navQuickLinks')}>
