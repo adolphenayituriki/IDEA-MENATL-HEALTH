@@ -41,12 +41,17 @@ export const isProduction = env.NODE_ENV === 'production';
 // Mental health data must never be protected by a published default secret.
 const insecureDefaults = new Set(['change-me-in-production', 'urumuri-dev-encryption-key', 'change-me']);
 if (isProduction) {
-  const weak = (['JWT_SECRET', 'COOKIE_SECRET', 'DATA_ENCRYPTION_KEY'] as const).filter(
-    (key) => insecureDefaults.has(env[key]) || env[key].length < 32
-  );
-  if (weak.length > 0) {
+  const problems = (['JWT_SECRET', 'COOKIE_SECRET', 'DATA_ENCRYPTION_KEY'] as const).flatMap((key) => {
+    // Never print the values themselves, only what is wrong with them.
+    if (!process.env[key]) return [`${key} is not set`];
+    if (insecureDefaults.has(env[key])) return [`${key} still uses the public default`];
+    if (env[key].length < 32) return [`${key} is only ${env[key].length} characters (needs 32+)`];
+    return [];
+  });
+  if (problems.length > 0) {
     console.error(
-      `Refusing to start in production: ${weak.join(', ')} must be set to unique random values of at least 32 characters.`
+      `Refusing to start in production: ${problems.join('; ')}. ` +
+        'Add them as environment variables on the hosting service, each a different random value of 32+ characters.'
     );
     process.exit(1);
   }
