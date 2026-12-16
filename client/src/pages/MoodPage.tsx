@@ -256,7 +256,7 @@ export function MoodPage() {
                 <p className="mt-1 text-sm text-dusk">{dayLabel(date)}</p>
               </div>
               {date === todayKey && !pickingDay ? (
-                <button type="button" className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 px-3 py-1.5 text-xs font-semibold text-navy-700 transition hover:bg-blue-50 focus-ring" onClick={() => setPickingDay(true)}>
+                <button type="button" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-blue-100 px-3.5 py-2 text-sm font-semibold text-navy-700 transition hover:bg-blue-50 focus-ring" onClick={() => setPickingDay(true)}>
                   <CalendarDays className="h-4 w-4 text-blue-600" aria-hidden="true" />
                   {t('moodChangeDay')}
                 </button>
@@ -311,7 +311,7 @@ export function MoodPage() {
                     >
                       {mood.face}
                     </span>
-                    <span className={`hidden text-[11px] font-semibold leading-tight sm:block ${active ? 'text-navy-900' : 'text-dusk'}`}>{t(mood.label)}</span>
+                    <span className={`hidden text-xs font-semibold leading-tight sm:block ${active ? 'text-navy-900' : 'text-dusk'}`}>{t(mood.label)}</span>
                   </button>
                 );
               })}
@@ -341,12 +341,12 @@ export function MoodPage() {
                       title={t(label)}
                       onClick={() => setEnergy(energy === value ? null : value)}
                       className={`flex-1 rounded-lg transition focus-ring ${filled ? 'bg-blue-600' : 'bg-blue-100 hover:bg-blue-200'}`}
-                      style={{ height: `${14 + value * 6}px` }}
+                      style={{ height: `${26 + value * 6}px` }}
                     />
                   );
                 })}
               </div>
-              <div className="mt-1 flex justify-between text-[11px] text-dusk">
+              <div className="mt-1 flex justify-between text-xs text-dusk">
                 <span>{t('energy1')}</span>
                 <span>{t('energy5')}</span>
               </div>
@@ -366,7 +366,7 @@ export function MoodPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleFactor(id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition focus-ring ${
+                      className={`inline-flex items-center gap-1.5 min-h-[40px] rounded-full border px-3.5 py-2 text-sm font-semibold transition focus-ring ${
                         active ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-100 bg-white text-navy-700 hover:border-blue-300'
                       }`}
                     >
@@ -391,7 +391,7 @@ export function MoodPage() {
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
               />
-              <div className="mt-1 flex items-center justify-between gap-3 text-[11px] text-dusk">
+              <div className="mt-1 flex items-center justify-between gap-3 text-xs text-dusk">
                 <span className="flex items-center gap-1">
                   <LockKeyhole className="h-3 w-3" aria-hidden="true" />
                   {t('moodPrivateNote')}
@@ -447,7 +447,7 @@ export function MoodPage() {
                   type="button"
                   aria-pressed={range === value}
                   onClick={() => setRange(value)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${range === value ? 'bg-white text-navy-900 shadow-sm' : 'text-dusk hover:text-navy-900'}`}
+                  className={`min-h-[40px] rounded-full px-4 py-2 text-sm font-semibold transition ${range === value ? 'bg-white text-navy-900 shadow-sm' : 'text-dusk hover:text-navy-900'}`}
                 >
                   {t('moodRangeDays').replace('{n}', String(value))}
                 </button>
@@ -455,7 +455,7 @@ export function MoodPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <StatTile
               label={t('averageMood')}
               value={stats.average === null ? '—' : stats.average.toFixed(1)}
@@ -502,7 +502,7 @@ export function MoodPage() {
                 type="button"
                 aria-pressed={showEnergy}
                 onClick={() => setShowEnergy((value) => !value)}
-                className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 transition focus-ring ${
+                className={`flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 transition focus-ring ${
                   showEnergy ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-blue-100 hover:bg-blue-50'
                 }`}
               >
@@ -572,7 +572,7 @@ export function MoodPage() {
               </p>
               <div className="grid grid-cols-7 gap-1.5 text-center">
                 {weekdayNames.map((name, index) => (
-                  <span key={index} className="pb-1 text-[11px] font-semibold uppercase text-dusk">{name}</span>
+                  <span key={index} className="pb-1 text-xs font-semibold uppercase text-dusk">{name}</span>
                 ))}
                 {calendar.map((cell) => {
                   const mood = moodFor(cell.entry?.score);
@@ -596,7 +596,7 @@ export function MoodPage() {
                   );
                 })}
               </div>
-              <div className="mt-3 flex flex-wrap justify-between gap-1 text-[11px] text-dusk">
+              <div className="mt-3 flex flex-wrap justify-between gap-1 text-xs text-dusk">
                 {MOODS.map((mood) => (
                   <span key={mood.score} className="flex items-center gap-1">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: mood.color }} />
@@ -693,7 +693,7 @@ export function MoodPage() {
                             {entry.factors.map((factor) => {
                               const info = FACTORS.find((item) => item.id === factor);
                               return info ? (
-                                <span key={factor} className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                                <span key={factor} className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
                                   {t(info.label)}
                                 </span>
                               ) : null;
@@ -757,14 +757,14 @@ export function MoodPage() {
 
 function StatTile({ label, value, hint, face, icon }: { label: string; value: string; hint: string; face?: string; icon?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-blue-100 bg-white p-3 shadow-card sm:p-4">
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-dusk sm:text-[11px]">{label}</p>
+    <div className="min-w-0 rounded-2xl border border-blue-100 bg-white p-2.5 shadow-card sm:p-4">
+      <p className="text-xs font-bold leading-snug text-navy-600 [overflow-wrap:anywhere] sm:uppercase sm:tracking-[0.12em]">{label}</p>
       <p className="mt-1.5 flex items-center gap-1.5 font-display text-2xl text-navy-900 sm:text-3xl">
         {face && <span className="text-xl sm:text-2xl" aria-hidden="true">{face}</span>}
         {icon}
         {value}
       </p>
-      {hint && <p className="mt-0.5 text-[11px] leading-tight text-dusk">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs leading-tight text-dusk">{hint}</p>}
     </div>
   );
 }

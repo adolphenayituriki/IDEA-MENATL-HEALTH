@@ -105,17 +105,17 @@ export function ConsentGate() {
         </div>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-white p-3 text-sm leading-relaxed">
-          <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-blue-600" checked={emergency} onChange={(event) => setEmergency(event.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={emergency} onChange={(event) => setEmergency(event.target.checked)} />
           <span>{t('consentEmergency')}</span>
         </label>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-white p-3 text-sm leading-relaxed">
-          <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-blue-600" checked={privacy} onChange={(event) => setPrivacy(event.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={privacy} onChange={(event) => setPrivacy(event.target.checked)} />
           <span>{t('consentPrivacy')}</span>
         </label>
 
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-white p-3 text-sm leading-relaxed">
-          <input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-blue-600" checked={analytics} onChange={(event) => setAnalytics(event.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={analytics} onChange={(event) => setAnalytics(event.target.checked)} />
           <span>{t('consentAnalytics')}</span>
         </label>
 

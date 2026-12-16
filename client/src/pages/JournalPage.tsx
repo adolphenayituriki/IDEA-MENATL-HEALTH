@@ -57,7 +57,7 @@ function EntryCard({
       <header className="flex items-start gap-3">
         {date && (
           <div className="flex w-12 shrink-0 flex-col items-center rounded-xl border border-blue-100 py-1.5 text-center">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-blue-700">
+            <span className="text-xs font-bold uppercase tracking-wide text-blue-700">
               {date.toLocaleDateString(locale, { month: 'short' })}
             </span>
             <span className="font-display text-xl leading-tight text-navy-900">{date.getDate()}</span>
@@ -85,7 +85,7 @@ function EntryCard({
           onClick={onDelete}
           aria-label={t('deleteEntry')}
           title={t('deleteEntry')}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-dusk transition hover:bg-rose-50 hover:text-rose-600 focus-ring sm:opacity-0 sm:focus:opacity-100 sm:group-hover:opacity-100"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-dusk transition hover:bg-rose-50 hover:text-rose-600 focus-ring sm:opacity-0 sm:focus:opacity-100 sm:group-hover:opacity-100"
         >
           <Trash2 className="h-4 w-4" />
         </button>
@@ -327,7 +327,7 @@ export function JournalPage() {
                       type="button"
                       aria-pressed={freeWrite === free}
                       onClick={() => setFreeWrite(free)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-ring ${
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition focus-ring ${
                         freeWrite === free ? 'bg-white text-blue-700 shadow-sm' : 'text-navy-700 hover:text-blue-700'
                       }`}
                     >
@@ -352,7 +352,7 @@ export function JournalPage() {
                         <button
                           type="button"
                           onClick={() => setPromptIndex((index) => (index - 1 + guidedPrompts.length) % guidedPrompts.length)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-navy-700 transition hover:bg-white focus-ring"
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-navy-700 transition hover:bg-white focus-ring"
                           aria-label={t('journalPreviousPrompt')}
                         >
                           <ChevronLeft className="h-4 w-4" />
@@ -363,7 +363,7 @@ export function JournalPage() {
                         <button
                           type="button"
                           onClick={() => setPromptIndex((index) => (index + 1) % guidedPrompts.length)}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-navy-700 transition hover:bg-white focus-ring"
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-navy-700 transition hover:bg-white focus-ring"
                           aria-label={t('journalAnotherPrompt')}
                         >
                           <ChevronRight className="h-4 w-4" />
@@ -376,7 +376,7 @@ export function JournalPage() {
                               return next >= index ? next + 1 : next;
                             })
                           }
-                          className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-white focus-ring"
+                          className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-blue-700 transition hover:bg-white focus-ring"
                         >
                           <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
                           {t('journalAnotherPrompt')}
@@ -409,7 +409,7 @@ export function JournalPage() {
                   }
                 }}
               />
-              <div className="mt-1.5 flex justify-between px-1 text-[11px] text-dusk">
+              <div className="mt-1.5 flex justify-between px-1 text-xs text-dusk">
                 <span>
                   {words} {t('journalWords')}
                 </span>
@@ -445,7 +445,7 @@ export function JournalPage() {
                         >
                           {option.face}
                         </span>
-                        <span className={`text-center text-[11px] leading-tight ${active ? 'font-semibold text-blue-700' : 'text-dusk'}`}>
+                        <span className={`text-center text-xs leading-tight ${active ? 'font-semibold text-blue-700' : 'text-dusk'}`}>
                           {t(option.label)}
                         </span>
                       </button>
@@ -474,7 +474,7 @@ export function JournalPage() {
                   ))}
                   <input
                     id="journal-tags"
-                    className="min-w-[8rem] flex-1 bg-transparent px-1 py-1 text-sm outline-none placeholder:text-dusk/70"
+                    className="min-h-[36px] min-w-[8rem] flex-1 bg-transparent px-1 py-1 text-base outline-none sm:text-sm placeholder:text-dusk/70"
                     value={tagDraft}
                     disabled={tags.length >= MAX_TAGS}
                     onChange={(event) => {
@@ -500,13 +500,13 @@ export function JournalPage() {
                 </div>
                 {tagIdeas.length > 0 && tags.length < MAX_TAGS && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-dusk">{t('journalSuggestedTags')}</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-dusk">{t('journalSuggestedTags')}</span>
                     {tagIdeas.map((tag) => (
                       <button
                         key={tag}
                         type="button"
                         onClick={() => addTag(tag)}
-                        className="inline-flex items-center gap-0.5 rounded-full border border-dashed border-blue-200 px-2.5 py-0.5 text-xs text-navy-700 transition hover:border-blue-400 hover:bg-blue-50 focus-ring"
+                        className="inline-flex items-center gap-0.5 min-h-[40px] rounded-full border border-dashed border-blue-200 px-3 py-1.5 text-sm text-navy-700 transition hover:border-blue-400 hover:bg-blue-50 focus-ring"
                       >
                         <Plus className="h-3 w-3" aria-hidden="true" />
                         {tag}
@@ -557,11 +557,11 @@ export function JournalPage() {
             <>
               <div className="mb-4 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-blue-100 bg-white p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-dusk">{t('journalThisWeek')}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-dusk">{t('journalThisWeek')}</p>
                   <p className="mt-1 font-display text-2xl text-navy-900">{stats.thisWeek}</p>
                 </div>
                 <div className="rounded-2xl border border-blue-100 bg-white p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-dusk">{t('journalAverageMood')}</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-dusk">{t('journalAverageMood')}</p>
                   <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-navy-900">
                     {stats.average ? (
                       <>

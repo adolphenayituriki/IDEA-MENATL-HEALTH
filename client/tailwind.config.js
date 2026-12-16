@@ -1,4 +1,4 @@
-﻿/** @type {import('tailwindcss').Config} */
+/** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
@@ -100,6 +100,10 @@ export default {
           900: '#994d20'
         },
         sand: '#fff8ed'
+      },
+      // Phones first: the smallest text size is 13px, so captions stay readable.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.2rem' }]
       },
       fontFamily: {
         sans: ['Quicksand', 'Segoe UI', 'system-ui', 'sans-serif'],

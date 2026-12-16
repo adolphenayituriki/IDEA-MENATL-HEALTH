@@ -140,7 +140,7 @@ export function SettingsPage() {
             <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-sage-100 bg-white p-4 text-sm leading-relaxed">
               <input
                 type="checkbox"
-                className="mt-1 h-4 w-4 accent-sage-700"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-sage-700"
                 checked={analytics}
                 onChange={(event) => setAnalytics(event.target.checked)}
               />

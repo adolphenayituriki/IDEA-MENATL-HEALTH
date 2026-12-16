@@ -96,7 +96,7 @@ function SafetyReviewCard({ event, onReviewed }: { event: SafetyEvent; onReviewe
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-dusk">{t('reviewSignals')}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {signals.map((signal) => (
-              <code key={signal} className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] text-blue-900">{signal}</code>
+              <code key={signal} className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-900">{signal}</code>
             ))}
           </div>
         </div>
@@ -439,7 +439,7 @@ export function DashboardPage() {
               <h2 className="font-display text-2xl">{t('counsellingRequests')}</h2>
               <div className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-sm text-dusk">
-                  <input type="checkbox" className="h-4 w-4 accent-blue-600" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
+                  <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
                   {t('showClosed')}
                 </label>
                 <span className="chip">{inbox.length}</span>

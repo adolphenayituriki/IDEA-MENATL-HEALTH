@@ -255,7 +255,7 @@ export function CounsellingPage() {
             <li key={step.title} className="flex gap-4 bg-white p-5">
               <span className="relative shrink-0">
                 <step.icon className="h-7 w-7 text-blue-600" aria-hidden="true" />
-                <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-navy-900 text-[11px] font-bold text-white">
+                <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-white">
                   {index + 1}
                 </span>
               </span>
@@ -514,7 +514,7 @@ export function CounsellingPage() {
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder={t('requestIntro')}
               />
-              <p className="mt-1 flex items-center justify-between text-[11px] font-medium text-navy-500">
+              <p className="mt-1 flex items-center justify-between text-xs font-medium text-navy-500">
                 <span className="inline-flex items-center gap-1">
                   <Lock className="h-3 w-3" aria-hidden="true" />
                   {t('counselHow2Text')}
@@ -604,7 +604,7 @@ function Bubble({ mine, text, label, time }: { mine: boolean; text: string; labe
           mine ? 'rounded-br-md bg-blue-600 text-white' : 'rounded-bl-md border border-blue-100 bg-blue-50 text-navy-900'
         }`}
       >
-        <p className={`mb-1 text-[11px] font-semibold ${mine ? 'text-blue-100' : 'text-blue-700'}`}>
+        <p className={`mb-1 text-xs font-semibold ${mine ? 'text-blue-100' : 'text-blue-700'}`}>
           {label}
           {time && <span className={`ml-2 font-normal ${mine ? 'text-blue-100/80' : 'text-navy-500'}`}>{time}</span>}
         </p>

@@ -110,7 +110,7 @@ export function useSaveHistory(): SaveHistoryValue {
   return context;
 }
 
-const pill = 'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition focus-ring';
+const pill = 'inline-flex shrink-0 items-center gap-1.5 min-h-[44px] min-w-[44px] justify-center rounded-full border px-3 py-2 text-sm font-semibold sm:min-h-0 sm:text-xs transition focus-ring';
 
 /**
  * Page-header buttons. A guest gets "Save my history" and "Open my history" (saved before,
@@ -139,7 +139,7 @@ export function SaveHistoryButton({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+    <div className="flex max-w-full flex-wrap items-center gap-2 self-start sm:self-auto">
       <button
         type="button"
         onClick={openSaveHistory}

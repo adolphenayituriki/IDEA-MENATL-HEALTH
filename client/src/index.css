@@ -38,7 +38,7 @@ body {
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm sm:min-h-[40px] font-semibold leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
@@ -62,19 +62,19 @@ body {
   }
 
   .input {
-    @apply w-full rounded-lg border border-blue-200 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-blue-400/60 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100;
+    @apply min-h-[44px] w-full rounded-lg border border-blue-200 bg-white px-3 py-2.5 text-base text-ink placeholder:text-navy-400 sm:text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100;
   }
 
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-blue-500;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-blue-700;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800;
   }
 
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.22em] text-blue-600;
+    @apply text-xs font-semibold uppercase tracking-[0.22em] text-blue-700;
   }
 
   .font-display {
@@ -90,7 +90,7 @@ body {
   }
 
   .muted {
-    @apply text-sm leading-relaxed text-blue-400;
+    @apply text-sm leading-relaxed text-navy-600;
   }
 
   .nav-link {

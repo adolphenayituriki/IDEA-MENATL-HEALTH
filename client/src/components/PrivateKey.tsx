@@ -89,7 +89,7 @@ export function PinField({
         />
         <button
           type="button"
-          className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-dusk transition hover:bg-blue-50 hover:text-blue-700 focus-ring"
+          className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-dusk transition hover:bg-blue-50 hover:text-blue-700 focus-ring"
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? t('hidePin') : t('showPin')}
         >
@@ -137,7 +137,7 @@ export function KeyRevealModal({ privateKey, onClose }: { privateKey: string | n
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-dusk">{t('keyRevealText')}</p>
         <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 px-4 py-5 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-blue-700">{t('keyLabel')}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">{t('keyLabel')}</p>
           <p className="mt-2 select-all break-words text-2xl font-bold tracking-wide text-navy-900 sm:text-3xl" data-private-key>
             {privateKey}
           </p>
@@ -160,7 +160,7 @@ export function KeyRevealModal({ privateKey, onClose }: { privateKey: string | n
         <label className="flex cursor-pointer items-start gap-3 text-sm font-medium text-ink">
           <input
             type="checkbox"
-            className="mt-0.5 h-4 w-4 accent-blue-600"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
             checked={saved}
             onChange={(event) => setSaved(event.target.checked)}
           />

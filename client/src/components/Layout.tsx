@@ -353,11 +353,11 @@ export function Layout() {
                         </span>
                         {t('breatheTitle')}
                       </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-dusk">{t('breatheSubtitle')}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-dusk">{t('breatheSubtitle')}</p>
                     </div>
                     <button
                       type="button"
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-blue-400 transition hover:bg-blue-50 hover:text-blue-700 focus-ring"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-navy-600 transition hover:bg-blue-50 hover:text-blue-700 focus-ring"
                       onClick={closeBreathe}
                       aria-label={t('close')}
                     >
@@ -388,7 +388,7 @@ export function Layout() {
                       {breatheRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="ml-0.5 h-3.5 w-3.5" />}
                       {breatheRunning ? t('breathePause') : t('breatheStart')}
                     </button>
-                    <span className="text-[10px] font-medium text-dusk">{t('breatheHint')}</span>
+                    <span className="text-xs font-medium text-dusk">{t('breatheHint')}</span>
                   </div>
                 </div>
               )}
@@ -520,7 +520,7 @@ export function Layout() {
               <div className="mt-3 space-y-4">
                 {navGroups.map((group) => (
                   <div key={group.id}>
-                    <p className="px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-dusk">{group.label}</p>
+                    <p className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-dusk">{group.label}</p>
                     <div className="mt-1 grid gap-1 sm:grid-cols-2">
                       {group.items.map((item) => (
                         <NavLink
@@ -547,7 +547,7 @@ export function Layout() {
                 ))}
 
                 <div>
-                  <p className="px-3 text-[11px] font-bold uppercase tracking-[0.16em] text-dusk">{t('navAccount')}</p>
+                  <p className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-dusk">{t('navAccount')}</p>
                   <div className="mt-1 grid gap-1 sm:grid-cols-2">
                     {accountLinks.map((item) => (
                       <NavLink
@@ -621,12 +621,12 @@ export function Layout() {
                       <NavLink
                         to={item.to}
                         className={({ isActive: active }) =>
-                          `group -ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition focus-ring ${
+                          `group -ml-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1.5 transition sm:min-h-0 focus-ring ${
                             active ? 'font-semibold text-blue-700' : 'text-navy-700 hover:text-blue-700'
                           }`
                         }
                       >
-                        <span aria-hidden="true" className="text-blue-400 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                        <span aria-hidden="true" className="text-navy-600 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100">
                           ›
                         </span>
                         {item.label}
@@ -645,12 +645,12 @@ export function Layout() {
                       <NavLink
                         to={item.to}
                         className={({ isActive: active }) =>
-                          `group -ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition focus-ring ${
+                          `group -ml-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1.5 transition sm:min-h-0 focus-ring ${
                             active ? 'font-semibold text-blue-700' : 'text-navy-700 hover:text-blue-700'
                           }`
                         }
                       >
-                        <span aria-hidden="true" className="text-blue-400 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                        <span aria-hidden="true" className="text-navy-600 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100">
                           ›
                         </span>
                         {item.label}
@@ -689,11 +689,11 @@ export function Layout() {
                 © {new Date().getFullYear()} IDEA Mental Health. {t('footerRights')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-[11px] font-semibold text-green-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {t('footerPrivacyFirst')}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-[11px] font-semibold text-gold-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-700">
                   <Languages className="h-3.5 w-3.5" />
                   {t('footerBilingual')}
                 </span>

@@ -142,7 +142,7 @@ export function AnimatedAvatarVideo({ step, title, description, accent }: Animat
       <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-20 blur-2xl" style={{ backgroundColor: accent }} />
       <div className="absolute -bottom-10 -left-8 h-24 w-24 rounded-full opacity-10 blur-2xl" style={{ backgroundColor: accent }} />
 
-      <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold text-blue-700 shadow-sm backdrop-blur">
+      <div className="absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-xs font-semibold text-blue-700 shadow-sm backdrop-blur">
         <Volume2 className="h-3 w-3" />
         {t('avatarExplainer')}
         <span className="text-blue-300">·</span>
@@ -151,7 +151,7 @@ export function AnimatedAvatarVideo({ step, title, description, accent }: Animat
 
       <button
         type="button"
-        className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-blue-700 shadow-sm transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="absolute right-2 top-2 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-blue-700 shadow-sm transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         onClick={toggleNarration}
         aria-label={isPlaying ? t('pauseAvatar') : t('playAvatar')}
         title={isPlaying ? t('pauseAvatar') : t('playAvatar')}
@@ -163,10 +163,10 @@ export function AnimatedAvatarVideo({ step, title, description, accent }: Animat
         <Avatar accent={accent} />
         <div className="relative min-w-0 flex-1 rounded-xl border border-white/80 bg-white/90 px-3 py-2 shadow-sm backdrop-blur">
           <span className="absolute -left-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 border-b border-l border-white/80 bg-white/90" />
-          <p id={titleId} className="truncate text-[10px] font-semibold text-blue-700">
+          <p id={titleId} className="truncate text-xs font-semibold text-blue-700">
             {title}
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-blue-500">{description}</p>
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-navy-600">{description}</p>
           <span className="avatar-equalizer mt-1.5 flex h-2 items-end gap-0.5" aria-hidden="true">
             {[0, 1, 2, 3].map((bar) => (
               <span
@@ -180,7 +180,7 @@ export function AnimatedAvatarVideo({ step, title, description, accent }: Animat
       </div>
 
       <div className="absolute inset-x-3 bottom-2.5 z-10 flex items-center gap-2">
-        <span className="text-[9px] font-semibold text-blue-500">{t('narrationLabel')}</span>
+        <span className="text-xs font-semibold text-navy-600">{t('narrationLabel')}</span>
         <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/80">
           <span className="avatar-progress absolute inset-0 origin-left rounded-full" style={{ backgroundColor: accent }} />
         </span>

@@ -42,7 +42,7 @@ function LikertRow({
     <fieldset className="border-b border-blue-50 py-4 last:border-b-0">
       <legend className="text-sm leading-relaxed text-ink">{label}</legend>
       <div className="mt-3 flex items-center gap-2">
-        <span className="hidden w-28 text-right text-[11px] text-dusk sm:block">{t('stronglyDisagree')}</span>
+        <span className="hidden w-28 text-right text-xs text-dusk sm:block">{t('stronglyDisagree')}</span>
         {[1, 2, 3, 4, 5].map((score) => (
           <label
             key={score}
@@ -61,7 +61,7 @@ function LikertRow({
             {score}
           </label>
         ))}
-        <span className="hidden w-28 text-[11px] text-dusk sm:block">{t('stronglyAgree')}</span>
+        <span className="hidden w-28 text-xs text-dusk sm:block">{t('stronglyAgree')}</span>
       </div>
     </fieldset>
   );

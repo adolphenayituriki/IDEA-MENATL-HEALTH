@@ -11,7 +11,7 @@ export function CrisisContactCards({ contacts, compact = false }: { contacts: Cr
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-semibold text-ink">{contact.name}</p>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-dusk">{contact.category}</p>
+              <p className="text-xs uppercase tracking-[0.14em] text-dusk">{contact.category}</p>
             </div>
             <ShieldCheck className="h-4 w-4 text-sage-600" />
           </div>
@@ -22,7 +22,7 @@ export function CrisisContactCards({ contacts, compact = false }: { contacts: Cr
               {t('call')} {contact.phone}
             </a>
             {contact.verifiedAt && (
-              <span className="text-[11px] text-dusk">
+              <span className="text-xs text-dusk">
                 {t('verifiedOn')} {new Date(contact.verifiedAt).toLocaleDateString(locale)}
               </span>
             )}
@@ -31,7 +31,7 @@ export function CrisisContactCards({ contacts, compact = false }: { contacts: Cr
             href={contact.sourceUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-sage-700 hover:text-sage-900"
+            className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-sm font-medium text-blue-700 underline-offset-2 hover:underline"
           >
             {t('source')}
             <ExternalLink className="h-3 w-3" />

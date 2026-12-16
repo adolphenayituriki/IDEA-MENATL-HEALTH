@@ -245,7 +245,7 @@ export function HomePage() {
                 </span>
                 <div>
                   <h3 className="font-display text-xl leading-snug text-navy-900">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-blue-500">{step.text}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-navy-600">{step.text}</p>
                 </div>
               </div>
               <div

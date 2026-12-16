@@ -372,7 +372,7 @@ export function ChatPage() {
             <h2 className="font-semibold text-navy-900">{t('conversations')}</h2>
             <button
               type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-navy-700 hover:bg-blue-50 focus-ring lg:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-navy-700 hover:bg-blue-50 focus-ring lg:hidden"
               onClick={() => setSidebarOpen(false)}
               aria-label={t('close')}
             >
@@ -397,7 +397,7 @@ export function ChatPage() {
             ) : (
               groupedSessions.map(({ group, items }) => (
                 <div key={group} className="mb-3">
-                  <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.14em] text-dusk">{t(group)}</p>
+                  <p className="px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-[0.14em] text-dusk">{t(group)}</p>
                   <ul className="space-y-0.5">
                     {items.map((session) => {
                       const active = activeId === session.id;
@@ -417,7 +417,7 @@ export function ChatPage() {
                             <span className={`block truncate text-sm ${active ? 'font-semibold text-navy-900' : 'font-medium text-navy-700'}`}>
                               {session.title}
                             </span>
-                            <span className="mt-1 flex items-center gap-2 text-[11px] text-dusk">
+                            <span className="mt-1 flex items-center gap-2 text-xs text-dusk">
                               {group === 'conversationsEarlier'
                                 ? session.updatedAt
                                   ? new Date(session.updatedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
@@ -439,7 +439,7 @@ export function ChatPage() {
                             onClick={() => setPendingDelete(session)}
                             aria-label={`${t('deleteConversation')}: ${session.title}`}
                             title={t('deleteConversation')}
-                            className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-dusk transition hover:bg-rose-50 hover:text-rose-600 focus-ring lg:opacity-0 lg:focus:opacity-100 lg:group-hover:opacity-100"
+                            className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-dusk transition hover:bg-rose-50 hover:text-rose-600 focus-ring lg:opacity-0 lg:focus:opacity-100 lg:group-hover:opacity-100"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -576,7 +576,7 @@ export function ChatPage() {
                       {newDay && (
                         <div className="my-5 flex items-center gap-3 first:mt-0" role="separator">
                           <span className="h-px flex-1 bg-blue-100" />
-                          <span className="rounded-full border border-blue-100 bg-white px-3 py-1 text-[11px] font-semibold text-dusk">
+                          <span className="rounded-full border border-blue-100 bg-white px-3 py-1 text-xs font-semibold text-dusk">
                             {dayLabel(message.createdAt)}
                           </span>
                           <span className="h-px flex-1 bg-blue-100" />
@@ -600,7 +600,7 @@ export function ChatPage() {
                             </p>
                           )}
                         </div>
-                        {endsRun && <span className="mt-1 px-1 text-[11px] text-dusk">{formatTime(message.createdAt)}</span>}
+                        {endsRun && <span className="mt-1 px-1 text-xs text-dusk">{formatTime(message.createdAt)}</span>}
                         {/* Quick replies belong to the latest answer only; older ones would be out of context. */}
                         {!mine && message.id === lastAssistantId && message.suggestions && message.suggestions.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-2">
@@ -610,7 +610,7 @@ export function ChatPage() {
                                 type="button"
                                 disabled={sending}
                                 onClick={() => void sendMessage(suggestion)}
-                                className="rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 focus-ring disabled:opacity-50"
+                                className="min-h-[40px] rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 transition hover:border-blue-400 hover:bg-blue-50 focus-ring disabled:opacity-50"
                               >
                                 {suggestion}
                               </button>
@@ -735,7 +735,7 @@ export function ChatPage() {
                 <ArrowUp className="h-5 w-5" />
               </button>
             </form>
-            <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[11px] text-dusk">
+            <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs text-dusk">
               <span>{t('chatDisclaimer')}</span>
               {remaining < 500 ? (
                 <span className={remaining < 100 ? 'font-semibold text-rose-700' : ''} aria-live="polite">

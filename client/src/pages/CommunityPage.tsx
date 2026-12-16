@@ -160,7 +160,7 @@ function RulesList({ community }: { community: Community }) {
     <ol className="space-y-2.5 text-sm leading-relaxed text-ink">
       {community.rules.map((rule, index) => (
         <li key={rule.en} className="flex gap-2.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-700">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700">
             {index + 1}
           </span>
           <span>{rule[language]}</span>
@@ -348,15 +348,15 @@ function PostCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-sm font-semibold text-navy-900">{post.alias}</span>
-            {post.isMine && <span className="chip border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] text-blue-700">{t('youBadge')}</span>}
+            {post.isMine && <span className="chip border-blue-200 bg-blue-50 px-2 py-0.5 text-xs text-blue-700">{t('youBadge')}</span>}
             {post.pinned && (
-              <span className="chip px-2 py-0.5 text-[11px]">
+              <span className="chip px-2 py-0.5 text-xs">
                 <Pin className="h-3 w-3" />
                 {t('pinnedBadge')}
               </span>
             )}
             {pending && (
-              <span className="chip border-amber-200 bg-amber-100 px-2 py-0.5 text-[11px] text-amber-800">
+              <span className="chip border-amber-200 bg-amber-100 px-2 py-0.5 text-xs text-amber-800">
                 <Clock className="h-3 w-3" />
                 {t('pendingReviewBadge')}
               </span>
@@ -371,7 +371,7 @@ function PostCard({
           href={parent ? `#post-${parent.id}` : undefined}
           className="mt-3 flex gap-2 rounded-lg border-l-2 border-blue-300 bg-blue-50/70 px-3 py-2 text-xs leading-relaxed text-blue-900"
         >
-          <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-500" />
+          <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-600" />
           {parent ? (
             <span className="min-w-0">
               <span className="font-semibold">{t('replyTo')} {parent.alias}: </span>
@@ -647,7 +647,7 @@ export function CommunityDetailPage() {
               <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-lg border border-blue-100 bg-white p-3 text-sm leading-relaxed">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-blue-600"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
                   checked={rulesAccepted}
                   onChange={(event) => acceptRules(event.target.checked)}
                 />
@@ -774,7 +774,7 @@ export function CommunityDetailPage() {
               <input
                 type="radio"
                 name="report-reason"
-                className="h-4 w-4 accent-blue-600"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
                 checked={reportReason === reason.value}
                 onChange={() => setReportReason(reason.value)}
               />

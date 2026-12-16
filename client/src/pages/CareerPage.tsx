@@ -341,7 +341,7 @@ export function CareerPage() {
                     <label className="flex cursor-pointer items-start gap-3 rounded-xl px-2 py-2 transition hover:bg-blue-50/60">
                       <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-green-600"
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-green-600"
                         checked={done}
                         onChange={() =>
                           setDoneSteps((current) => (done ? current.filter((item) => item !== step) : [...current, step]))
