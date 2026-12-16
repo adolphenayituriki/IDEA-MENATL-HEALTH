@@ -54,9 +54,13 @@ type BreathPhase = 'in' | 'hold' | 'out';
 
 // Shared look for the top-level navigation buttons and links.
 const navTrigger =
-  'relative flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition focus-ring';
+  'relative flex h-11 items-center gap-2 px-4 text-[15px] font-semibold transition focus-ring';
 const navIdle = 'text-navy-800 hover:bg-blue-50 hover:text-blue-700';
-const navActive = 'bg-blue-600 text-white shadow-sm shadow-blue-600/25';
+// Lists (mobile menu, account menu): a soft tint.
+const navActive = 'bg-blue-50 text-blue-700';
+// Top bar: soft tint, bold blue label and a short bar under it.
+const navTopActive =
+  "bg-blue-50 font-bold text-blue-700 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-blue-600 after:content-['']";
 
 export function Layout() {
   const { t } = useLanguage();
@@ -199,7 +203,8 @@ export function Layout() {
     { to: '/mood', label: t('navMood'), icon: Smile },
     { to: '/journal', label: t('navJournal'), icon: NotebookPen },
     { to: '/community', label: t('navCommunity'), icon: Users },
-    { to: '/counselling', label: t('navCounselling'), icon: HeartHandshake }
+    { to: '/counselling', label: t('navCounselling'), icon: HeartHandshake },
+    { to: '/career', label: t('navCareer'), icon: Compass }
   ];
 
   const footerSupportLinks: NavItem[] = [
@@ -243,7 +248,7 @@ export function Layout() {
           </Link>
 
           <nav className="ml-6 hidden items-center gap-1.5 lg:flex xl:ml-10" aria-label="Main navigation">
-            <NavLink to="/" end className={`${navTrigger} ${location.pathname === '/' ? navActive : navIdle}`}>
+            <NavLink to="/" end className={`${navTrigger} ${location.pathname === '/' ? navTopActive : navIdle}`}>
               <House className="h-[18px] w-[18px]" aria-hidden="true" />
               {t('navHome')}
             </NavLink>
@@ -260,7 +265,7 @@ export function Layout() {
                 >
                   <button
                     type="button"
-                    className={`${navTrigger} ${groupActive ? navActive : open ? 'bg-blue-50 text-blue-700' : navIdle}`}
+                    className={`${navTrigger} ${groupActive ? navTopActive : open ? 'bg-blue-50 text-blue-700' : navIdle}`}
                     onClick={() => toggleMenu(group.id)}
                     aria-expanded={open}
                     aria-controls={`nav-menu-${group.id}`}
@@ -311,7 +316,7 @@ export function Layout() {
               );
             })}
 
-            <NavLink to="/about" className={`${navTrigger} ${isActive('/about') ? navActive : navIdle}`}>
+            <NavLink to="/about" className={`${navTrigger} ${isActive('/about') ? navTopActive : navIdle}`}>
               <Info className="h-[18px] w-[18px]" aria-hidden="true" />
               {t('navAbout')}
             </NavLink>
@@ -508,7 +513,7 @@ export function Layout() {
                 to="/about"
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive('/about') ? navActive : navIdle}`}
               >
-                <Info className={`h-5 w-5 ${isActive('/about') ? 'text-white' : 'text-blue-600'}`} aria-hidden="true" />
+                <Info className={`h-5 w-5 ${'text-blue-600'}`} aria-hidden="true" />
                 {t('navAbout')}
               </NavLink>
 
@@ -590,15 +595,21 @@ export function Layout() {
       {/* Pages that fill the screen with their own workspace do not need the footer. */}
       {!['/community', '/chat', '/journal', '/career', '/mood'].some((path) => location.pathname.startsWith(path)) && (
         <footer className="relative mt-16 overflow-hidden border-t border-blue-100 bg-gradient-to-b from-white to-blue-50/70">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-gold-400 to-green-400" />
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-blue-200/30 blur-3xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 bottom-0 h-48 w-48 rounded-full bg-gold-200/25 blur-3xl animate-pulse-slow" />
 
           <div className="page-shell relative py-10 sm:py-14">
             <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.35fr]">
               <div className="max-w-sm">
-                <Logo size="lg" />
-                <p className="mt-4 text-sm leading-relaxed text-blue-500">{t('footerDisclaimer')}</p>
+                <Link to="/" className="inline-flex items-center gap-3 rounded-2xl focus-ring" aria-label={t('brandName')}>
+                  <Logo size="xl" />
+                  <span aria-hidden="true" className="h-10 w-px bg-blue-100" />
+                  <span className="leading-tight">
+                    <span className="block font-display text-lg font-bold text-navy-900">{t('brandName')}</span>
+                    <span className="block text-xs font-semibold text-blue-600">{t('headerSubtitle')}</span>
+                  </span>
+                </Link>
+                <p className="mt-5 text-sm leading-relaxed text-navy-700">{t('footerDisclaimer')}</p>
               </div>
 
               <nav aria-label={t('navQuickLinks')}>
@@ -611,7 +622,7 @@ export function Layout() {
                         to={item.to}
                         className={({ isActive: active }) =>
                           `group -ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition focus-ring ${
-                            active ? 'font-semibold text-blue-700' : 'text-blue-500 hover:text-blue-700'
+                            active ? 'font-semibold text-blue-700' : 'text-navy-700 hover:text-blue-700'
                           }`
                         }
                       >
@@ -635,7 +646,7 @@ export function Layout() {
                         to={item.to}
                         className={({ isActive: active }) =>
                           `group -ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 transition focus-ring ${
-                            active ? 'font-semibold text-blue-700' : 'text-blue-500 hover:text-blue-700'
+                            active ? 'font-semibold text-blue-700' : 'text-navy-700 hover:text-blue-700'
                           }`
                         }
                       >
@@ -674,8 +685,8 @@ export function Layout() {
             </div>
 
             <div className="mt-10 flex flex-col gap-3 border-t border-blue-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-blue-400">
-                © {new Date().getFullYear()} IDEA. {t('footerRights')}
+              <p className="text-xs text-navy-600">
+                © {new Date().getFullYear()} IDEA Mental Health. {t('footerRights')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-[11px] font-semibold text-green-700">
