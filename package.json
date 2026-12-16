@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck --workspace server && npm run typecheck --workspace client",
     "lint": "npm run lint --workspaces --if-present",
     "seed": "npm run seed --workspace server",
+    "seed:prod": "npm run seed:prod --workspace server",
     "train": "npm run train --workspace server"
   },
   "engines": {

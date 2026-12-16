@@ -12,3 +12,4 @@ coverage
 .opencode/
 # Thesis document kept local; remove this line to publish it
 *.pdf
+.opencode

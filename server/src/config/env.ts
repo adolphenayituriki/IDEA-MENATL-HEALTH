@@ -7,7 +7,8 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 const schema = z.object({
   PORT: z.coerce.number().default(4000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  CLIENT_URL: z.string().default('http://localhost:5173'),
+  // On Render the site and API share one address, which Render provides as RENDER_EXTERNAL_URL.
+  CLIENT_URL: z.string().default(process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'),
   MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/urumuri'),
   // Optional, comma separated, e.g. "1.1.1.1,8.8.8.8": DNS servers for Atlas (mongodb+srv) lookups.
   MONGODB_DNS_SERVERS: z.string().optional(),

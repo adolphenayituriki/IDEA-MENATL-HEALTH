@@ -1,0 +1,38 @@
+# Render blueprint: one web service hosts the API and the website on the same address.
+# Render dashboard -> New -> Blueprint -> pick this repository. It will ask for the values marked sync: false.
+services:
+  - type: web
+    name: urumuri
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    # The seed only adds what is missing (crisis contacts, groups, sample posts, counsellor), so it is safe on every start.
+    startCommand: (npm run seed:prod || echo "Seed skipped") && npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      # Long random secrets, generated once by Render. Never change them later:
+      # changing DATA_ENCRYPTION_KEY makes saved notes unreadable, changing JWT_SECRET breaks saved keys and PINs.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      # Entered by you in the Render dashboard (never committed):
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SEED_COUNSELLOR_PASSWORD
+        sync: false

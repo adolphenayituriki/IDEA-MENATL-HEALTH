@@ -1,6 +1,6 @@
 ﻿import bcrypt from 'bcryptjs';
 import { connectDatabase, disconnectDatabase } from '../db.js';
-import { env } from '../config/env.js';
+import { env, isProduction } from '../config/env.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { Community } from '../models/Community.js';
 import { User } from '../models/User.js';
@@ -30,7 +30,11 @@ async function seed(): Promise<void> {
 
   const emailHash = hashEmail(env.SEED_COUNSELLOR_EMAIL);
   let counsellorUser = await User.findOne({ emailHash, deletedAt: null });
-  if (!counsellorUser) {
+  const weakPassword = env.SEED_COUNSELLOR_PASSWORD === 'change-me' || env.SEED_COUNSELLOR_PASSWORD.length < 12;
+  if (!counsellorUser && isProduction && weakPassword) {
+    // A live counsellor account must never be created with the published default password.
+    console.warn('Counsellor account not created: set SEED_COUNSELLOR_PASSWORD (12+ characters) and restart.');
+  } else if (!counsellorUser) {
     counsellorUser = await User.create({
       publicId: randomId(),
       emailHash,
@@ -40,8 +44,8 @@ async function seed(): Promise<void> {
     });
   }
 
-  const existingCounselor = await Counselor.findOne({ userId: counsellorUser._id });
-  if (!existingCounselor) {
+  const existingCounselor = counsellorUser ? await Counselor.findOne({ userId: counsellorUser._id }) : true;
+  if (counsellorUser && !existingCounselor) {
     await Counselor.create({
       userId: counsellorUser._id,
       displayName: 'Florence M.',
@@ -89,8 +93,12 @@ async function seed(): Promise<void> {
     }
   }
 
+  if (counsellorUser) console.log(`Counsellor login: ${env.SEED_COUNSELLOR_EMAIL}`);
+  await finish();
+}
+
+async function finish(): Promise<void> {
   console.log('Seed complete');
-  console.log(`Counsellor login: ${env.SEED_COUNSELLOR_EMAIL}`);
   await disconnectDatabase();
 }
 
