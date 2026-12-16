@@ -73,21 +73,24 @@ export function HomePage() {
       text: t('homeQuickMoodText'),
       to: '/mood',
       icon: Smile,
-      iconColor: 'text-gold-600'
+      iconColor: 'text-gold-600',
+      accent: 'border-t-gold-400'
     },
     {
       title: t('homeQuickCommunity'),
       text: t('homeQuickCommunityText'),
       to: '/community',
       icon: UsersRound,
-      iconColor: 'text-green-600'
+      iconColor: 'text-green-600',
+      accent: 'border-t-green-500'
     },
     {
       title: t('homeQuickCounsel'),
       text: t('homeQuickCounselText'),
       to: '/counselling',
       icon: HeartHandshake,
-      iconColor: 'text-violet-600'
+      iconColor: 'text-violet-600',
+      accent: 'border-t-violet-500'
     },
     {
       title: t('homeQuickCrisis'),
@@ -95,9 +98,13 @@ export function HomePage() {
       to: '/crisis',
       icon: LifeBuoy,
       iconColor: 'text-rose-600',
+      accent: 'border-t-rose-500',
       urgent: true
     }
   ];
+
+  const featuredAction = quickActions.find((action) => action.featured);
+  const otherActions = quickActions.filter((action) => !action.featured);
 
   const trustBadges = [
     { icon: LockKeyhole, label: t('homeTrustAnonymous') },
@@ -159,74 +166,64 @@ export function HomePage() {
             {t('homeQuickStart')}
           </span>
           <h2 className="section-title text-navy-900">{t('homeQuickTitle')}</h2>
-          <p className="muted mx-auto mt-3 max-w-xl text-blue-500">{t('homeQuickSubtitle')}</p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <span className="inline-flex items-center gap-1.5 bg-blue-50/70 px-3 py-1.5 text-[11px] font-semibold text-blue-600">
-              <LockKeyhole className="h-3 w-3" />
-              {t('homeTrustAnonymous')}
-            </span>
-            <span className="inline-flex items-center gap-1.5 bg-blue-50/70 px-3 py-1.5 text-[11px] font-semibold text-blue-600">
-              <Sparkles className="h-3 w-3 text-gold-500" />
-              {t('homeQuickAnytime')}
-            </span>
-          </div>
+          <p className="mx-auto mt-3 max-w-xl text-base text-navy-600">{t('homeQuickSubtitle')}</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          {quickActions.map((action, index) => {
+
+        {featuredAction && (
+          <Link
+            to={featuredAction.to}
+            className="group relative flex animate-fade-up flex-col gap-5 border border-blue-200 border-l-4 border-l-blue-600 bg-gradient-to-r from-blue-50 via-white to-white p-6 transition-all duration-300 hover:shadow-card focus-ring sm:flex-row sm:items-center sm:p-7"
+          >
+            <featuredAction.icon className="h-11 w-11 shrink-0 text-blue-600 transition-transform duration-300 group-hover:scale-105" aria-hidden="true" />
+            <div className="flex-1">
+              <span className="mb-2 inline-flex items-center gap-1.5 bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800">
+                <Sparkles className="h-3.5 w-3.5" />
+                {t('homeQuickRecommended')}
+              </span>
+              <h3 className="text-xl font-semibold leading-snug text-navy-900 sm:text-2xl">{featuredAction.title}</h3>
+              <p className="mt-1.5 text-base leading-relaxed text-navy-600">{featuredAction.text}</p>
+            </div>
+            <span className="btn-primary shrink-0 self-start px-6 py-3 sm:self-center">
+              {t('homePrimaryCta')}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </Link>
+        )}
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {otherActions.map((action, index) => {
             const Icon = action.icon;
             const isCrisis = action.urgent;
             return (
               <Link
                 key={action.title}
                 to={action.to}
-                className={`group relative flex animate-fade-up flex-col bg-white p-5 shadow-sm border border-blue-100 transition-all duration-300 hover:bg-blue-50 hover:shadow-card focus-ring ${
-                  action.featured ? 'sm:col-span-2 sm:p-6 bg-blue-50' : ''
+                className={`group flex animate-fade-up flex-col border border-t-[3px] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card focus-ring ${action.accent} ${
+                  isCrisis ? 'border-rose-200 bg-rose-50/60 hover:bg-rose-50' : 'border-blue-100 bg-white hover:bg-blue-50/40'
                 }`}
-                style={{ animationDelay: `${index * 80}ms` }}
+                style={{ animationDelay: `${(index + 1) * 80}ms` }}
               >
-                {action.featured && (
-                  <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 bg-blue-100 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
-                    <Sparkles className="h-3 w-3" />
-                    {t('homeQuickRecommended')}
-                  </span>
-                )}
+                <Icon className={`mb-4 h-8 w-8 ${action.iconColor}`} aria-hidden="true" />
+                <h3 className="text-lg font-semibold leading-snug text-navy-900">{action.title}</h3>
+                <p className="mt-1.5 flex-1 text-sm leading-relaxed text-navy-600">{action.text}</p>
                 <span
-                  className={`relative mb-4 flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 ${
-                    action.featured ? 'h-14 w-14' : 'h-12 w-12'
-                  } ${action.iconColor} bg-white/50 p-1.5`}
+                  className={`mt-5 inline-flex items-center gap-1.5 text-sm font-semibold ${
+                    isCrisis ? 'text-rose-700' : 'text-blue-700'
+                  }`}
                 >
-                  <Icon className="h-7 w-7" aria-hidden="true" />
+                  {t('open')}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
-                <div className="relative flex flex-1 flex-col">
-                  <h3 className="font-semibold leading-snug text-navy-900">{action.title}</h3>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-blue-500">{action.text}</p>
-                  <span
-                    className={`mt-4 inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
-                      isCrisis ? 'text-rose-700' : 'text-blue-600'
-                    }`}
-                  >
-                    {t('open')}
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                  </span>
-                </div>
               </Link>
             );
           })}
         </div>
         <div
-          className="mt-6 flex animate-fade-up flex-col gap-3 border border-blue-100 bg-blue-50/40 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex animate-fade-up items-center gap-3 border border-green-200 bg-green-50/60 px-4 py-3"
           style={{ animationDelay: `${(quickActions.length + 1) * 80}ms` }}
         >
-          <div className="flex items-start gap-2.5">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-green-700">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-            <p className="text-xs leading-relaxed text-blue-600">{t('homeSafetyNote')}</p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 self-start bg-white px-3 py-1.5 text-[11px] font-semibold text-blue-600 sm:self-auto">
-            <Sparkles className="h-3 w-3 text-gold-500" />
-            {t('homeQuickAnytime')}
-          </span>
+          <ShieldCheck className="h-5 w-5 shrink-0 text-green-700" aria-hidden="true" />
+          <p className="text-sm leading-relaxed text-navy-700">{t('homeSafetyNote')}</p>
         </div>
       </section>
 
