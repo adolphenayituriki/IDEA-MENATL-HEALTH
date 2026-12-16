@@ -60,6 +60,21 @@ export function createApp() {
     return requireUnlocked(req, res, next);
   });
 
+  // TEMPORARY: shows the proxy chain so TRUST_PROXY can be set correctly. Remove after checking.
+  app.get('/api/health/proxy-chain', (req, res) => {
+    const pick = (name: string) => (req.headers[name] as string | undefined) ?? null;
+    res.json({
+      xForwardedFor: pick('x-forwarded-for'),
+      xRealIp: pick('x-real-ip'),
+      cfConnectingIp: pick('cf-connecting-ip'),
+      trueClientIp: pick('true-client-ip'),
+      xVercelForwardedFor: pick('x-vercel-forwarded-for'),
+      socket: req.socket.remoteAddress ?? null,
+      trustProxy: env.TRUST_PROXY,
+      reqIp: req.ip
+    });
+  });
+
   app.get('/api/health', (_req, res) => {
     const states = ['disconnected', 'connected', 'connecting', 'disconnecting'];
     res.json({
