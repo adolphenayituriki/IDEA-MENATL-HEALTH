@@ -9,6 +9,9 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // On Render the site and API share one address, which Render provides as RENDER_EXTERNAL_URL.
   CLIENT_URL: z.string().default(process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173'),
+  // How many proxies sit in front of the server, so rate limits see each visitor's real IP.
+  // 1 = host only (Render). 2 = Vercel forwarding /api to Render.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/urumuri'),
   // Optional, comma separated, e.g. "1.1.1.1,8.8.8.8": DNS servers for Atlas (mongodb+srv) lookups.
   MONGODB_DNS_SERVERS: z.string().optional(),
