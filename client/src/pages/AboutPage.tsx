@@ -251,7 +251,7 @@ export function AboutPage() {
         <SectionTitle>{c.howTitle}</SectionTitle>
         <ol className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.steps.map((step, index) => (
-            <li key={step.title} className="relative rounded-2xl border border-blue-100 bg-gradient-to-b from-blue-50/70 to-white p-5">
+            <li key={step.title} className="relative rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
               <span className="absolute right-4 top-4 font-display text-3xl font-bold text-blue-100" aria-hidden="true">
                 {index + 1}
               </span>
