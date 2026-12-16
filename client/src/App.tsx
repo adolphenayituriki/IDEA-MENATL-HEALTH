@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { useSeo } from './seo/useSeo';
+import { IntroSplash } from './components/BrandLoader';
 import { Layout } from './components/Layout';
 import { ConsentGate } from './components/ConsentGate';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
@@ -22,6 +23,7 @@ const CounsellingPage = lazy(() =>
 const CrisisPage = lazy(() => import('./pages/CrisisPage').then((module) => ({ default: module.CrisisPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const CareerPage = lazy(() => import('./pages/CareerPage').then((module) => ({ default: module.CareerPage })));
+const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then((module) => ({ default: module.FeedbackPage })));
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage }))
@@ -48,6 +50,7 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <SaveHistoryProvider>
+        <IntroSplash />
         <ConsentGate />
         <SeoManager />
         <Routes>
@@ -61,6 +64,7 @@ export default function App() {
             <Route path="counselling" element={<CounsellingPage />} />
             <Route path="crisis" element={<CrisisPage />} />
             <Route path="career" element={<CareerPage />} />
+            <Route path="about" element={<AboutPage />} />
             <Route path="feedback" element={<FeedbackPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="privacy" element={<Navigate to="/settings" replace />} />

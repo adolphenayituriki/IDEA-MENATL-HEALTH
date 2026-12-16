@@ -95,6 +95,62 @@ export function BrandLoader({ label, fullscreen = false }: { label?: string; ful
   );
 }
 
+/** How long the opening loader stays, counted from the start of the page load. */
+export const INTRO_MIN_MS = 3500;
+
+/**
+ * Opening loader on every full page load. It picks up where the static HTML splash left off
+ * and stays at least INTRO_MIN_MS, then fades out. Skip ends it at once.
+ */
+export function IntroSplash() {
+  const { t } = useLanguage();
+  const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show');
+
+  useEffect(() => {
+    const wait = Math.max(0, INTRO_MIN_MS - performance.now());
+    const fadeTimer = window.setTimeout(() => setPhase('fade'), wait);
+    return () => window.clearTimeout(fadeTimer);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'fade') return;
+    const goneTimer = window.setTimeout(() => setPhase('gone'), 450);
+    return () => window.clearTimeout(goneTimer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === 'gone') return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPhase('fade');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase]);
+
+  if (phase === 'gone') return null;
+
+  return (
+    <div
+      className={`fixed inset-0 z-[70] flex flex-col bg-gradient-to-b from-[#f5f9ff] to-white transition-opacity duration-[450ms] ${
+        phase === 'fade' ? 'pointer-events-none opacity-0' : 'opacity-100'
+      }`}
+    >
+      <div className="flex flex-1 items-center justify-center">
+        <BrandLoader fullscreen label={t('loading')} />
+      </div>
+      <div className="flex justify-center pb-8">
+        <button
+          type="button"
+          onClick={() => setPhase('fade')}
+          className="rounded-full px-4 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-50 focus-ring"
+        >
+          {t('loaderSkip')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Compact inline loader for buttons, lists and panels. */
 export function BrandSpinner({ label }: { label?: string }) {
   return (

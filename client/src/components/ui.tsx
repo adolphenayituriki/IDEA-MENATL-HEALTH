@@ -5,23 +5,25 @@ import { useLanguage } from '../context/LanguageContext';
 import type { RiskLevel } from '../types';
 import { BrandLoader, BrandSpinner } from './BrandLoader';
 
-export function Logo({ size = 'lg' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+/** The IDEA Mental Health logo, cropped to its drawing so the size classes set its real height. */
+export function Logo({ size = 'lg', className = '' }: { size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'; className?: string }) {
   const { t } = useLanguage();
   const sizeClasses = {
-    sm: 'h-8 w-8',
-    md: 'h-10 w-10',
-    lg: 'h-12 w-12',
-    xl: 'h-14 w-14'
+    sm: 'h-8',
+    md: 'h-10',
+    lg: 'h-12',
+    xl: 'h-14',
+    '2xl': 'h-16'
   };
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <img
-        src="/DEA%20(1)%20(1).png"
-        alt={t('brandName')}
-        className={`${sizeClasses[size]} shrink-0 object-contain transition-transform duration-300 group-hover:scale-105`}
-        draggable={false}
-      />
-    </div>
+    <img
+      src="/logo-idea.png"
+      alt={`IDEA Mental Health – ${t('brandName')}`}
+      width={320}
+      height={240}
+      className={`${sizeClasses[size]} w-auto shrink-0 object-contain transition-[height,transform] duration-300 ${className}`}
+      draggable={false}
+    />
   );
 }
 

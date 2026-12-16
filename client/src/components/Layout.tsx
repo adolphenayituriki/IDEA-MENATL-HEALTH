@@ -7,6 +7,7 @@ import {
   EyeOff,
   HeartHandshake,
   House,
+  Info,
   KeyRound,
   Languages,
   LayoutDashboard,
@@ -29,10 +30,10 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
-import type { Language } from '../types';
 import { CrisisDialog } from './CrisisDialog';
 import { LoadingScreen, Logo } from './ui';
 import { LockScreen } from './PrivateKey';
+import { LanguageToggle } from './LanguageToggle';
 
 interface NavItem {
   to: string;
@@ -51,18 +52,14 @@ interface NavGroup {
 
 type BreathPhase = 'in' | 'hold' | 'out';
 
-const LANGUAGE_OPTIONS: Array<{ value: Language; label: string }> = [
-  { value: 'en', label: 'English' },
-  { value: 'rw', label: 'Kinyarwanda' }
-];
-
 // Shared look for the top-level navigation buttons and links.
-const navTrigger = 'flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition focus-ring';
-const navIdle = 'text-navy-700 hover:bg-blue-50/70 hover:text-blue-700';
-const navActive = 'bg-blue-50 text-blue-700';
+const navTrigger =
+  'relative flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition focus-ring';
+const navIdle = 'text-navy-800 hover:bg-blue-50 hover:text-blue-700';
+const navActive = 'bg-blue-600 text-white shadow-sm shadow-blue-600/25';
 
 export function Layout() {
-  const { t, language, setLanguage } = useLanguage();
+  const { t } = useLanguage();
   const { user, lock } = useAuth();
   const location = useLocation();
   const headerRef = useRef<HTMLElement>(null);
@@ -207,6 +204,7 @@ export function Layout() {
 
   const footerSupportLinks: NavItem[] = [
     { to: '/crisis', label: t('navCrisis'), icon: LifeBuoy },
+    { to: '/about', label: t('navAbout'), icon: Info },
     { to: '/settings', label: t('navSettings'), icon: Settings },
     { to: '/feedback', label: t('navFeedback'), icon: ClipboardCheck }
   ];
@@ -229,19 +227,27 @@ export function Layout() {
             : 'border-blue-100/70 bg-white/90 backdrop-blur-md'
         }`}
       >
-        {/* Layout: logo and navigation on the left; quiet tools, then the one urgent action and the account on the right. */}
+        {/* Brand colour line, the same one the footer starts with. */}
+        <span aria-hidden="true" className="block h-1 w-full bg-gradient-to-r from-blue-500 via-gold-400 to-green-400" />
+
+        {/* Layout: the logo and its name first, navigation next, then quiet tools and the account on the right. */}
         <div
           className={`page-shell relative flex items-center gap-3 transition-[height] duration-300 ${
-            scrolled ? 'h-16' : 'h-16 sm:h-20'
+            scrolled ? 'h-[68px]' : 'h-[76px] sm:h-[88px]'
           }`}
         >
-          <Link to="/" aria-label={t('brandName')} className="shrink-0 rounded-xl focus-ring">
-            <Logo size={scrolled ? 'lg' : 'xl'} />
+          <Link to="/" aria-label={`${t('brandName')} – ${t('navHome')}`} className="group flex shrink-0 items-center gap-3 rounded-2xl focus-ring">
+            <Logo size={scrolled ? 'lg' : '2xl'} className="group-hover:scale-[1.03]" />
+            <span aria-hidden="true" className="hidden h-10 w-px bg-blue-100 sm:block" />
+            <span className="hidden leading-tight sm:block">
+              <span className="block font-display text-xl font-bold tracking-tight text-navy-900">{t('brandName')}</span>
+              <span className="block text-xs font-semibold text-blue-600">{t('headerSubtitle')}</span>
+            </span>
           </Link>
 
-          <nav className="ml-4 hidden items-center gap-1 lg:flex xl:ml-8" aria-label="Main navigation">
-            <NavLink to="/" end className={`${navTrigger} ${isActive('/') ? navActive : navIdle}`}>
-              <House className="h-4 w-4" aria-hidden="true" />
+          <nav className="ml-6 hidden items-center gap-1.5 lg:flex xl:ml-10" aria-label="Main navigation">
+            <NavLink to="/" end className={`${navTrigger} ${location.pathname === '/' ? navActive : navIdle}`}>
+              <House className="h-[18px] w-[18px]" aria-hidden="true" />
               {t('navHome')}
             </NavLink>
 
@@ -257,12 +263,12 @@ export function Layout() {
                 >
                   <button
                     type="button"
-                    className={`${navTrigger} ${groupActive || open ? navActive : navIdle}`}
+                    className={`${navTrigger} ${groupActive ? navActive : open ? 'bg-blue-50 text-blue-700' : navIdle}`}
                     onClick={() => toggleMenu(group.id)}
                     aria-expanded={open}
                     aria-controls={`nav-menu-${group.id}`}
                   >
-                    <group.icon className="h-4 w-4" aria-hidden="true" />
+                    <group.icon className="h-[18px] w-[18px]" aria-hidden="true" />
                     <span className="whitespace-nowrap">{group.label}</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
@@ -307,6 +313,11 @@ export function Layout() {
                 </div>
               );
             })}
+
+            <NavLink to="/about" className={`${navTrigger} ${isActive('/about') ? navActive : navIdle}`}>
+              <Info className="h-[18px] w-[18px]" aria-hidden="true" />
+              {t('navAbout')}
+            </NavLink>
           </nav>
 
           <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
@@ -323,14 +334,14 @@ export function Layout() {
                 title={t('breatheShort')}
               >
                 <Wind className={`h-4 w-4 transition-transform duration-300 group-hover:rotate-12 ${breatheOpen ? 'animate-pulse-slow' : ''}`} />
-                <span className="hidden xl:inline">{t('breatheShort')}</span>
+                <span className="hidden lg:inline">{t('breatheShort')}</span>
               </button>
 
               {breatheOpen && (
                 <div
                   role="dialog"
                   aria-label={t('breatheTitle')}
-                  className="fixed left-3 right-3 top-[76px] z-50 w-auto overflow-hidden rounded-2xl border border-blue-100 bg-white/95 p-4 shadow-2xl shadow-blue-900/15 backdrop-blur-xl animate-fade-up sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72"
+                  className="fixed left-3 right-3 top-[84px] z-50 w-auto overflow-hidden rounded-2xl border border-blue-100 bg-white/95 p-4 shadow-2xl shadow-blue-900/15 backdrop-blur-xl animate-fade-up sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -382,44 +393,16 @@ export function Layout() {
             </div>
 
             {/* Both languages are always visible, so it is clear which one is active. */}
-            <div
-              role="group"
-              aria-label={t('languageSection')}
-              className="hidden h-9 items-center gap-0.5 rounded-full bg-blue-50/80 p-1 sm:flex"
-            >
-              {LANGUAGE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  lang={option.value}
-                  title={option.label}
-                  aria-label={option.label}
-                  aria-pressed={language === option.value}
-                  onClick={() => setLanguage(option.value)}
-                  className={`h-7 rounded-full px-2.5 text-xs font-bold transition focus-ring ${
-                    language === option.value ? 'bg-white text-navy-900 shadow-sm' : 'text-dusk hover:text-navy-900'
-                  }`}
-                >
-                  {option.value.toUpperCase()}
-                </button>
-              ))}
+            <div className="hidden sm:block">
+              <LanguageToggle />
+            </div>
+            <div className="sm:hidden">
+              <LanguageToggle variant="compact" />
             </div>
 
             <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-blue-100 sm:block" />
 
-            {/* The only filled, coloured button in the header: urgent help always stands out. */}
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-sm shadow-rose-600/25 transition hover:bg-rose-700 focus-ring xl:px-4"
-              onClick={openCrisis}
-              aria-label={t('crisisButton')}
-              title={t('crisisButton')}
-            >
-              <LifeBuoy className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="whitespace-nowrap xl:hidden">{t('crisisShort')}</span>
-              <span className="hidden whitespace-nowrap xl:inline">{t('crisisButton')}</span>
-            </button>
-
+            {/* Crisis help lives in Support → Crisis help, the mobile menu and the footer, not in this bar. */}
             <div className="relative">
               <button
                 type="button"
@@ -524,6 +507,13 @@ export function Layout() {
                 <House className="h-5 w-5 text-blue-600" aria-hidden="true" />
                 {t('navHome')}
               </NavLink>
+              <NavLink
+                to="/about"
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive('/about') ? navActive : navIdle}`}
+              >
+                <Info className={`h-5 w-5 ${isActive('/about') ? 'text-white' : 'text-blue-600'}`} aria-hidden="true" />
+                {t('navAbout')}
+              </NavLink>
 
               <div className="mt-3 space-y-4">
                 {navGroups.map((group) => (
@@ -574,35 +564,11 @@ export function Layout() {
               </div>
 
               <div className="mt-4 flex flex-col gap-2 border-t border-blue-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div role="group" aria-label={t('languageSection')} className="flex items-center gap-2 rounded-xl bg-blue-50/70 px-3 py-2">
-                  <Languages className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                <div className="flex items-center gap-3">
+                  <Languages className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
                   <span className="text-xs font-semibold uppercase tracking-wide text-dusk">{t('languageSection')}</span>
-                  <div className="ml-auto flex gap-1 sm:ml-2">
-                    {LANGUAGE_OPTIONS.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        lang={option.value}
-                        aria-label={option.label}
-                        aria-pressed={language === option.value}
-                        onClick={() => setLanguage(option.value)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                          language === option.value ? 'bg-blue-600 text-white' : 'bg-white text-navy-700'
-                        }`}
-                      >
-                        {option.value.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
                 </div>
-
-                <button
-                  type="button"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-rose-600/25 transition hover:bg-rose-700"
-                  onClick={openCrisis}
-                >
-                  <LifeBuoy className="h-4 w-4" aria-hidden="true" /> {t('crisisButton')}
-                </button>
+                <LanguageToggle variant="wide" />
               </div>
             </div>
           </div>

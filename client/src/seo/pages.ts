@@ -487,6 +487,58 @@ export const SEO_PAGES: SeoPage[] = [
       ]
     }
   },
+  {
+    path: '/about',
+    index: true,
+    priority: 0.6,
+    changefreq: 'monthly',
+    en: {
+      title: 'About Urumuri – Bilingual Mental Health Support for Young Rwandans',
+      description:
+        'What Urumuri is, how it works and how it keeps you safe: a Kinyarwanda and English platform by IDEA Mental Health with an AI companion, journal, mood tracker, peer groups and counselling.',
+      keywords: [
+        'about Urumuri',
+        'IDEA Mental Health',
+        'youth mental health Rwanda',
+        'bilingual mental health platform',
+        'Kinyarwanda mental health',
+        ...BRAND_KEYWORDS
+      ],
+      h1: 'About Urumuri',
+      intro: [
+        'Urumuri is a bilingual web platform by IDEA Mental Health. It offers non-clinical mental health support to young people in Rwanda, in Kinyarwanda and English.',
+        'It brings together an AI companion, a private journal, a mood tracker, moderated peer groups, written counselling and verified crisis contacts. It does not diagnose and does not replace professional or emergency care.'
+      ],
+      points: [
+        'Start without an account. Save your history later with a private key and PIN if you want to.',
+        'Messages, journal entries and mood notes are stored encrypted. You can export or delete your data.',
+        'Messages that may show serious distress are flagged for a human to review, and crisis contacts are shown right away.'
+      ]
+    },
+    rw: {
+      title: 'Ibyerekeye Urumuri – Ubufasha ku buzima bwo mu mutwe ku rubyiruko',
+      description:
+        'Urumuri ni iki, rukora gute n’uko rukurinda: urubuga rw’indimi ebyiri rwa IDEA Mental Health rufite umugenzi wa AI, kwandika, ibyiyumvo, amatsinda n’ubujyanama.',
+      keywords: [
+        'ibyerekeye Urumuri',
+        'IDEA Mental Health',
+        'ubuzima bwo mu mutwe',
+        'urubyiruko',
+        'Kinyarwanda',
+        ...BRAND_KEYWORDS
+      ],
+      h1: 'Ibyerekeye Urumuri',
+      intro: [
+        'Urumuri ni urubuga rwa IDEA Mental Health rukoresha Ikinyarwanda n’Icyongereza. Rufasha urubyiruko rwo mu Rwanda ku buzima bwo mu mutwe, ariko si ubuvuzi.',
+        'Ruhuriza hamwe umugenzi wa AI, aho kwandika wiherereye, gukurikirana ibyiyumvo, amatsinda agenzurwa, ubujyanama bwanditse n’imirongo y’ubutabazi yizewe. Ntirusuzuma indwara kandi ntirusimbura abaganga cyangwa ubutabazi bwihutirwa.'
+      ],
+      points: [
+        'Tangira nta konti. Niba ubishaka, bika amateka yawe nyuma ukoresheje urufunguzo rwawe n’umubare w’ibanga.',
+        'Ubutumwa, ibyo wanditse n’ibyiyumvo bibikwa mu ibanga (byahishwe). Ushobora kubikuraho cyangwa kubisiba.',
+        'Ubutumwa bugaragaza agahinda gakomeye bugenzurwa n’umuntu, kandi imirongo y’ubutabazi igahita igaragara.'
+      ]
+    }
+  },
   // Private or personal tools: reachable, but kept out of search results.
   {
     path: '/settings',
@@ -551,7 +603,7 @@ export const SEO_PAGES: SeoPage[] = [
 ];
 
 /** Links shown in the static navigation, in this order. */
-export const NAV_PATHS = ['/', '/chat', '/journal', '/mood', '/community', '/counselling', '/career', '/crisis'];
+export const NAV_PATHS = ['/', '/chat', '/journal', '/mood', '/community', '/counselling', '/career', '/crisis', '/about'];
 
 export const NAV_LABELS: Record<SeoLanguage, Record<string, string>> = {
   en: {
@@ -562,7 +614,8 @@ export const NAV_LABELS: Record<SeoLanguage, Record<string, string>> = {
     '/community': 'Peer groups',
     '/counselling': 'Counselling',
     '/career': 'Future paths',
-    '/crisis': 'Crisis help'
+    '/crisis': 'Crisis help',
+    '/about': 'About'
   },
   rw: {
     '/': 'Ahabanza',
@@ -572,7 +625,8 @@ export const NAV_LABELS: Record<SeoLanguage, Record<string, string>> = {
     '/community': 'Amatsinda',
     '/counselling': 'Ubujyanama',
     '/career': 'Inzira z’ejo hazaza',
-    '/crisis': 'Ubufasha bwihutirwa'
+    '/crisis': 'Ubufasha bwihutirwa',
+    '/about': 'Ibyerekeye'
   }
 };
 
