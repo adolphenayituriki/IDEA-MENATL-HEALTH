@@ -227,9 +227,6 @@ export function Layout() {
             : 'border-blue-100/70 bg-white/90 backdrop-blur-md'
         }`}
       >
-        {/* Brand colour line, the same one the footer starts with. */}
-        <span aria-hidden="true" className="block h-1 w-full bg-gradient-to-r from-blue-500 via-gold-400 to-green-400" />
-
         {/* Layout: the logo and its name first, navigation next, then quiet tools and the account on the right. */}
         <div
           className={`page-shell relative flex items-center gap-3 transition-[height] duration-300 ${

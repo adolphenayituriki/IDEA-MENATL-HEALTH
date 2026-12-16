@@ -156,9 +156,8 @@ const COPY: Record<'en' | 'rw', Copy> = {
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <h2 className="font-display text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">
+    <h2 className="border-l-4 border-blue-600 bg-blue-50 px-4 py-3 font-display text-2xl font-semibold tracking-tight text-navy-900 sm:px-5 sm:text-3xl">
       {children}
-      <span aria-hidden="true" className="mt-3 block h-1 w-12 rounded-full bg-gradient-to-r from-blue-500 to-gold-400" />
     </h2>
   );
 }
