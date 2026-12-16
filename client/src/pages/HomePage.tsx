@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   ArrowRight,
@@ -13,6 +14,46 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { AnimatedAvatarVideo } from '../components/AnimatedAvatarVideo';
+import { CompanionFace } from '../components/BrandLoader';
+
+const HERO_LINES = ['heroBubble1', 'heroBubble2', 'heroBubble3', 'heroBubble4'] as const;
+
+/** The talking companion with a speech bubble that changes every few seconds. */
+function HeroCompanion() {
+  const { t } = useLanguage();
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setIndex((value) => (value + 1) % HERO_LINES.length), 3200);
+    return () => window.clearInterval(id);
+  }, []);
+  const key = HERO_LINES[index];
+
+  return (
+    <div className="relative flex flex-col items-center py-4">
+      <div className="relative w-full max-w-sm">
+        <div className="relative mx-auto max-w-[17rem] rounded-2xl border border-blue-100 bg-white px-5 py-4 shadow-lg shadow-blue-900/10">
+          <span aria-hidden="true" className="absolute -bottom-2 left-1/2 h-4 w-4 -translate-x-1/2 rotate-45 border-b border-r border-blue-100 bg-white" />
+          <p key={key} className="loader-line text-center text-base font-semibold leading-snug text-navy-900" aria-live="polite">
+            {t(key)}
+          </p>
+        </div>
+      </div>
+      <div className="relative mt-6">
+        <span aria-hidden="true" className="loader-halo absolute -inset-5 rounded-full bg-blue-200/50" />
+        <span aria-hidden="true" className="loader-halo loader-halo-late absolute -inset-5 rounded-full bg-blue-100/60" />
+        <CompanionFace className="relative h-48 w-48 drop-shadow-xl sm:h-56 sm:w-56" />
+      </div>
+      <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-1.5 text-sm font-semibold text-blue-700">
+        <span aria-hidden="true" className="loader-bars flex h-3 items-end gap-[3px]">
+          {[0, 1, 2, 3].map((bar) => (
+            <span key={bar} className="block h-full w-[3px] rounded-full bg-blue-500" />
+          ))}
+        </span>
+        {t('heroCompanionTag')}
+      </p>
+    </div>
+  );
+}
 
 export function HomePage() {
   const { t } = useLanguage();
@@ -73,19 +114,19 @@ export function HomePage() {
 
   return (
     <div className="space-y-16 pb-12 sm:space-y-20">
-      <section className="rounded-2xl border border-blue-100 bg-white px-6 py-14 shadow-card sm:px-10 lg:px-14 lg:py-20">
+      <section className="rounded-2xl border border-blue-100 bg-white px-6 py-8 shadow-card sm:px-10 sm:py-10 lg:px-14 lg:py-12">
         <div className="relative grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 px-4 py-2 mb-6 text-sm font-semibold text-blue-700 animate-pulse-slow">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700">
               <Sparkles className="h-4 w-4 text-blue-600 animate-spin-slow" />
               {t('homeHeroEyebrow')}
             </span>
             <h1 className="display-title max-w-3xl text-navy-900">{t('homeHeroTitle')}</h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-blue-500">{t('homeHeroSubtitle')}</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-navy-700">{t('homeHeroSubtitle')}</p>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link to="/chat" className="btn-primary px-6 py-3 text-base shadow-lg shadow-blue-600/25 animate-pulse-glow">
                 <MessageCircleHeart className="h-5 w-5 animate-bounce-subtle" />
-                <span className="hidden sm:inline">{t('homePrimaryCta')}</span>
+                <span>{t('homePrimaryCta')}</span>
               </Link>
               <Link to="#quick-actions" className="btn-secondary px-6 py-3 text-base">
                 {t('homeSecondaryCta')}
@@ -96,8 +137,8 @@ export function HomePage() {
               {trustBadges.map((badge, index) => {
                 const Icon = badge.icon;
                 return (
-                  <span key={badge.label} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 animate-float-slow" style={{ animationDelay: `${index * 200}ms` }}>
-                    <Icon className="h-3.5 w-3.5 text-blue-600" />
+                  <span key={badge.label} className="inline-flex items-center gap-1.5 py-1.5 pr-4 text-sm font-medium text-navy-700 animate-float-slow" style={{ animationDelay: `${index * 200}ms` }}>
+                    <Icon className="h-4 w-4 text-blue-600" />
                     {badge.label}
                   </span>
                 );
@@ -106,45 +147,7 @@ export function HomePage() {
           </div>
 
           <div className="relative mx-auto w-full max-w-md animate-fade-up" style={{ animationDelay: '200ms' }}>
-            <div className="aspect-square max-w-xs mx-auto animate-float-gentle">
-              <svg viewBox="0 0 200 200" className="w-full h-full text-blue-100">
-                <defs>
-                  <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#d1e9f7" />
-                    <stop offset="100%" stopColor="#fff1db" />
-                  </linearGradient>
-                  <filter id="glow">
-                    <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-                    <feMerge>
-                      <feMergeNode in="coloredBlur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                </defs>
-                <circle cx="100" cy="100" r="90" fill="url(#grad)" opacity="0.3" filter="url(#glow)">
-                  <animate attributeName="opacity" values="0.2;0.4;0.2" dur="4s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="100" cy="100" r="60" fill="none" stroke="#078ACB" strokeWidth="2" strokeDasharray="10,10" opacity="0.5">
-                  <animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="20s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.3;0.6;0.3" dur="3s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="100" cy="100" r="35" fill="#078ACB" opacity="0.15">
-                  <animate attributeName="r" values="30;40;30" dur="3s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" values="0.1;0.25;0.1" dur="3s" repeatCount="indefinite" />
-                </circle>
-                <g filter="url(#glow)">
-                  <path d="M100 70 L100 110 M85 90 L115 90" stroke="#078ACB" strokeWidth="3" strokeLinecap="round" opacity="0.6">
-                    <animate attributeName="stroke-width" values="2;4;2" dur="2s" repeatCount="indefinite" />
-                  </path>
-                  <circle cx="100" cy="90" r="4" fill="#078ACB">
-                    <animate attributeName="r" values="3;5;3" dur="1.5s" repeatCount="indefinite" />
-                  </circle>
-                  <ellipse cx="100" cy="120" rx="12" ry="6" fill="#078ACB" opacity="0.4">
-                    <animate attributeName="rx" values="10;14;10" dur="2.5s" repeatCount="indefinite" />
-                  </ellipse>
-                </g>
-              </svg>
-            </div>
+            <HeroCompanion />
           </div>
         </div>
       </section>
