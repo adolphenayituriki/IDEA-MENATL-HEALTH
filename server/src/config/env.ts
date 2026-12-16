@@ -31,6 +31,10 @@ const schema = z.object({
   ML_DATASET_PATH: z.string().optional(),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900_000),
   RATE_LIMIT_MAX: z.coerce.number().default(300),
+  // The first administrator, created (or its password reset) on start. Both private, set on the
+  // host only. The password needs 12+ characters; it is stored only as a bcrypt hash.
+  ADMIN_EMAIL: z.string().trim().optional(),
+  ADMIN_PASSWORD: z.string().optional(),
   SEED_COUNSELLOR_EMAIL: z.string().default('counsellor@urumuri.rw'),
   SEED_COUNSELLOR_PASSWORD: z.string().default('change-me')
 });

@@ -30,6 +30,16 @@ const restoreLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many tries. Please wait 15 minutes and try again.', code: 'pin_locked_out' }
 });
+// Staff sign-in (admins and counsellors): 10 wrong passwords per 15 minutes per network.
+// Successful sign-ins do not count.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Too many sign-in attempts. Please wait 15 minutes and try again.', code: 'login_locked_out' }
+});
 const pinOnlySchema = z.object({ pin: pinField });
 const changePinSchema = z.object({ currentPin: pinField.optional(), newPin: pinField });
 
@@ -145,6 +155,7 @@ authRouter.post('/register', (_req, res) => {
 
 authRouter.post(
   '/login',
+  loginLimiter,
   validateBody(loginSchema),
   asyncHandler(async (req, res) => {
     const { email, password } = req.body as z.infer<typeof loginSchema>;

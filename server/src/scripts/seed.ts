@@ -8,6 +8,7 @@ import { Counselor } from '../models/Counselor.js';
 import { Post } from '../models/Post.js';
 import { crisisContactsSeed, communitiesSeed } from '../data/seedData.js';
 import { hashEmail, encrypt, randomId } from '../utils/crypto.js';
+import { ensureAdmin } from '../services/adminAccount.js';
 
 async function seed(): Promise<void> {
   await connectDatabase();
@@ -27,6 +28,9 @@ async function seed(): Promise<void> {
       { upsert: true }
     );
   }
+
+  // The first administrator, from the private ADMIN_EMAIL / ADMIN_PASSWORD host settings.
+  await ensureAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
 
   const emailHash = hashEmail(env.SEED_COUNSELLOR_EMAIL);
   let counsellorUser = await User.findOne({ emailHash, deletedAt: null });
