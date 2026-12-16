@@ -1,4 +1,3 @@
-import OpenAI from 'openai';
 import { env } from '../config/env.js';
 
 /**
@@ -84,18 +83,32 @@ async function geminiText(request: AiRequest): Promise<string | null> {
   return text || null;
 }
 
+interface OpenAiResponse {
+  choices?: Array<{ message?: { content?: string | null } }>;
+}
+
+// Plain HTTPS like Gemini above: no SDK, so no extra dependencies to keep patched.
 async function openAiText(request: AiRequest): Promise<string | null> {
-  const client = new OpenAI({ apiKey: env.OPENAI_API_KEY, timeout: TIMEOUT_MS });
-  const completion = await client.chat.completions.create({
-    model: env.OPENAI_MODEL,
-    temperature: 0.4,
-    max_tokens: 400,
-    messages: [
-      { role: 'system', content: request.system },
-      ...request.messages.map((message) => ({ role: message.role, content: message.text }))
-    ]
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.OPENAI_API_KEY as string}` },
+    body: JSON.stringify({
+      model: env.OPENAI_MODEL,
+      temperature: 0.4,
+      max_tokens: 400,
+      messages: [
+        { role: 'system', content: request.system },
+        ...request.messages.map((message) => ({ role: message.role, content: message.text }))
+      ]
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS)
   });
-  return completion.choices[0]?.message?.content?.trim() || null;
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error(`OpenAI HTTP ${response.status}: ${detail}`);
+  }
+  const data = (await response.json()) as OpenAiResponse;
+  return data.choices?.[0]?.message?.content?.trim() || null;
 }
 
 export async function generateAiText(request: AiRequest): Promise<AiResult | null> {

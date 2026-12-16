@@ -26,7 +26,7 @@ const eventSchema = z.object({
   feature: z.string().max(64).optional(),
   language: languageSchema.default('en'),
   riskLevel: z.enum(['low', 'moderate', 'high', 'crisis']).optional(),
-  meta: z.record(z.union([z.string(), z.number(), z.boolean()])).optional()
+  meta: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional()
 });
 
 researchRouter.post(

@@ -1,7 +1,10 @@
 import { Router } from 'express';
+import type { Model, QueryFilter } from 'mongoose';
 import { z } from 'zod';
 import { Community } from '../models/Community.js';
 import { Post } from '../models/Post.js';
+
+type PostDoc = typeof Post extends Model<infer T> ? T : never;
 import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { assessRisk } from '../services/riskService.js';
@@ -91,11 +94,13 @@ communityRouter.get(
     const community = await getCommunity(req.params.slug);
     const viewer = viewerOf(req);
     // Everyone sees published posts; authors also see their own posts waiting for review.
-    const visibility =
-      viewer.isModerator && req.query.status === 'all'
-        ? { status: { $in: ['published', 'pending'] } }
-        : { $or: [{ status: 'published' }, { status: 'pending', ownerId: req.ownerId }] };
-    const posts = await Post.find({ communityId: community._id, ...visibility })
+    let filter: QueryFilter<PostDoc>;
+    if (viewer.isModerator && req.query.status === 'all') {
+      filter = { communityId: community._id, status: { $in: ['published', 'pending'] } };
+    } else {
+      filter = { communityId: community._id, $or: [{ status: 'published' }, { status: 'pending', ownerId: req.ownerId }] };
+    }
+    const posts = await Post.find(filter)
       .sort({ pinned: -1, createdAt: -1 })
       .limit(100)
       .lean();

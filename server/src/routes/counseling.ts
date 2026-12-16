@@ -34,7 +34,8 @@ const followUpSchema = z.object({
 });
 
 const urgencyRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
-const OPEN_STATUSES = ['pending', 'accepted'];
+type RequestStatus = 'pending' | 'accepted' | 'declined' | 'completed';
+const OPEN_STATUSES: RequestStatus[] = ['pending', 'accepted'];
 
 function serializeRequest(request: any) {
   const thread: Array<{ id: string; author: 'user' | 'counsellor'; text: string; createdAt: Date }> = [];

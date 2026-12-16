@@ -23,7 +23,7 @@ moderationRouter.use(requireRole('counsellor', 'admin'));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const riskLevelSchema = z.enum(['low', 'moderate', 'high', 'crisis']);
-const openReview = { 'review.status': { $in: ['open', null] } };
+const openReview = { 'review.status': { $in: ['open', null] } } as const;
 
 const reviewSchema = z
   .object({
