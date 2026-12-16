@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { en, rw, type TranslationKey } from '../i18n/translations';
 import type { Language } from '../types';
+import { addressFor, addressLanguage, LANGUAGE_STORAGE_KEY } from '../seo/languageUrl';
 
 interface LanguageContextValue {
   language: Language;
@@ -11,18 +12,22 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-function initialLanguage(): Language {
-  const stored = window.localStorage.getItem('urumuri.language');
-  if (stored === 'rw' || stored === 'en') return stored;
-  return navigator.language.toLowerCase().startsWith('rw') ? 'rw' : 'en';
-}
-
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(initialLanguage);
+  // The address decides the language (/rw/... is Kinyarwanda), so every page has one URL per language.
+  const [language, setLanguageState] = useState<Language>(() => addressLanguage());
 
   const setLanguage = (next: Language) => {
-    setLanguageState(next);
-    window.localStorage.setItem('urumuri.language', next);
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
+    } catch {
+      // Private mode: switching still works through the address.
+    }
+    if (next === addressLanguage()) {
+      setLanguageState(next);
+      return;
+    }
+    // Move to the same page in the other language (the router's base path changes with it).
+    window.location.assign(addressFor(next));
   };
 
   useEffect(() => {

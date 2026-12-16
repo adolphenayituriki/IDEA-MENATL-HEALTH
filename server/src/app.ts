@@ -101,8 +101,19 @@ export function createApp() {
   if (isProduction) {
     const clientDist = path.resolve(__dirname, '../../client/dist');
     if (fs.existsSync(clientDist)) {
-      app.use(express.static(clientDist, { maxAge: '1h', index: false }));
-      app.get('*', (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+      app.use('/assets', express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true }));
+      app.use(express.static(clientDist, { maxAge: '1h', index: false, redirect: false }));
+      // Each page has its own pre-built HTML for search engines ("/mood" -> mood.html, "/rw/mood" -> rw/mood.html).
+      app.get('*', (req, res) => {
+        const clean = req.path.replace(/\/+$/, '') || '/';
+        const file = clean === '/' ? 'index.html' : `${clean.slice(1)}.html`;
+        const candidate = path.join(clientDist, file);
+        if (!file.includes('..') && candidate.startsWith(clientDist) && fs.existsSync(candidate)) {
+          return res.sendFile(candidate);
+        }
+        const shell = clean === '/rw' || clean.startsWith('/rw/') ? 'rw/_app.html' : '_app.html';
+        return res.sendFile(path.join(clientDist, shell));
+      });
     }
   }
 

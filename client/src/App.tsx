@@ -1,5 +1,6 @@
 import { lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { useSeo } from './seo/useSeo';
 import { Layout } from './components/Layout';
 import { ConsentGate } from './components/ConsentGate';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
@@ -32,9 +33,14 @@ function NotFoundPage() {
     <EmptyState
       title={t('notFoundTitle')}
       text={t('notFoundText')}
-      action={<a href="/" className="btn-primary">{t('backHome')}</a>}
+      action={<Link to="/" className="btn-primary">{t('backHome')}</Link>}
     />
   );
+}
+
+function SeoManager() {
+  useSeo();
+  return null;
 }
 
 export default function App() {
@@ -43,6 +49,7 @@ export default function App() {
       <AuthProvider>
         <SaveHistoryProvider>
         <ConsentGate />
+        <SeoManager />
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<HomePage />} />
