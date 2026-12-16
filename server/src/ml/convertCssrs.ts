@@ -31,8 +31,8 @@ const LABELS: Record<string, RiskLevel> = {
 const MIN_CHARS = 20;
 const MAX_CHARS = 1000;
 
-/** RFC 4180 CSV: quoted fields may contain commas, quotes ("") and line breaks. */
-export function parseCsvRows(raw: string): string[][] {
+/** RFC 4180 CSV: quoted fields may contain commas, quotes ("") and line breaks. Excel in some regions uses ';'. */
+export function parseCsvRows(raw: string, delimiter = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -46,7 +46,7 @@ export function parseCsvRows(raw: string): string[][] {
       } else if (char === '"') quoted = false;
       else field += char;
     } else if (char === '"') quoted = true;
-    else if (char === ',') {
+    else if (char === delimiter) {
       row.push(field);
       field = '';
     } else if (char === '\n' || char === '\r') {

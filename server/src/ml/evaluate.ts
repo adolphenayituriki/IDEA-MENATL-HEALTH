@@ -1,7 +1,7 @@
 import type { TrainingExample } from './dataset.js';
 import { classificationReport, stratifiedFolds, type ClassificationReport } from './metrics.js';
 import { riskLevels, trainModel } from './model.js';
-import { assessRisk, modelPrediction, type RiskLevel } from '../services/riskService.js';
+import { assessRisk, modelPrediction, type RiskLevel, type RiskModelArtifact } from '../services/riskService.js';
 
 type Language = TrainingExample['language'];
 type DistressLabel = 'no_indicator' | 'indicator';
@@ -165,6 +165,47 @@ export function evaluateRiskModel(examples: TrainingExample[], sources: string[]
       ? `Grouped stratified ${k}-fold cross-validation (each person's posts kept in one fold; stratified by label and language within each source; seed 42)`
       : `Stratified ${k}-fold cross-validation (stratified by label and language, seed 42)`,
     folds: k,
+    dataset: {
+      sources,
+      n: examples.length,
+      byLanguage: countBy(examples, (item) => item.language),
+      byLabel: countBy(examples, (item) => item.label)
+    },
+    pipeline: systemReport(predictions, 'pipeline'),
+    modelOnly: systemReport(predictions, 'modelOnly'),
+    notes
+  };
+}
+
+/**
+ * Held-out test: scores an already trained model (normally the deployed model.json) on
+ * examples it was never trained on, e.g. the counsellor-labelled set. Nothing is retrained.
+ */
+export function testRiskModel(
+  examples: TrainingExample[],
+  sources: string[],
+  model: RiskModelArtifact,
+  modelName: string
+): EvaluationReport {
+  if (examples.length === 0) throw new Error('No examples to test.');
+  const predictions: Prediction[] = examples.map((example) => ({
+    language: example.language,
+    source: sourceOf(example),
+    actual: example.label,
+    pipeline: assessRisk(example.text, model).level,
+    modelOnly: modelPrediction(example.text, model).level
+  }));
+  const notes = [
+    'Outputs are potential indicators for human review, not clinical diagnoses.',
+    'For the crisis-indicator task, recall (missed crises) matters more than precision (false alarms), because a false alarm only shows support contacts.'
+  ];
+  if (examples.length < 300) {
+    notes.push(`The test set is small (n=${examples.length}); metrics have wide uncertainty and should be read as indicative only.`);
+  }
+  return {
+    generatedAt: new Date().toISOString(),
+    method: `Held-out test of ${modelName}: none of these examples were used to train it`,
+    folds: 0,
     dataset: {
       sources,
       n: examples.length,

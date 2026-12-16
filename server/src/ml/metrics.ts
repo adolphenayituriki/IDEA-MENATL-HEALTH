@@ -79,21 +79,71 @@ export function classificationReport<L extends string>(
   };
 }
 
-/**
- * Deterministic stratified k-fold split. Items with the same stratum key are
- * spread evenly across folds so every fold has a similar label/language mix.
- */
-export function stratifiedFolds<T>(items: readonly T[], k: number, strataKey: (item: T) => string, seed = 42): T[][] {
-  if (k < 2) throw new Error('k must be at least 2');
+export interface Agreement {
+  n: number;
+  /** Share of items where both raters chose the same label. */
+  percent: number;
+  /** Cohen's kappa: agreement corrected for chance (1 = perfect, 0 = chance level). */
+  kappa: number;
+  /**
+   * Quadratic-weighted kappa for ordered labels: near-misses (moderate vs high) count
+   * less than far misses (low vs crisis).
+   */
+  weightedKappa: number;
+}
+
+/** Agreement between two raters over the same items; labels must be in order (e.g. low..crisis). */
+export function raterAgreement<L extends string>(labels: readonly L[], first: readonly L[], second: readonly L[]): Agreement {
+  if (first.length !== second.length) throw new Error('Both raters must label the same items');
+  const n = first.length;
+  if (n === 0) return { n: 0, percent: 0, kappa: 0, weightedKappa: 0 };
+  const index = new Map(labels.map((label, position) => [label, position]));
+  const size = labels.length;
+  const observed = Array.from({ length: size }, () => new Array<number>(size).fill(0));
+  first.forEach((label, item) => {
+    observed[index.get(label)!][index.get(second[item])!] += 1;
+  });
+  const rowTotals = observed.map((row) => row.reduce((sum, value) => sum + value, 0));
+  const columnTotals = labels.map((_, column) => observed.reduce((sum, row) => sum + row[column], 0));
+
+  let agreeing = 0;
+  let chance = 0;
+  let weightedObserved = 0;
+  let weightedChance = 0;
+  for (let row = 0; row < size; row += 1) {
+    agreeing += observed[row][row];
+    chance += (rowTotals[row] / n) * (columnTotals[row] / n);
+    for (let column = 0; column < size; column += 1) {
+      const weight = size > 1 ? (row - column) ** 2 / (size - 1) ** 2 : 0;
+      weightedObserved += weight * observed[row][column];
+      weightedChance += (weight * rowTotals[row] * columnTotals[column]) / n;
+    }
+  }
+  const percent = agreeing / n;
+  const kappa = chance === 1 ? (percent === 1 ? 1 : 0) : (percent - chance) / (1 - chance);
+  const weightedKappa = weightedChance === 0 ? (weightedObserved === 0 ? 1 : 0) : 1 - weightedObserved / weightedChance;
+  return { n, percent: round(percent), kappa: round(kappa), weightedKappa: round(weightedKappa) };
+}
+
+/** mulberry32: small seeded PRNG so splits and shuffles are reproducible. */
+export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
-  const random = () => {
-    // mulberry32: small seeded PRNG so evaluation results are reproducible.
+  return () => {
     state = (state + 0x6d2b79f5) >>> 0;
     let t = state;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/**
+ * Deterministic stratified k-fold split. Items with the same stratum key are
+ * spread evenly across folds so every fold has a similar label/language mix.
+ */
+export function stratifiedFolds<T>(items: readonly T[], k: number, strataKey: (item: T) => string, seed = 42): T[][] {
+  if (k < 2) throw new Error('k must be at least 2');
+  const random = seededRandom(seed);
 
   const groups = new Map<string, T[]>();
   for (const item of items) {

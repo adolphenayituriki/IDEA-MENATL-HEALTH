@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "seed": "tsx src/scripts/seed.ts",
     "seed:prod": "node dist/scripts/seed.js",
-    "train": "tsx src/ml/train.ts"
+    "train": "tsx src/ml/train.ts",
+    "labels": "tsx src/ml/labelling.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
