@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { DEFAULT_SITE_URL, SEO_PAGES, type SeoLanguage } from './src/seo/pages';
+import { DEFAULT_SITE_URL, GOOGLE_SITE_VERIFICATION, SEO_PAGES, type SeoLanguage } from './src/seo/pages';
 import { pageBody, pageHead, renderHtml, robotsTxt, shellBody, shellHead, sitemapXml } from './src/seo/staticHtml';
 
 /** File for a page: "/" -> index.html, "/mood" -> mood.html, Kinyarwanda under rw/ ("/rw" -> rw.html). */
@@ -29,7 +29,8 @@ function seoPages(mode: string): Plugin {
       const siteUrl = (env.VITE_SITE_URL || process.env.VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, '');
       const options = {
         siteUrl,
-        googleVerification: env.VITE_GOOGLE_SITE_VERIFICATION || process.env.VITE_GOOGLE_SITE_VERIFICATION,
+        googleVerification:
+          env.VITE_GOOGLE_SITE_VERIFICATION || process.env.VITE_GOOGLE_SITE_VERIFICATION || GOOGLE_SITE_VERIFICATION,
         bingVerification: env.VITE_BING_SITE_VERIFICATION || process.env.VITE_BING_SITE_VERIFICATION
       };
       const template = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
