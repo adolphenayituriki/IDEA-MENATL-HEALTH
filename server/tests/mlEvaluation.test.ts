@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { classificationReport, stratifiedFolds } from '../src/ml/metrics.js';
 import { loadDataset } from '../src/ml/loadDataset.js';
 import { evaluateRiskModel, reportToMarkdown } from '../src/ml/evaluate.js';
-import { trainingDataset } from '../src/ml/dataset.js';
+import { trainingDataset, type TrainingExample } from '../src/ml/dataset.js';
+import { cleanPost, convertCssrs, parsePythonStringList } from '../src/ml/convertCssrs.js';
 
 describe('classificationReport', () => {
   it('computes precision, recall and F1 that match a hand calculation', () => {
@@ -55,8 +56,8 @@ describe('loadDataset', () => {
     );
     const { examples, sources } = loadDataset({ externalPath: file, externalOnly: true });
     expect(examples).toEqual([
-      { text: 'I feel sad, and alone', language: 'en', label: 'moderate' },
-      { text: 'Ndishimye', language: 'rw', label: 'low' }
+      { text: 'I feel sad, and alone', language: 'en', label: 'moderate', source: 'data' },
+      { text: 'Ndishimye', language: 'rw', label: 'low', source: 'data' }
     ]);
     expect(sources[0]).toContain('1 invalid rows skipped');
   });
@@ -75,5 +76,45 @@ describe('evaluateRiskModel', () => {
     const markdown = reportToMarkdown(report);
     expect(markdown).toContain('Kinyarwanda');
     expect(markdown).toContain('| F1 |');
+  });
+});
+
+describe('grouped evaluation', () => {
+  it('keeps the seed folds unchanged and reports each source separately', () => {
+    const extra: TrainingExample[] = trainingDataset
+      .filter((example) => example.language === 'en')
+      .map((example, index) => ({ ...example, group: `person-${index % 10}`, source: 'extra' }));
+    const alone = evaluateRiskModel(trainingDataset, ['seed']);
+    const combined = evaluateRiskModel([...trainingDataset, ...extra], ['seed', 'extra']);
+    expect(Object.keys(combined.pipeline.bySource).sort()).toEqual(['extra', 'seed']);
+    expect(combined.pipeline.bySource.seed.fourLevel.n).toBe(trainingDataset.length);
+    expect(alone.pipeline.bySource.seed.fourLevel.n).toBe(trainingDataset.length);
+    expect(reportToMarkdown(combined)).toContain('Source: extra');
+    expect(combined.method).toContain('Grouped');
+  });
+});
+
+describe('convertCssrs', () => {
+  it('reads Python string lists as data, with escapes', () => {
+    expect(parsePythonStringList(`['it\\'s hard', "a \\"quote\\""]`)).toEqual(["it's hard", 'a "quote"']);
+  });
+
+  it('decodes entities, removes zero-width spaces and collapses whitespace', () => {
+    expect(cleanPost('I can&#39;t   sleep &amp; eat\u200b\n\nanymore')).toBe("I can't sleep & eat anymore");
+  });
+
+  it('maps C-SSRS labels, groups posts by user and caps posts per user', () => {
+    const csv =
+      'User,Post,Label\n' +
+      `user-1,"['I have been feeling down for a long while now', 'nothing gets better and I want it to end']",Ideation\n` +
+      `user-2,"['you are not alone, please talk to someone today']",Supportive\n` +
+      `user-3,"['some post that is long enough here']",Unknown\n`;
+    const { examples, stats } = convertCssrs(csv, 1);
+    expect(examples).toEqual([
+      { text: 'I have been feeling down for a long while now', language: 'en', label: 'high', group: 'cssrs:user-1', source: 'cssrs' },
+      { text: 'you are not alone, please talk to someone today', language: 'en', label: 'low', group: 'cssrs:user-2', source: 'cssrs' }
+    ]);
+    expect(stats.overCap).toBe(1);
+    expect(stats.unknownLabel).toBe(1);
   });
 });

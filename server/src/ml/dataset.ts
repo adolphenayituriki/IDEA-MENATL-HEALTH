@@ -4,6 +4,10 @@ export interface TrainingExample {
   text: string;
   language: 'en' | 'rw';
   label: RiskLevel;
+  /** Examples sharing a group (e.g. one person's posts) are kept in the same evaluation fold. */
+  group?: string;
+  /** Where the example came from ('seed' = built-in set), reported separately in the evaluation. */
+  source?: string;
 }
 
 export const trainingDataset: TrainingExample[] = [

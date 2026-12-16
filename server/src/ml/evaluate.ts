@@ -19,6 +19,8 @@ export interface TaskReports {
 export interface SystemReport {
   overall: TaskReports;
   byLanguage: Partial<Record<Language, TaskReports>>;
+  /** Per data source, e.g. 'seed' (short app-style messages) vs an external dataset. */
+  bySource: Record<string, TaskReports>;
 }
 
 export interface EvaluationReport {
@@ -40,6 +42,7 @@ export interface EvaluationReport {
 
 interface Prediction {
   language: Language;
+  source: string;
   actual: RiskLevel;
   pipeline: RiskLevel;
   modelOnly: RiskLevel;
@@ -66,9 +69,15 @@ function systemReport(predictions: Prediction[], key: 'pipeline' | 'modelOnly'):
     const subset = predictions.filter((item) => item.language === language);
     if (subset.length) byLanguage[language] = taskReports(subset.map((item) => item.actual), subset.map((item) => item[key]));
   }
+  const bySource: SystemReport['bySource'] = {};
+  for (const source of [...new Set(predictions.map((item) => item.source))].sort()) {
+    const subset = predictions.filter((item) => item.source === source);
+    bySource[source] = taskReports(subset.map((item) => item.actual), subset.map((item) => item[key]));
+  }
   return {
     overall: taskReports(predictions.map((item) => item.actual), predictions.map((item) => item[key])),
-    byLanguage
+    byLanguage,
+    bySource
   };
 }
 
@@ -79,14 +88,42 @@ function countBy<T>(items: T[], key: (item: T) => string): Record<string, number
   }, {});
 }
 
+const sourceOf = (example: TrainingExample) => example.source || 'seed';
+
 /**
- * Stratified k-fold cross-validation: every example is predicted exactly once
- * by a model that never saw it during training.
+ * Units that must stay together in one fold: all examples of a group (e.g. one person's
+ * posts), or a single example when it has no group. Each unit has one label and language.
+ */
+function unitsOf(examples: TrainingExample[]): TrainingExample[][] {
+  const units = new Map<string, TrainingExample[]>();
+  examples.forEach((example, index) => {
+    const key = example.group ? `group:${example.group}` : `single:${index}`;
+    if (!units.has(key)) units.set(key, []);
+    units.get(key)!.push(example);
+  });
+  return [...units.values()];
+}
+
+/**
+ * Grouped, stratified k-fold cross-validation: every example is predicted exactly once by a
+ * model that never saw it, nor any other example from the same group. Each source is split
+ * on its own, so the built-in seed set gets the same folds whether or not other data is added.
  */
 export function evaluateRiskModel(examples: TrainingExample[], sources: string[], folds = 5): EvaluationReport {
-  const smallestStratum = Math.min(...Object.values(countBy(examples, (item) => `${item.label}:${item.language}`)));
+  const unitKey = (unit: TrainingExample[]) => `${unit[0].label}:${unit[0].language}`;
+  const unitsBySource = new Map<string, TrainingExample[][]>();
+  for (const source of [...new Set(examples.map(sourceOf))].sort()) {
+    unitsBySource.set(source, unitsOf(examples.filter((example) => sourceOf(example) === source)));
+  }
+  const smallestStratum = Math.min(
+    ...[...unitsBySource.values()].flatMap((units) => Object.values(countBy(units, unitKey)))
+  );
   const k = Math.max(2, Math.min(folds, smallestStratum));
-  const splits = stratifiedFolds(examples, k, (item) => `${item.label}:${item.language}`);
+  const splits: TrainingExample[][] = Array.from({ length: k }, () => []);
+  for (const units of unitsBySource.values()) {
+    stratifiedFolds(units, k, unitKey).forEach((fold, index) => splits[index].push(...fold.flat()));
+  }
+  const grouped = examples.some((example) => example.group);
 
   const predictions: Prediction[] = [];
   splits.forEach((testSet, foldIndex) => {
@@ -95,6 +132,7 @@ export function evaluateRiskModel(examples: TrainingExample[], sources: string[]
     for (const example of testSet) {
       predictions.push({
         language: example.language,
+        source: sourceOf(example),
         actual: example.label,
         pipeline: assessRisk(example.text, model).level,
         modelOnly: modelPrediction(example.text, model).level
@@ -113,10 +151,19 @@ export function evaluateRiskModel(examples: TrainingExample[], sources: string[]
   if (examples.length < 300) {
     notes.push(`The dataset is small (n=${examples.length}); metrics have wide uncertainty and should be read as indicative only.`);
   }
+  if (examples.some((example) => example.source === 'cssrs')) {
+    notes.push(
+      'C-SSRS data: Gaur et al. (2019), Reddit C-SSRS Suicide Dataset, CC BY 4.0, https://doi.org/10.5281/zenodo.2667859. English only.',
+      'C-SSRS labels were given per user, not per post; each post inherits its author\'s label, so many post labels are noisy (e.g. an everyday post by a user labelled "Attempt"). All posts come from r/SuicideWatch, so even "Supportive" (low) posts talk about suicide.',
+      'The released C-SSRS text replaces some words with medical concepts (e.g. "hurt" becomes "Pain"), so its wording differs from how people write in Urumuri.'
+    );
+  }
 
   return {
     generatedAt: new Date().toISOString(),
-    method: `Stratified ${k}-fold cross-validation (stratified by label and language, seed 42)`,
+    method: grouped
+      ? `Grouped stratified ${k}-fold cross-validation (each person's posts kept in one fold; stratified by label and language within each source; seed 42)`
+      : `Stratified ${k}-fold cross-validation (stratified by label and language, seed 42)`,
     folds: k,
     dataset: {
       sources,
@@ -148,7 +195,10 @@ export function reportToMarkdown(report: EvaluationReport): string {
     const scopes: Array<[string, TaskReports | undefined]> = [
       ['All', system.overall],
       ['English', system.byLanguage.en],
-      ['Kinyarwanda', system.byLanguage.rw]
+      ['Kinyarwanda', system.byLanguage.rw],
+      ...Object.entries(system.bySource).length > 1
+        ? Object.entries(system.bySource).map(([source, tasks]) => [`Source: ${source}`, tasks] as [string, TaskReports])
+        : []
     ];
     for (const [scope, tasks] of scopes) {
       if (!tasks) continue;

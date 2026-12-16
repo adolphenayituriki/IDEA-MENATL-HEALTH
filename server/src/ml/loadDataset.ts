@@ -8,7 +8,8 @@ import { riskLevels } from './model.js';
  *
  * The built-in examples are a small seed set. A larger, ethically approved
  * dataset can be supplied with ML_DATASET_PATH (or --dataset <file>):
- *   - .jsonl: one {"text": "...", "language": "en|rw", "label": "low|moderate|high|crisis"} per line
+ *   - .jsonl: one {"text": "...", "language": "en|rw", "label": "low|moderate|high|crisis"} per line,
+ *     optionally with "group" (e.g. one person's posts, kept in one evaluation fold) and "source"
  *   - .csv:   header row `text,language,label` (quote text that contains commas)
  * Add --external-only to ignore the built-in seed set.
  *
@@ -23,7 +24,7 @@ export function loadDataset(options: { externalPath?: string; externalOnly?: boo
   const sources: string[] = [];
 
   if (!options.externalOnly) {
-    examples.push(...trainingDataset);
+    examples.push(...trainingDataset.map((example) => ({ ...example, source: 'seed' })));
     sources.push(`built-in seed set (${trainingDataset.length})`);
   }
 
@@ -33,7 +34,8 @@ export function loadDataset(options: { externalPath?: string; externalOnly?: boo
     const parsed = resolved.endsWith('.csv') ? parseCsv(raw) : parseJsonl(raw);
     const valid = parsed.filter(isValidExample);
     const skipped = parsed.length - valid.length;
-    examples.push(...valid);
+    const source = path.basename(resolved).replace(/\.(jsonl|csv)$/, '');
+    examples.push(...valid.map((example) => ({ ...example, source: example.source || source })));
     sources.push(`${path.basename(resolved)} (${valid.length}${skipped ? `, ${skipped} invalid rows skipped` : ''})`);
   }
 
