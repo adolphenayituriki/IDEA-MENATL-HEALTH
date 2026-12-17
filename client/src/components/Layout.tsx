@@ -34,7 +34,7 @@ import { CrisisDialog } from './CrisisDialog';
 import { LoadingScreen, Logo } from './ui';
 import { LockScreen } from './PrivateKey';
 import { LanguageToggle } from './LanguageToggle';
-import { InstallApp, OfflineBanner } from './PwaBits';
+import { InstallApp, OfflineBanner, WakingBanner } from './PwaBits';
 import { PageErrorBoundary } from './PageErrorBoundary';
 
 interface NavItem {
@@ -583,6 +583,7 @@ export function Layout() {
         )}
       </header>
       <OfflineBanner />
+      <WakingBanner />
 
       <main id="main-content" tabIndex={-1} className="flex-1 py-8 outline-none sm:py-12">
         <div className="page-shell">

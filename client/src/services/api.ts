@@ -34,11 +34,33 @@ import type {
   RiskInfo
 } from '../types';
 import { OFFLINE_CRISIS_CONTACTS } from '../pwa/crisisContacts';
+import { canRetryAfterWake, serverWaker } from './serverWake';
 
 export const http = axios.create({
   baseURL: '/api',
   withCredentials: true,
   timeout: 20000
+});
+
+// A sleeping API: wait for it to start before sending, instead of timing out.
+http.interceptors.request.use(async (config) => {
+  if (!config.skipWake) await serverWaker.ensureAwake().catch(() => undefined);
+  return config;
+});
+// It fell asleep since the last request: wake it and send the request once more.
+http.interceptors.response.use(undefined, async (error: unknown) => {
+  const config = axios.isAxiosError(error) ? error.config : undefined;
+  const online = typeof navigator === 'undefined' || navigator.onLine;
+  if (config && !config.skipWake && !config.wakeRetried && online && canRetryAfterWake(error)) {
+    serverWaker.markAsleep();
+    try {
+      await serverWaker.ensureAwake();
+    } catch {
+      return Promise.reject(error);
+    }
+    return http({ ...config, wakeRetried: true });
+  }
+  return Promise.reject(error);
 });
 
 export function getApiError(error: unknown, fallback: string): string {
@@ -189,7 +211,7 @@ export const api = {
     // Crisis numbers must always show: with no signal or a sleeping server, use the built-in copy.
     contacts: () =>
       http
-        .get<CrisisContact[]>('/crisis/contacts', { timeout: 8000 })
+        .get<CrisisContact[]>('/crisis/contacts', { timeout: 8000, skipWake: true })
         .then((response) => (Array.isArray(response.data) && response.data.length ? response.data : OFFLINE_CRISIS_CONTACTS))
         .catch(() => OFFLINE_CRISIS_CONTACTS),
     alert: (reason: string, language: Language) =>

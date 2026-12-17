@@ -1,7 +1,9 @@
-import { Download, Phone, Share, WifiOff } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
+import { Download, Loader2, Phone, Share, WifiOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useInstallApp, useOnline } from '../pwa/usePwa';
+import { serverWaker } from '../services/serverWake';
 
 /** Thin bar under the header while the phone has no connection: calls still work. */
 export function OfflineBanner() {
@@ -22,6 +24,25 @@ export function OfflineBanner() {
             {t('offlineCrisisLink')}
           </Link>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Shown while the sleeping API starts (a few seconds up to about a minute). Crisis help never waits. */
+export function WakingBanner() {
+  const { t } = useLanguage();
+  const online = useOnline();
+  const slow = useSyncExternalStore(serverWaker.subscribe, serverWaker.isSlow, () => false);
+  if (!slow || !online) return null;
+  return (
+    <div role="status" className="border-b border-blue-200 bg-blue-50">
+      <div className="page-shell flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 text-sm text-navy-900">
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-700 motion-reduce:animate-none" aria-hidden="true" />
+        <p className="min-w-0 flex-1 basis-[75%] font-medium sm:basis-auto">{t('wakingBanner')}</p>
+        <Link to="/crisis" className="btn-secondary px-3 py-1.5">
+          {t('offlineCrisisLink')}
+        </Link>
       </div>
     </div>
   );

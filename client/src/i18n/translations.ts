@@ -760,6 +760,7 @@ export const en = {
   resetDone: "Your new password is saved and you are signed in.",
   goToDesk: "Open the counsellor desk",
   linkMissing: "This page needs the link the administrator sent you.",
+  wakingBanner: "Urumuri is starting up. After a quiet time this can take up to a minute. Crisis help works right now.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -1526,4 +1527,5 @@ export const rw: Record<TranslationKey, string> = {
   resetDone: "Ijambo ry’ibanga rishya ryabitswe kandi winjiye.",
   goToDesk: "Fungura ibiro by’umujyanama",
   linkMissing: "Uru rupapuro rukeneye umurongo umuyobozi yakoherereje.",
+  wakingBanner: "Urumuri iri gutangira. Iyo imaze igihe idakoreshwa, bishobora gufata umunota umwe. Ubufasha bwihutirwa bukora ubu.",
 };
