@@ -599,6 +599,46 @@ export const SEO_PAGES: SeoPage[] = [
       h1: 'Ibiro by’umujyanama',
       intro: ['Aho abajyanama ba Urumuri binjirira.']
     }
+  },
+  {
+    path: '/admin',
+    index: false,
+    priority: 0,
+    changefreq: 'yearly',
+    en: {
+      title: 'Admin',
+      description: 'Urumuri administration.',
+      keywords: [],
+      h1: 'Admin',
+      intro: ['Urumuri administration.']
+    },
+    rw: {
+      title: 'Ubuyobozi',
+      description: 'Ubuyobozi bwa Urumuri.',
+      keywords: [],
+      h1: 'Ubuyobozi',
+      intro: ['Ubuyobozi bwa Urumuri.']
+    }
+  },
+  {
+    path: '/staff/join',
+    index: false,
+    priority: 0,
+    changefreq: 'yearly',
+    en: {
+      title: 'Join as a counsellor',
+      description: 'Accept an invitation to counsel on Urumuri.',
+      keywords: [],
+      h1: 'Join Urumuri as a counsellor',
+      intro: ['Accept an invitation to counsel on Urumuri.']
+    },
+    rw: {
+      title: 'Injira nk’umujyanama',
+      description: 'Emera ubutumire bwo kuba umujyanama kuri Urumuri.',
+      keywords: [],
+      h1: 'Injira muri Urumuri nk’umujyanama',
+      intro: ['Emera ubutumire bwo kuba umujyanama kuri Urumuri.']
+    }
   }
 ];
 

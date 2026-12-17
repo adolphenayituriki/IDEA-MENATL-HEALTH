@@ -167,6 +167,11 @@ authRouter.post(
     if (!valid) {
       throw new ApiError(401, 'Invalid email or password.', 'invalid_credentials');
     }
+    if (user.disabledAt) {
+      throw new ApiError(403, 'Your access is paused. Please contact the Urumuri administrator.', 'account_paused');
+    }
+    // Shown to the admin as "last sign-in".
+    await User.updateOne({ _id: user._id }, { $set: { lastSeenAt: new Date() } });
 
     if (!req.userId && req.ownerId && req.ownerId !== user.publicId) {
       await migrateOwnerData(req.ownerId, user.publicId);

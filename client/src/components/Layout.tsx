@@ -157,6 +157,9 @@ export function Layout() {
   if (user?.role === 'counsellor' || user?.role === 'admin') {
     accountLinks.unshift({ to: '/dashboard', label: t('navDashboard'), icon: LayoutDashboard });
   }
+  if (user?.role === 'admin') {
+    accountLinks.unshift({ to: '/admin', label: t('navAdmin'), icon: ShieldCheck });
+  }
 
   const isActive = (to: string) =>
     location.pathname === to || (to !== '/' && location.pathname.startsWith(`${to}/`));

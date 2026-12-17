@@ -121,6 +121,46 @@ export interface CommunityPost {
   reports?: number;
 }
 
+export interface StaffProfile {
+  id: string;
+  displayName: string;
+  title: string;
+  bio: { en: string; rw: string };
+  languages: Language[];
+  specialties: string[];
+  verified: boolean;
+  acceptingRequests: boolean;
+  responseTimeHours: number;
+}
+
+export interface StaffMember {
+  userId: string;
+  role: 'counsellor' | 'admin';
+  emailHint: string;
+  disabled: boolean;
+  createdAt: string;
+  lastSeenAt: string | null;
+  openRequests: number;
+  profile: StaffProfile | null;
+}
+
+export interface StaffInvite {
+  id: string;
+  displayName: string;
+  emailHint: string;
+  languages: Language[];
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface StaffLink {
+  kind: 'join' | 'reset';
+  displayName: string;
+  emailHint: string;
+  languages: Language[];
+  expiresAt: string;
+}
+
 export interface Counselor {
   id: string;
   displayName: string;

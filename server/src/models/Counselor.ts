@@ -5,9 +5,10 @@ const counselorSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     displayName: { type: String, required: true },
     title: { type: String, required: true },
+    // A counsellor may write the bio in one language only; the other then falls back to it.
     bio: {
-      en: { type: String, required: true },
-      rw: { type: String, required: true }
+      en: { type: String, default: '' },
+      rw: { type: String, default: '' }
     },
     languages: [{ type: String, enum: ['en', 'rw'] }],
     specialties: [String],

@@ -12,6 +12,10 @@ const userSchema = new Schema(
     pinLockedUntil: { type: Date, default: null, select: false },
     role: { type: String, enum: ['user', 'counsellor', 'admin'], default: 'user' },
     language: { type: String, enum: ['en', 'rw'], default: 'en' },
+    // Staff only: a masked email ("a***@example.com") so the admin can tell accounts apart.
+    emailHint: { type: String },
+    // Staff whose access the admin has paused cannot sign in; existing sessions stop working.
+    disabledAt: { type: Date, default: null },
     lastSeenAt: { type: Date, default: Date.now },
     deletedAt: { type: Date, default: null }
   },

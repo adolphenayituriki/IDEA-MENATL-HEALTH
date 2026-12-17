@@ -25,6 +25,10 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => 
 const CareerPage = lazy(() => import('./pages/CareerPage').then((module) => ({ default: module.CareerPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then((module) => ({ default: module.FeedbackPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })));
+const StaffJoinPage = lazy(() =>
+  import('./pages/StaffJoinPage').then((module) => ({ default: module.StaffJoinPage }))
+);
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage }))
 );
@@ -69,6 +73,8 @@ export default function App() {
             <Route path="settings" element={<SettingsPage />} />
             <Route path="privacy" element={<Navigate to="/settings" replace />} />
             <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="admin" element={<AdminPage />} />
+            <Route path="staff/join" element={<StaffJoinPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

@@ -34,10 +34,9 @@ async function seed(): Promise<void> {
 
   const emailHash = hashEmail(env.SEED_COUNSELLOR_EMAIL);
   let counsellorUser = await User.findOne({ emailHash, deletedAt: null });
-  const weakPassword = env.SEED_COUNSELLOR_PASSWORD === 'change-me' || env.SEED_COUNSELLOR_PASSWORD.length < 12;
-  if (!counsellorUser && isProduction && weakPassword) {
-    // A live counsellor account must never be created with the published default password.
-    console.warn('Counsellor account not created: set SEED_COUNSELLOR_PASSWORD (12+ characters) and restart.');
+  if (!counsellorUser && isProduction) {
+    // The demo counsellor ("Florence M.") is for local testing only. Live counsellors are
+    // invited by the admin from the Admin page, so no invented person is shown to users.
   } else if (!counsellorUser) {
     counsellorUser = await User.create({
       publicId: randomId(),

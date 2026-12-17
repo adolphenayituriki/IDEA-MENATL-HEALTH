@@ -24,7 +24,7 @@ export function adminSettingsProblems(email: string | undefined, password: strin
 
 /** "amina@example.com" -> "a***@example.com": enough to recognise in logs, not to copy. */
 export function maskEmail(email: string): string {
-  const [name = '', domain = ''] = email.trim().split('@');
+  const [name = '', domain = ''] = email.trim().toLowerCase().split('@');
   return `${name.slice(0, 1)}***@${domain}`;
 }
 
@@ -51,6 +51,7 @@ export async function ensureAdmin(email: string | undefined, password: string | 
       publicId: randomId(),
       emailHash,
       passwordHash: await bcrypt.hash(password!, 12),
+      emailHint: maskEmail(email!),
       role: 'admin',
       language: 'en'
     });
@@ -66,6 +67,11 @@ export async function ensureAdmin(email: string | undefined, password: string | 
     return 'conflict';
   }
 
+  // Accounts made before the admin page existed get the masked email it shows.
+  if (!existing.emailHint) {
+    existing.emailHint = maskEmail(email!);
+    await existing.save();
+  }
   if (!existing.passwordHash || !(await bcrypt.compare(password!, existing.passwordHash))) {
     existing.passwordHash = await bcrypt.hash(password!, 12);
     await existing.save();

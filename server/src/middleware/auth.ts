@@ -61,7 +61,8 @@ export async function attachIdentity(req: Request, res: Response, next: NextFunc
     }
 
     const user = await User.findOne({ publicId: payload.sub, deletedAt: null }).select('+pinHash').lean();
-    if (!user) {
+    // A paused staff account is signed out on its next request.
+    if (!user || user.disabledAt) {
       startAnonymousSession(req, res);
       return next();
     }

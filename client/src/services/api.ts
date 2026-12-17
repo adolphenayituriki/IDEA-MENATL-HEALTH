@@ -25,6 +25,10 @@ import type {
   ReviewDecision,
   RiskLevel,
   SafetyEvent,
+  StaffInvite,
+  StaffLink,
+  StaffMember,
+  StaffProfile,
   MoodEntry,
   MoodSummary,
   RiskInfo
@@ -46,6 +50,34 @@ export function getApiError(error: unknown, fallback: string): string {
 }
 
 export const api = {
+  admin: {
+    staff: () =>
+      http.get<{ staff: StaffMember[]; invites: StaffInvite[] }>('/admin/staff').then((response) => response.data),
+    invite: (payload: { email: string; displayName: string; languages: Language[] }) =>
+      http.post<{ invite: StaffInvite; token: string }>('/admin/invites', payload).then((response) => response.data),
+    cancelInvite: (id: string) => http.delete(`/admin/invites/${id}`).then((response) => response.data),
+    updateProfile: (userId: string, payload: Partial<Omit<StaffProfile, 'id'>>) =>
+      http.patch(`/admin/staff/${userId}/profile`, payload).then((response) => response.data),
+    setAccess: (userId: string, active: boolean) =>
+      http.post(`/admin/staff/${userId}/access`, { active }).then((response) => response.data),
+    passwordLink: (userId: string) =>
+      http.post<{ token: string; expiresAt: string }>(`/admin/staff/${userId}/password-link`).then((response) => response.data)
+  },
+  staff: {
+    link: (token: string) => http.get<StaffLink>(`/staff/links/${token}`).then((response) => response.data),
+    accept: (
+      token: string,
+      payload: {
+        email: string;
+        password: string;
+        title?: string;
+        bio?: { en: string; rw: string };
+        languages?: Language[];
+        specialties?: string[];
+        responseTimeHours?: number;
+      }
+    ) => http.post<{ ok: true; role: string }>(`/staff/links/${token}/accept`, payload).then((response) => response.data)
+  },
   auth: {
     me: () => http.get<AuthUser>('/auth/me').then((response) => response.data),
     login: (payload: { email: string; password: string }) =>
