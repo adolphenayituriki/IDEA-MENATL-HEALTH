@@ -270,6 +270,20 @@ counselingRouter.post(
   })
 );
 
+/**
+ * The person deletes one of their conversations: it is gone for them and for the counsellor.
+ * Safety events stay (they hold no message text), as when a companion chat is deleted.
+ */
+counselingRouter.delete(
+  '/requests/:id',
+  asyncHandler(async (req, res) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new ApiError(404, 'Request not found', 'not_found');
+    const result = await CounselingRequest.deleteOne({ _id: req.params.id, ownerId: req.ownerId });
+    if (result.deletedCount === 0) throw new ApiError(404, 'Request not found', 'not_found');
+    res.json({ ok: true });
+  })
+);
+
 counselingRouter.get(
   '/inbox',
   requireRole('counsellor', 'admin'),

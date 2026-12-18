@@ -796,6 +796,10 @@ export const en = {
   riskWhyModel: 'Our screening model, trained on messages labelled by counsellors, rated your message as "{level}" ({percent}% sure).',
   riskWhyAutomatic: 'This is an automatic check, not a diagnosis. A counsellor reads your message too.',
   riskUrgencyRaised: 'We marked your request as urgent, so your counsellor sees it first.',
+  counselDeleteNote: 'It is removed for you and for your counsellor. This cannot be undone.',
+  counselDeleteOpenNote: 'This conversation is still open: your counsellor will no longer be able to reply.',
+  conversationDeleted: 'Conversation deleted.',
+  counselSaveHint: 'These conversations are kept on this phone only. Save them with a PIN to keep them safe and open them on another phone.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -1598,4 +1602,8 @@ export const rw: Record<TranslationKey, string> = {
   riskWhyModel: 'Porogaramu yacu isuzuma, yigishijwe ku butumwa abajyanama basuzumye, yasanze ubutumwa bwawe ari "{level}" (yizeye {percent}%).',
   riskWhyAutomatic: 'Iri ni isuzuma rikorwa n’imashini, si isuzuma rya muganga. Umujyanama na we asoma ubutumwa bwawe.',
   riskUrgencyRaised: 'Twashyize ubusabe bwawe mu byihutirwa, kugira ngo umujyanama wawe abubone mbere.',
+  counselDeleteNote: 'Kirasibwa kuri wowe no ku mujyanama wawe. Ntibishobora gusubizwa.',
+  counselDeleteOpenNote: 'Iki kiganiro kiracyafunguye: umujyanama wawe ntazongera gushobora kugusubiza.',
+  conversationDeleted: 'Ikiganiro cyasibwe.',
+  counselSaveHint: 'Ibi biganiro bibitswe kuri iyi telefone gusa. Bibike na PIN kugira ngo bigume bitekanye kandi ubifungure no kuri indi telefone.',
 };

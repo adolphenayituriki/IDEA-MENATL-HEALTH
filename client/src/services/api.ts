@@ -202,6 +202,7 @@ export const api = {
           { text }
         )
         .then((response) => response.data),
+    remove: (id: string) => http.delete(`/counseling/requests/${id}`).then((response) => response.data),
     inbox: (status?: 'all') =>
       http.get<CounselingRequest[]>('/counseling/inbox', { params: { status } }).then((response) => response.data),
     respond: (id: string, payload: { status?: 'accepted' | 'declined' | 'completed'; response?: string }) =>

@@ -603,7 +603,7 @@ export function Layout() {
       </main>
 
       {/* Pages that fill the screen with their own workspace, and staff pages, do not need the footer. */}
-      {!['/community', '/chat', '/journal', '/career', '/mood', '/dashboard', '/admin', '/staff'].some((path) => location.pathname.startsWith(path)) && (
+      {!['/community', '/chat', '/journal', '/career', '/mood', '/counselling', '/dashboard', '/admin', '/staff'].some((path) => location.pathname.startsWith(path)) && (
         <footer className="relative mt-16 overflow-hidden border-t border-blue-100 bg-gradient-to-b from-white to-blue-50/70">
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-blue-200/30 blur-3xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 bottom-0 h-48 w-48 rounded-full bg-gold-200/25 blur-3xl animate-pulse-slow" />

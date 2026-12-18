@@ -11,7 +11,8 @@ import {
   PenLine,
   Send,
   Smartphone,
-  Sparkles
+  Sparkles,
+  Trash2
 } from 'lucide-react';
 import { api, getApiError } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -20,6 +21,7 @@ import { Alert, LoadingCards, Modal, PageHeader, RiskBadge } from '../components
 import { RiskReason } from '../components/RiskReason';
 import { CrisisContactCards } from '../components/CrisisContactCards';
 import { Flag } from '../components/LanguageToggle';
+import { SaveHistoryButton, useSaveHistory } from '../context/SaveHistoryContext';
 
 type Urgency = 'low' | 'medium' | 'high';
 
@@ -130,6 +132,10 @@ export function CounsellingPage() {
   const [followUps, setFollowUps] = useState<Record<string, string>>({});
   const [followUpBusy, setFollowUpBusy] = useState('');
   const [threadRisk, setThreadRisk] = useState<{ risk: RiskInfo; contacts: CrisisContact[] } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CounselingRequest | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [listNotice, setListNotice] = useState('');
+  const { saved, openSaveHistory } = useSaveHistory();
 
   const load = useCallback(async () => {
     try {
@@ -229,6 +235,24 @@ export function CounsellingPage() {
     setError('');
   };
 
+  const confirmDelete = async () => {
+    const target = pendingDelete;
+    if (!target) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await api.counseling.remove(target.id);
+      setRequests((current) => current.filter((item) => item.id !== target.id));
+      setListNotice(t('conversationDeleted'));
+      setPendingDelete(null);
+    } catch (deleteError) {
+      setError(getApiError(deleteError, t('errorGeneric')));
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const counsellorName = (request: CounselingRequest) =>
     counselors.find((item) => item.id === request.counselorId)?.displayName;
 
@@ -240,7 +264,7 @@ export function CounsellingPage() {
 
   return (
     <div>
-      <PageHeader eyebrow={t('navCounselling')} title={t('counsellingTitle')} subtitle={t('counsellingSubtitle')} />
+      <PageHeader eyebrow={t('navCounselling')} title={t('counsellingTitle')} subtitle={t('counsellingSubtitle')} action={<SaveHistoryButton />} />
 
       {/* How it works */}
       <section aria-labelledby="counsel-how" className="mb-10">
@@ -366,6 +390,18 @@ export function CounsellingPage() {
           <section aria-labelledby="counsel-mine">
             <h2 id="counsel-mine" className="mb-5 font-display text-2xl font-semibold text-navy-900">{t('myRequests')}</h2>
             {!requestOpen && error && <div className="mb-4"><Alert tone="danger">{error}</Alert></div>}
+            {listNotice && <div className="mb-4" aria-live="polite"><Alert tone="info">{listNotice}</Alert></div>}
+            {!saved && requests.length > 0 && (
+              <div className="mb-4 flex flex-col gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="flex items-start gap-2 text-sm leading-relaxed text-navy-700">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                  {t('counselSaveHint')}
+                </p>
+                <button type="button" className="btn-secondary shrink-0" onClick={openSaveHistory}>
+                  {t('saveHistory')}
+                </button>
+              </div>
+            )}
             {threadRisk && (
               <div className="mb-4 space-y-3">
                 <Alert tone="danger" title={t('safetyNote')}>
@@ -418,6 +454,18 @@ export function CounsellingPage() {
                           <span className="rounded-full border border-blue-100 bg-white px-2.5 py-1 text-xs font-medium text-navy-700">
                             {t('urgencyLabel')}: {urgencyLabel[request.urgency]}
                           </span>
+                          <button
+                            type="button"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-navy-500 transition hover:bg-rose-50 hover:text-rose-700 focus-ring"
+                            onClick={() => {
+                              setListNotice('');
+                              setPendingDelete(request);
+                            }}
+                            aria-label={`${t('deleteConversation')}${name ? `: ${name}` : ''}`}
+                            title={t('deleteConversation')}
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
                         </div>
                       </header>
 
@@ -560,6 +608,31 @@ export function CounsellingPage() {
               </button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      <Modal open={pendingDelete !== null} onClose={() => setPendingDelete(null)} title={t('deleteConversation')}>
+        {pendingDelete && (
+          <div className="space-y-3">
+            <p className="text-sm leading-relaxed text-navy-800">{t('confirmDeleteConversation')}</p>
+            <p className="text-sm font-semibold text-navy-900">
+              {counsellorName(pendingDelete) || t('counsellorLabel')}
+              {pendingDelete.createdAt ? ` · ${new Date(pendingDelete.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' })}` : ''}
+            </p>
+            {(pendingDelete.status === 'pending' || pendingDelete.status === 'accepted') && (
+              <Alert tone="warning">{t('counselDeleteOpenNote')}</Alert>
+            )}
+            <p className="text-sm text-navy-600">{t('counselDeleteNote')}</p>
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+              <button type="button" className="btn-secondary w-full sm:w-auto" onClick={() => setPendingDelete(null)}>
+                {t('cancel')}
+              </button>
+              <button type="button" className="btn-danger w-full sm:w-auto" disabled={deleting} onClick={() => void confirmDelete()}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                {deleting ? t('loading') : t('delete')}
+              </button>
+            </div>
+          </div>
         )}
       </Modal>
     </div>
