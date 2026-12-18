@@ -783,6 +783,14 @@ export const en = {
   forCounsellors: "For counsellors",
   conversationStarted: "Started",
   modelNotes: "Notes",
+  adminSignInTitle: "Administrator sign in",
+  adminSignInText: "Sign in with the administrator email and password.",
+  adminForgotHint: "Forgot the password? Change ADMIN_PASSWORD on the hosting service (Render) and restart it.",
+  notAdminAccount: "This is not the administrator account.",
+  filterAll: "All",
+  moreActions: "More",
+  noCounsellorsFilter: "No counsellors in this list.",
+  inviteAnother: "Invite another",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -1572,4 +1580,12 @@ export const rw: Record<TranslationKey, string> = {
   forCounsellors: "Ku bajyanama",
   conversationStarted: "Byatangiye",
   modelNotes: "Ibisobanuro",
+  adminSignInTitle: "Kwinjira k’umuyobozi",
+  adminSignInText: "Injira ukoresheje imeyili n’ijambo ry’ibanga by’umuyobozi.",
+  adminForgotHint: "Wibagiwe ijambo ry’ibanga? Hindura ADMIN_PASSWORD aho seriveri icumbikiwe (Render) maze uyitangize bundi bushya.",
+  notAdminAccount: "Iyi si konti y’umuyobozi.",
+  filterAll: "Bose",
+  moreActions: "Ibindi",
+  noCounsellorsFilter: "Nta mujyanama uri kuri uru rutonde.",
+  inviteAnother: "Tumira undi",
 };

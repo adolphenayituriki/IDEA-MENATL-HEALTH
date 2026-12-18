@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -7,7 +7,6 @@ import {
   Check,
   ClipboardCheck,
   Inbox,
-  LogIn,
   MessageSquareWarning,
   RefreshCw,
   Send,
@@ -32,6 +31,7 @@ import type {
 } from '../types';
 import type { TranslationKey } from '../i18n/translations';
 import { Alert, RiskBadge, Spinner } from '../components/ui';
+import { StaffSignIn } from '../components/StaffSignIn';
 
 const emptyQueue: ModerationQueue = { posts: [], safetyEvents: [] };
 const riskLevels: RiskLevel[] = ['low', 'moderate', 'high', 'crisis'];
@@ -73,68 +73,6 @@ const fullTime = (value: string | undefined | null) =>
 function latestText(request: CounselingRequest): { author: 'user' | 'counsellor'; text: string } {
   const last = request.thread[request.thread.length - 1];
   return last ? { author: last.author, text: last.text } : { author: 'user', text: request.message };
-}
-
-// ---------- sign in ----------
-
-function DeskSignIn() {
-  const { t } = useLanguage();
-  const { user, login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(user && !user.anonymous ? t('notStaffAccount') : '');
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      const signedIn = await login(email.trim(), password);
-      if (signedIn.role !== 'counsellor' && signedIn.role !== 'admin') setError(t('notStaffAccount'));
-      setPassword('');
-    } catch (loginError) {
-      setError(getApiError(loginError, t('errorGeneric')));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="mx-auto max-w-md">
-      <div className="panel-strong p-5 sm:p-7">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-          <LogIn className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 font-display text-2xl text-navy-900">{t('counsellorSignIn')}</h1>
-        <p className="muted mt-1">{t('deskSignInText')}</p>
-        <form className="mt-5 space-y-4" onSubmit={submit}>
-          <div>
-            <label className="label" htmlFor="desk-email">{t('email')}</label>
-            <input id="desk-email" className="input" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          </div>
-          <div>
-            <label className="label" htmlFor="desk-password">{t('password')}</label>
-            <input
-              id="desk-password"
-              className="input"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </div>
-          {error && <Alert tone="danger">{error}</Alert>}
-          <button className="btn-primary w-full" disabled={busy}>
-            <LogIn className="h-4 w-4" aria-hidden="true" />
-            {t('login')}
-          </button>
-        </form>
-        <p className="mt-4 text-xs leading-relaxed text-navy-600">{t('forgotPasswordHint')}</p>
-      </div>
-    </div>
-  );
 }
 
 // ---------- counselling requests ----------
@@ -694,7 +632,17 @@ export function DashboardPage() {
   };
 
   if (authLoading) return <Spinner label={t('loading')} />;
-  if (!authorized) return <DeskSignIn />;
+  if (!authorized) {
+    return (
+      <StaffSignIn
+        title={t('counsellorSignIn')}
+        text={t('deskSignInText')}
+        hint={t('forgotPasswordHint')}
+        roles={['counsellor', 'admin']}
+        wrongAccount={t('notStaffAccount')}
+      />
+    );
+  }
 
   const replyCount = openRequests.filter(needsReply).length;
   const tabs: Array<{ id: Tab; label: string; count?: number; icon: typeof Inbox }> = [

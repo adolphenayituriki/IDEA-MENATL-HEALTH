@@ -2,17 +2,24 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
+  Clock,
   Copy,
   KeyRound,
+  LayoutDashboard,
+  Mail,
   MessageCircle,
+  MoreHorizontal,
   PauseCircle,
   Pencil,
   PlayCircle,
+  RefreshCw,
   ShieldCheck,
+  UserCheck,
   UserPlus,
   X
 } from 'lucide-react';
-import { Alert, Modal, PageHeader, Spinner } from '../components/ui';
+import { Alert, Modal, Spinner } from '../components/ui';
+import { StaffSignIn } from '../components/StaffSignIn';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { api, getApiError } from '../services/api';
@@ -25,6 +32,7 @@ export function staffLinkUrl(token: string, language: Language): string {
 }
 
 type Status = 'admin' | 'paused' | 'waiting' | 'active' | 'notTaking';
+type Filter = 'all' | 'waiting' | 'active' | 'notTaking' | 'paused';
 
 function statusOf(member: StaffMember): Status {
   if (member.role === 'admin') return 'admin';
@@ -76,7 +84,7 @@ function ShareLink({ url, message, note }: { url: string; message: string; note:
 }
 
 export function AdminPage() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [invites, setInvites] = useState<StaffInvite[]>([]);
@@ -84,16 +92,19 @@ export function AdminPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [expanded, setExpanded] = useState<string | null>(null);
 
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteName, setInviteName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteLanguages, setInviteLanguages] = useState<Language[]>(['rw', 'en']);
-  const [shared, setShared] = useState<{ url: string; message: string; note: string } | null>(null);
+  const [shared, setShared] = useState<{ title: string; url: string; message: string; note: string } | null>(null);
   const [editing, setEditing] = useState<{ member: StaffMember; form: ProfileForm } | null>(null);
   const [pausing, setPausing] = useState<StaffMember | null>(null);
 
   const isAdmin = user?.role === 'admin';
-  const dateFormat = new Intl.DateTimeFormat(language === 'rw' ? 'rw-RW' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const formatDate = (value: string | null) => (value ? dateFormat.format(new Date(value)) : '-');
 
   const load = useCallback(async () => {
@@ -133,11 +144,21 @@ export function AdminPage() {
     }
   };
 
+  const closeInvite = () => {
+    setInviteOpen(false);
+    setShared(null);
+  };
+
   const invite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     await run('invite', async () => {
       const result = await api.admin.invite({ email: inviteEmail.trim(), displayName: inviteName.trim(), languages: inviteLanguages });
-      setShared({ url: staffLinkUrl(result.token, inviteLanguages.includes('rw') ? 'rw' : 'en'), message: t('inviteMessage'), note: t('linkReadyText') });
+      setShared({
+        title: t('linkReadyTitle'),
+        url: staffLinkUrl(result.token, inviteLanguages.includes('rw') ? 'rw' : 'en'),
+        message: t('inviteMessage'),
+        note: t('linkReadyText')
+      });
       setInviteName('');
       setInviteEmail('');
     });
@@ -147,7 +168,12 @@ export function AdminPage() {
     run(`reset:${member.userId}`, async () => {
       const result = await api.admin.passwordLink(member.userId);
       const linkLanguage = member.profile?.languages.includes('rw') ? 'rw' : 'en';
-      setShared({ url: staffLinkUrl(result.token, linkLanguage), message: t('resetMessage'), note: `${t('newPasswordLinkText')} ${t('linkReadyText')}` });
+      setShared({
+        title: t('newPasswordLink'),
+        url: staffLinkUrl(result.token, linkLanguage),
+        message: t('resetMessage'),
+        note: `${t('newPasswordLinkText')} ${t('linkReadyText')}`
+      });
     });
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
@@ -174,12 +200,13 @@ export function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <div>
-        <PageHeader eyebrow={t('navAdmin')} title={t('adminTitle')} subtitle={t('adminSubtitle')} />
-        <Alert tone="warning" title={t('adminOnly')}>
-          <Link to="/settings" className="btn-primary mt-3">{t('login')}</Link>
-        </Alert>
-      </div>
+      <StaffSignIn
+        title={t('adminSignInTitle')}
+        text={t('adminSignInText')}
+        hint={t('adminForgotHint')}
+        roles={['admin']}
+        wrongAccount={t('notAdminAccount')}
+      />
     );
   }
 
@@ -192,13 +219,48 @@ export function AdminPage() {
     active: t('statusActive'),
     notTaking: t('statusNotTaking')
   };
+  const countOf = (status: Status) => counsellors.filter((member) => statusOf(member) === status).length;
+  const visible = filter === 'all' ? counsellors : counsellors.filter((member) => statusOf(member) === filter);
   const languageNames = (codes: Language[]) => codes.map((code) => (code === 'rw' ? t('kinyarwanda') : t('english'))).join(', ');
 
-  return (
-    <div>
-      <PageHeader eyebrow={t('navAdmin')} title={t('adminTitle')} subtitle={t('adminSubtitle')} />
+  const stats: Array<{ label: string; value: number; icon: typeof Clock; alert?: boolean; go: () => void }> = [
+    { label: t('statusWaitingApproval'), value: countOf('waiting'), icon: Clock, alert: countOf('waiting') > 0, go: () => setFilter('waiting') },
+    { label: t('statusActive'), value: countOf('active'), icon: UserCheck, go: () => setFilter('active') },
+    { label: t('pendingInvites'), value: invites.length, icon: Mail, go: () => document.getElementById('admin-invites')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
+    { label: t('statusPaused'), value: countOf('paused'), icon: PauseCircle, go: () => setFilter('paused') }
+  ];
+  const filters: Array<[Filter, string, number]> = [
+    ['all', t('filterAll'), counsellors.length],
+    ['waiting', t('statusWaitingApproval'), countOf('waiting')],
+    ['active', t('statusActive'), countOf('active')],
+    ['notTaking', t('statusNotTaking'), countOf('notTaking')],
+    ['paused', t('statusPaused'), countOf('paused')]
+  ];
 
-      <div className="space-y-4" aria-live="polite">
+  return (
+    <div className="-mt-2 sm:-mt-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="eyebrow">{t('navAdmin')}</p>
+          <h1 className="mt-1 font-display text-2xl text-navy-900 sm:text-3xl">{t('adminTitle')}</h1>
+          <p className="mt-1 text-sm text-navy-600">{t('adminSubtitle')}</p>
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <button type="button" className="btn-primary flex-1 sm:flex-none" onClick={() => setInviteOpen(true)}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {t('inviteCounsellor')}
+          </button>
+          <Link to="/dashboard" className="btn-secondary flex-1 sm:flex-none">
+            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+            {t('navDashboard')}
+          </Link>
+          <button type="button" className="btn-ghost px-3" onClick={() => void load()} aria-label={t('refresh')} title={t('refresh')}>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-2" aria-live="polite">
         {error && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert>{notice}</Alert>}
       </div>
@@ -206,43 +268,186 @@ export function AdminPage() {
       {loading ? (
         <Spinner label={t('loading')} />
       ) : (
-        <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-start">
-          <section className="panel p-4 sm:p-6">
-            <h2 className="flex items-center gap-2 font-display text-xl text-navy-900">
-              <UserPlus className="h-5 w-5 text-blue-600" aria-hidden="true" />
-              {t('inviteCounsellor')}
-            </h2>
-            <p className="muted mt-1">{t('inviteCounsellorText')}</p>
-            <form className="mt-4 space-y-4" onSubmit={invite}>
-              <div>
-                <label className="label" htmlFor="invite-name">{t('counsellorName')}</label>
-                <input id="invite-name" className="input" value={inviteName} onChange={(event) => setInviteName(event.target.value)} minLength={2} maxLength={60} required />
-                <p className="mt-1 text-xs text-navy-600">{t('counsellorNameHint')}</p>
-              </div>
-              <div>
-                <label className="label" htmlFor="invite-email">{t('counsellorEmail')}</label>
-                <input id="invite-email" className="input" type="email" autoComplete="off" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required />
-                <p className="mt-1 text-xs text-navy-600">{t('counsellorEmailHint')}</p>
-              </div>
-              <fieldset>
-                <legend className="label">{t('counselLanguages')}</legend>
-                <LanguageChoice value={inviteLanguages} onChange={setInviteLanguages} />
-              </fieldset>
-              <button className="btn-primary w-full" disabled={busy === 'invite' || inviteLanguages.length === 0}>
-                {t('createInviteLink')}
-              </button>
-            </form>
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+            {stats.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.go}
+                  className={`flex items-center gap-3 rounded-xl border p-3 text-left transition focus-ring sm:p-4 ${
+                    item.alert ? 'border-gold-300 bg-gold-50 hover:bg-gold-100' : 'border-blue-100 bg-white hover:bg-blue-50'
+                  }`}
+                >
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.alert ? 'bg-gold-400 text-navy-900' : 'bg-blue-50 text-blue-700'}`}>
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-2xl leading-none text-navy-900">{item.value}</span>
+                    <span className="mt-1 block text-xs leading-snug text-navy-700">{item.label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-            {invites.length > 0 && (
-              <div className="mt-6 border-t border-blue-100 pt-4">
-                <h3 className="text-sm font-semibold text-navy-900">{t('pendingInvites')}</h3>
-                <ul className="mt-2 space-y-2">
+          <section className="mt-6" aria-labelledby="admin-counsellors">
+            <h2 id="admin-counsellors" className="font-display text-xl text-navy-900">{t('counsellorsTitle')}</h2>
+            <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t('counsellorsTitle')}>
+              {filters.map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  aria-pressed={filter === key}
+                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition focus-ring ${
+                    filter === key ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-white text-navy-700 hover:bg-blue-50'
+                  }`}
+                >
+                  {label}
+                  <span className={`rounded-full px-1.5 text-xs ${filter === key ? 'bg-white/20' : 'bg-blue-50 text-blue-800'}`}>{count}</span>
+                </button>
+              ))}
+            </div>
+
+            {counsellors.length === 0 ? (
+              <div className="panel mt-3 flex flex-col items-center gap-3 px-6 py-10 text-center">
+                <p className="text-sm text-navy-600">{t('noCounsellorsYet')}</p>
+                <button type="button" className="btn-primary" onClick={() => setInviteOpen(true)}>
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  {t('inviteCounsellor')}
+                </button>
+              </div>
+            ) : visible.length === 0 ? (
+              <p className="panel mt-3 px-6 py-10 text-center text-sm text-navy-600">{t('noCounsellorsFilter')}</p>
+            ) : (
+              <ul className="panel mt-3 divide-y divide-blue-50 overflow-hidden">
+                {visible.map((member) => {
+                  const status = statusOf(member);
+                  const profile = member.profile;
+                  const open = expanded === member.userId;
+                  return (
+                    <li key={member.userId} className="p-3 sm:p-4">
+                      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-navy-900">{profile?.displayName ?? member.emailHint}</p>
+                            <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[status]}`}>{statusLabel[status]}</span>
+                          </div>
+                          <p className="mt-0.5 break-words text-sm text-navy-700">
+                            {[profile?.title, profile ? languageNames(profile.languages) : null, member.emailHint].filter(Boolean).join(' · ')}
+                          </p>
+                          <p className="mt-0.5 text-xs text-navy-600">
+                            {t('openRequestsCount')}: <strong className="text-navy-900">{member.openRequests}</strong>
+                            <span aria-hidden="true"> · </span>
+                            {t('lastSignIn')}: {formatDate(member.lastSeenAt)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end">
+                          {status === 'waiting' && profile && (
+                            <button
+                              type="button"
+                              className="btn-primary flex-1 px-3 md:flex-none"
+                              disabled={busy === `approve:${member.userId}`}
+                              onClick={() => void run(`approve:${member.userId}`, () => api.admin.updateProfile(member.userId, { verified: true }), t('adminSaved'))}
+                            >
+                              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                              {t('approveCounsellor')}
+                            </button>
+                          )}
+                          {status === 'paused' ? (
+                            <button
+                              type="button"
+                              className="btn-secondary flex-1 px-3 md:flex-none"
+                              disabled={busy === `access:${member.userId}`}
+                              onClick={() => void run(`access:${member.userId}`, () => api.admin.setAccess(member.userId, true), t('adminSaved'))}
+                            >
+                              <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                              {t('restoreAccess')}
+                            </button>
+                          ) : (
+                            profile && (
+                              <button type="button" className="btn-secondary flex-1 px-3 md:flex-none" onClick={() => setEditing({ member, form: toProfileForm(profile) })}>
+                                <Pencil className="h-4 w-4" aria-hidden="true" />
+                                {t('editProfile')}
+                              </button>
+                            )
+                          )}
+                          {status !== 'paused' && (
+                            <button
+                              type="button"
+                              className="btn-ghost px-3"
+                              aria-expanded={open}
+                              aria-controls={`more-${member.userId}`}
+                              onClick={() => setExpanded(open ? null : member.userId)}
+                            >
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                              <span className="sr-only sm:not-sr-only">{t('moreActions')}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {open && status !== 'paused' && (
+                        <div id={`more-${member.userId}`} className="mt-3 flex flex-wrap gap-2 rounded-lg bg-blue-50/60 p-2">
+                          {(status === 'active' || status === 'notTaking') && (
+                            <button
+                              type="button"
+                              className="btn-secondary flex-1 px-3 sm:flex-none"
+                              disabled={busy === `toggle:${member.userId}`}
+                              onClick={() =>
+                                void run(
+                                  `toggle:${member.userId}`,
+                                  () => api.admin.updateProfile(member.userId, { acceptingRequests: status !== 'active' }),
+                                  t('adminSaved')
+                                )
+                              }
+                            >
+                              {status === 'active' ? <PauseCircle className="h-4 w-4" aria-hidden="true" /> : <PlayCircle className="h-4 w-4" aria-hidden="true" />}
+                              {status === 'active' ? t('stopRequests') : t('startRequests')}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn-secondary flex-1 px-3 sm:flex-none"
+                            disabled={busy === `reset:${member.userId}`}
+                            onClick={() => void passwordLink(member)}
+                          >
+                            <KeyRound className="h-4 w-4" aria-hidden="true" />
+                            {t('newPasswordLink')}
+                          </button>
+                          <button type="button" className="btn-ghost flex-1 px-3 text-rose-700 hover:bg-rose-50 sm:flex-none" onClick={() => setPausing(member)}>
+                            <PauseCircle className="h-4 w-4" aria-hidden="true" />
+                            {t('pauseAccess')}
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <section id="admin-invites" className="scroll-mt-24" aria-labelledby="admin-invites-title">
+              <h2 id="admin-invites-title" className="font-display text-lg text-navy-900">
+                {t('pendingInvites')} <span className="text-sm text-navy-600">({invites.length})</span>
+              </h2>
+              {invites.length === 0 ? (
+                <p className="mt-2 text-sm text-navy-600">-</p>
+              ) : (
+                <ul className="panel mt-2 divide-y divide-blue-50 overflow-hidden">
                   {invites.map((item) => (
-                    <li key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-blue-100 p-3">
+                    <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                       <div className="min-w-0 text-sm">
                         <p className="font-semibold text-navy-900">{item.displayName}</p>
-                        <p className="break-all text-navy-600">{item.emailHint}</p>
-                        <p className="text-xs text-navy-600">{t('expires')}: {formatDate(item.expiresAt)}</p>
+                        <p className="break-all text-xs text-navy-600">
+                          {item.emailHint} · {t('expires')}: {formatDate(item.expiresAt)}
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -250,143 +455,69 @@ export function AdminPage() {
                         disabled={busy === `cancel:${item.id}`}
                         onClick={() => void run(`cancel:${item.id}`, () => api.admin.cancelInvite(item.id))}
                         aria-label={`${t('cancelInvite')}: ${item.displayName}`}
+                        title={t('cancelInvite')}
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </li>
                   ))}
                 </ul>
-              </div>
-            )}
-          </section>
-
-          <section>
-            <h2 className="font-display text-2xl text-navy-900">{t('counsellorsTitle')}</h2>
-            {counsellors.length === 0 ? (
-              <p className="panel mt-3 p-6 text-center text-navy-600">{t('noCounsellorsYet')}</p>
-            ) : (
-              <ul className="mt-3 space-y-3">
-                {counsellors.map((member) => {
-                  const status = statusOf(member);
-                  const profile = member.profile;
-                  return (
-                    <li key={member.userId} className="panel p-4 sm:p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-display text-lg text-navy-900">{profile?.displayName ?? member.emailHint}</p>
-                          {profile?.title && <p className="text-sm text-navy-700">{profile.title}</p>}
-                        </div>
-                        <span className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${STATUS_STYLE[status]}`}>{statusLabel[status]}</span>
-                      </div>
-                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-                        <div className="col-span-2 min-w-0 sm:col-span-1">
-                          <dt className="text-xs text-navy-600">{t('email')}</dt>
-                          <dd className="break-all text-navy-900">{member.emailHint || '-'}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-navy-600">{t('counselLanguages')}</dt>
-                          <dd className="text-navy-900">{profile ? languageNames(profile.languages) : '-'}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-navy-600">{t('openRequestsCount')}</dt>
-                          <dd className="text-navy-900">{member.openRequests}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-navy-600">{t('lastSignIn')}</dt>
-                          <dd className="text-navy-900">{formatDate(member.lastSeenAt)}</dd>
-                        </div>
-                      </dl>
-                      {profile && (profile.bio.en || profile.bio.rw) && (
-                        <p className="mt-3 line-clamp-3 text-sm text-navy-700">{(language === 'rw' ? profile.bio.rw : profile.bio.en) || profile.bio.en || profile.bio.rw}</p>
-                      )}
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {status === 'waiting' && profile && (
-                          <button
-                            type="button"
-                            className="btn-primary flex-1 sm:flex-none"
-                            disabled={busy === `approve:${member.userId}`}
-                            onClick={() =>
-                              void run(`approve:${member.userId}`, () => api.admin.updateProfile(member.userId, { verified: true }), t('adminSaved'))
-                            }
-                          >
-                            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                            {t('approveCounsellor')}
-                          </button>
-                        )}
-                        {profile && !member.disabled && (
-                          <button type="button" className="btn-secondary flex-1 sm:flex-none" onClick={() => setEditing({ member, form: toProfileForm(profile) })}>
-                            <Pencil className="h-4 w-4" aria-hidden="true" />
-                            {t('editProfile')}
-                          </button>
-                        )}
-                        {(status === 'active' || status === 'notTaking') && (
-                          <button
-                            type="button"
-                            className="btn-secondary flex-1 sm:flex-none"
-                            disabled={busy === `toggle:${member.userId}`}
-                            onClick={() =>
-                              void run(
-                                `toggle:${member.userId}`,
-                                () => api.admin.updateProfile(member.userId, { acceptingRequests: status !== 'active' }),
-                                t('adminSaved')
-                              )
-                            }
-                          >
-                            {status === 'active' ? <PauseCircle className="h-4 w-4" aria-hidden="true" /> : <PlayCircle className="h-4 w-4" aria-hidden="true" />}
-                            {status === 'active' ? t('stopRequests') : t('startRequests')}
-                          </button>
-                        )}
-                        {!member.disabled && (
-                          <button
-                            type="button"
-                            className="btn-ghost flex-1 sm:flex-none"
-                            disabled={busy === `reset:${member.userId}`}
-                            onClick={() => void passwordLink(member)}
-                          >
-                            <KeyRound className="h-4 w-4" aria-hidden="true" />
-                            {t('newPasswordLink')}
-                          </button>
-                        )}
-                        {member.disabled ? (
-                          <button
-                            type="button"
-                            className="btn-secondary flex-1 sm:flex-none"
-                            disabled={busy === `access:${member.userId}`}
-                            onClick={() => void run(`access:${member.userId}`, () => api.admin.setAccess(member.userId, true), t('adminSaved'))}
-                          >
-                            <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                            {t('restoreAccess')}
-                          </button>
-                        ) : (
-                          <button type="button" className="btn-ghost flex-1 text-rose-700 hover:bg-rose-50 sm:flex-none" onClick={() => setPausing(member)}>
-                            <PauseCircle className="h-4 w-4" aria-hidden="true" />
-                            {t('pauseAccess')}
-                          </button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+              )}
+            </section>
 
             {admins.length > 0 && (
-              <div className="mt-6">
-                <h3 className="text-sm font-semibold text-navy-900">{t('roleAdmin')}</h3>
-                <ul className="mt-2 space-y-1 text-sm text-navy-700">
+              <section aria-labelledby="admin-admins">
+                <h2 id="admin-admins" className="font-display text-lg text-navy-900">{t('roleAdmin')}</h2>
+                <ul className="panel mt-2 divide-y divide-blue-50 overflow-hidden text-sm">
                   {admins.map((member) => (
-                    <li key={member.userId} className="break-all">
-                      {member.emailHint || t('roleAdmin')}
+                    <li key={member.userId} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                      <span className="break-all text-navy-900">{member.emailHint || t('roleAdmin')}</span>
+                      <span className="shrink-0 text-xs text-navy-600">{t('lastSignIn')}: {formatDate(member.lastSeenAt)}</span>
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             )}
-          </section>
-        </div>
+          </div>
+        </>
       )}
 
-      <Modal open={Boolean(shared)} onClose={() => setShared(null)} title={t('linkReadyTitle')}>
+      <Modal open={inviteOpen} onClose={closeInvite} title={shared ? shared.title : t('inviteCounsellor')}>
+        {shared ? (
+          <div className="space-y-4">
+            <ShareLink url={shared.url} message={shared.message} note={shared.note} />
+            <button type="button" className="btn-ghost w-full" onClick={() => setShared(null)}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {t('inviteAnother')}
+            </button>
+          </div>
+        ) : (
+          <form className="space-y-4" onSubmit={invite}>
+            <p className="muted">{t('inviteCounsellorText')}</p>
+            <div>
+              <label className="label" htmlFor="invite-name">{t('counsellorName')}</label>
+              <input id="invite-name" className="input" value={inviteName} onChange={(event) => setInviteName(event.target.value)} minLength={2} maxLength={60} required />
+              <p className="mt-1 text-xs text-navy-600">{t('counsellorNameHint')}</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="invite-email">{t('counsellorEmail')}</label>
+              <input id="invite-email" className="input" type="email" autoComplete="off" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required />
+              <p className="mt-1 text-xs text-navy-600">{t('counsellorEmailHint')}</p>
+            </div>
+            <fieldset>
+              <legend className="label">{t('counselLanguages')}</legend>
+              <LanguageChoice value={inviteLanguages} onChange={setInviteLanguages} />
+            </fieldset>
+            {error && <Alert tone="danger">{error}</Alert>}
+            <button className="btn-primary w-full" disabled={busy === 'invite' || inviteLanguages.length === 0}>
+              {t('createInviteLink')}
+            </button>
+          </form>
+        )}
+      </Modal>
+
+      {/* A password link opened from a counsellor row (not from the invite dialog). */}
+      <Modal open={Boolean(shared) && !inviteOpen} onClose={() => setShared(null)} title={shared?.title}>
         {shared && <ShareLink url={shared.url} message={shared.message} note={shared.note} />}
       </Modal>
 
@@ -404,7 +535,10 @@ export function AdminPage() {
                 disabled={busy === `access:${pausing.userId}`}
                 onClick={async () => {
                   const done = await run(`access:${pausing.userId}`, () => api.admin.setAccess(pausing.userId, false), t('adminSaved'));
-                  if (done) setPausing(null);
+                  if (done) {
+                    setPausing(null);
+                    setExpanded(null);
+                  }
                 }}
               >
                 {t('pauseAccess')}
