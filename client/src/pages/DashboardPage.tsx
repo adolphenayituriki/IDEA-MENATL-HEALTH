@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
+  ArrowLeft,
   BarChart3,
   Check,
   ClipboardCheck,
-  HeartHandshake,
+  Inbox,
+  LogIn,
   MessageSquareWarning,
+  RefreshCw,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -28,27 +31,408 @@ import type {
   TaskReports
 } from '../types';
 import type { TranslationKey } from '../i18n/translations';
-import { Alert, EmptyState, PageHeader, RiskBadge, Spinner } from '../components/ui';
+import { Alert, RiskBadge, Spinner } from '../components/ui';
 
 const emptyQueue: ModerationQueue = { posts: [], safetyEvents: [] };
 const riskLevels: RiskLevel[] = ['low', 'moderate', 'high', 'crisis'];
+const riskKeys: Record<RiskLevel, TranslationKey> = { low: 'riskLow', moderate: 'riskModerate', high: 'riskHigh', crisis: 'riskCrisis' };
+const statusKeys: Record<CounselingRequest['status'], TranslationKey> = {
+  pending: 'statusPending',
+  accepted: 'statusAccepted',
+  declined: 'statusDeclined',
+  completed: 'statusCompleted'
+};
+const urgencyKeys: Record<string, TranslationKey> = { low: 'urgencyLow', medium: 'urgencyMedium', high: 'urgencyHigh' };
 const actionLabels: Record<ReviewAction, TranslationKey> = {
   none: 'actionNone',
   contacted_user: 'actionContacted',
   referred: 'actionReferred',
   monitoring: 'actionMonitoring'
 };
+const REFRESH_MS = 60_000;
+
+type Tab = 'requests' | 'safety' | 'posts' | 'insights';
+type Filter = 'needsReply' | 'waiting' | 'open' | 'closed';
 
 const pct = (value: number | null | undefined) => (value == null ? '-' : `${(value * 100).toFixed(1)}%`);
+const isOpen = (request: CounselingRequest) => request.status === 'pending' || request.status === 'accepted';
+const needsReply = (request: CounselingRequest) => isOpen(request) && request.awaitingReplyFrom !== 'user';
 
-function SectionHeader({ title, count }: { title: string; count?: number }) {
+/** "14:05" for today, "12/12" for an earlier day: short enough for a list row. */
+function shortTime(value: string | undefined | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay
+    ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' });
+}
+const fullTime = (value: string | undefined | null) =>
+  value ? new Date(value).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+
+function latestText(request: CounselingRequest): { author: 'user' | 'counsellor'; text: string } {
+  const last = request.thread[request.thread.length - 1];
+  return last ? { author: last.author, text: last.text } : { author: 'user', text: request.message };
+}
+
+// ---------- sign in ----------
+
+function DeskSignIn() {
+  const { t } = useLanguage();
+  const { user, login } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(user && !user.anonymous ? t('notStaffAccount') : '');
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const signedIn = await login(email.trim(), password);
+      if (signedIn.role !== 'counsellor' && signedIn.role !== 'admin') setError(t('notStaffAccount'));
+      setPassword('');
+    } catch (loginError) {
+      setError(getApiError(loginError, t('errorGeneric')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="font-display text-2xl">{title}</h2>
-      {count !== undefined && <span className="chip">{count}</span>}
+    <div className="mx-auto max-w-md">
+      <div className="panel-strong p-5 sm:p-7">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+          <LogIn className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h1 className="mt-4 font-display text-2xl text-navy-900">{t('counsellorSignIn')}</h1>
+        <p className="muted mt-1">{t('deskSignInText')}</p>
+        <form className="mt-5 space-y-4" onSubmit={submit}>
+          <div>
+            <label className="label" htmlFor="desk-email">{t('email')}</label>
+            <input id="desk-email" className="input" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div>
+            <label className="label" htmlFor="desk-password">{t('password')}</label>
+            <input
+              id="desk-password"
+              className="input"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
+          </div>
+          {error && <Alert tone="danger">{error}</Alert>}
+          <button className="btn-primary w-full" disabled={busy}>
+            <LogIn className="h-4 w-4" aria-hidden="true" />
+            {t('login')}
+          </button>
+        </form>
+        <p className="mt-4 text-xs leading-relaxed text-navy-600">{t('forgotPasswordHint')}</p>
+      </div>
     </div>
   );
 }
+
+// ---------- counselling requests ----------
+
+function RequestRow({ request, selected, onSelect }: { request: CounselingRequest; selected: boolean; onSelect: () => void }) {
+  const { t } = useLanguage();
+  const latest = latestText(request);
+  const waitingOnYou = needsReply(request);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={selected ? 'true' : undefined}
+        className={`flex w-full items-start gap-3 border-l-4 px-3 py-3 text-left transition focus-ring ${
+          selected ? 'border-l-blue-600 bg-blue-50' : 'border-l-transparent hover:bg-blue-50/60'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${waitingOnYou ? 'bg-blue-600' : 'bg-transparent ring-1 ring-blue-200'}`}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <RiskBadge level={request.risk.level} />
+              {request.urgency === 'high' && (
+                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-semibold text-rose-800">{t('urgencyHigh')}</span>
+              )}
+              <span className="text-xs font-semibold uppercase text-navy-600">{request.language}</span>
+            </span>
+            <span className="shrink-0 text-xs text-navy-600">{shortTime(request.lastActivityAt || request.createdAt)}</span>
+          </span>
+          <span className={`mt-1 line-clamp-2 text-sm leading-snug ${waitingOnYou ? 'font-semibold text-navy-900' : 'text-navy-700'}`}>
+            {latest.author === 'counsellor' && <span className="font-normal text-navy-600">{t('counsellorLabel')}: </span>}
+            {latest.text}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function RequestDetail({
+  request,
+  onUpdated,
+  onBack
+}: {
+  request: CounselingRequest;
+  onUpdated: (next: CounselingRequest) => void;
+  onBack: () => void;
+}) {
+  const { t } = useLanguage();
+  const [reply, setReply] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const threadRef = useRef<HTMLDivElement>(null);
+  const open = isOpen(request);
+
+  useEffect(() => {
+    setReply('');
+    setError('');
+  }, [request.id]);
+  // Show the newest message: scroll the message box itself, never the page.
+  useEffect(() => {
+    const box = threadRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [request.id, request.thread.length]);
+
+  const respond = async (status?: 'accepted' | 'completed' | 'declined') => {
+    if (!status && !reply.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const next = await api.counseling.respond(request.id, { status, response: reply.trim() || undefined });
+      setReply('');
+      onUpdated(next);
+    } catch (respondError) {
+      setError(getApiError(respondError, t('errorGeneric')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      void respond();
+    }
+  };
+
+  const messages = [
+    { id: 'first', author: 'user' as const, text: request.message, createdAt: request.createdAt },
+    ...request.thread
+  ];
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="border-b border-blue-100 px-4 py-3">
+        <button type="button" className="btn-ghost -ml-2 mb-1 px-2 lg:hidden" onClick={onBack}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          {t('backToList')}
+        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <RiskBadge level={request.risk.level} />
+          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">
+            {t('urgencyLabel')}: {t(urgencyKeys[request.urgency] ?? 'urgencyMedium')}
+          </span>
+          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">{t(statusKeys[request.status])}</span>
+          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">
+            {request.language === 'rw' ? t('kinyarwanda') : t('english')}
+          </span>
+        </div>
+        <p className="mt-1.5 text-xs text-navy-600">
+          {t('conversationStarted')} {fullTime(request.createdAt)}
+          {open && request.awaitingReplyFrom && (
+            <span className={`ml-2 font-semibold ${request.awaitingReplyFrom === 'counsellor' ? 'text-blue-700' : 'text-navy-600'}`}>
+              · {request.awaitingReplyFrom === 'counsellor' ? t('awaitingYou') : t('awaitingUser')}
+            </span>
+          )}
+        </p>
+      </div>
+
+      <div ref={threadRef} className="max-h-[55vh] flex-1 space-y-3 overflow-y-auto bg-blue-50/40 px-4 py-4 lg:max-h-[52vh]">
+        {messages.map((item) => {
+          const mine = item.author === 'counsellor';
+          return (
+            <div key={item.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
+                  mine ? 'rounded-br-md bg-blue-600 text-white' : 'rounded-bl-md border border-blue-100 bg-white text-ink'
+                }`}
+              >
+                <p className={`mb-0.5 text-xs font-semibold ${mine ? 'text-blue-100' : 'text-navy-600'}`}>
+                  {mine ? t('counsellorLabel') : t('youngPersonLabel')} · {fullTime(item.createdAt)}
+                </p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">{item.text}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {open ? (
+        <div className="border-t border-blue-100 bg-white px-4 py-3">
+          <label className="sr-only" htmlFor={`reply-${request.id}`}>{t('responsePlaceholder')}</label>
+          <textarea
+            id={`reply-${request.id}`}
+            className="input min-h-[88px] resize-y"
+            placeholder={t('responsePlaceholder')}
+            maxLength={5000}
+            value={reply}
+            onChange={(event) => setReply(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          {error && <p className="mt-2 text-sm font-medium text-rose-700">{error}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button className="btn-primary flex-1 sm:flex-none" disabled={busy || !reply.trim()} onClick={() => void respond()}>
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {t('sendReply')}
+            </button>
+            <span className="hidden text-xs text-navy-600 sm:inline">{t('sendShortcut')}</span>
+            <span className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
+              {request.status === 'pending' && (
+                <button className="btn-secondary flex-1 sm:flex-none" disabled={busy} onClick={() => void respond('accepted')}>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {t('accept')}
+                </button>
+              )}
+              <button className="btn-secondary flex-1 sm:flex-none" disabled={busy} onClick={() => void respond('completed')}>
+                {t('markCompleted')}
+              </button>
+              {request.status === 'pending' && (
+                <button className="btn-ghost flex-1 text-rose-700 hover:bg-rose-50 sm:flex-none" disabled={busy} onClick={() => void respond('declined')}>
+                  {t('decline')}
+                </button>
+              )}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <p className="border-t border-blue-100 px-4 py-3 text-sm text-navy-600">{t(statusKeys[request.status])}</p>
+      )}
+    </div>
+  );
+}
+
+function RequestsPanel({
+  requests,
+  filter,
+  onFilter,
+  onUpdated,
+  loadingClosed
+}: {
+  requests: CounselingRequest[];
+  filter: Filter;
+  onFilter: (next: Filter) => void;
+  onUpdated: (next: CounselingRequest) => void;
+  loadingClosed: boolean;
+}) {
+  const { t } = useLanguage();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // On a phone, opening a conversation brings it to the top of the screen (below the header).
+  useEffect(() => {
+    if (mobileDetail) panelRef.current?.scrollIntoView({ block: 'start' });
+  }, [mobileDetail, selectedId]);
+
+  const counts: Record<Filter, number> = {
+    needsReply: requests.filter(needsReply).length,
+    waiting: requests.filter((request) => isOpen(request) && request.awaitingReplyFrom === 'user').length,
+    open: requests.filter(isOpen).length,
+    closed: requests.filter((request) => !isOpen(request)).length
+  };
+  const visible = requests.filter((request) =>
+    filter === 'needsReply'
+      ? needsReply(request)
+      : filter === 'waiting'
+        ? isOpen(request) && request.awaitingReplyFrom === 'user'
+        : filter === 'open'
+          ? isOpen(request)
+          : !isOpen(request)
+  );
+  const selected = visible.find((request) => request.id === selectedId) ?? null;
+  // On a wide screen, show the first conversation straight away.
+  const shown = selected ?? (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches ? visible[0] ?? null : null);
+
+  const filters: Array<[Filter, string]> = [
+    ['needsReply', t('filterNeedsReply')],
+    ['waiting', t('filterWaiting')],
+    ['open', t('filterOpen')],
+    ['closed', t('filterClosed')]
+  ];
+
+  return (
+    <div>
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={t('deskTabRequests')}>
+        {filters.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              onFilter(key);
+              setMobileDetail(false);
+            }}
+            aria-pressed={filter === key}
+            className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition focus-ring ${
+              filter === key ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-white text-navy-700 hover:bg-blue-50'
+            }`}
+          >
+            {label}
+            {key !== 'closed' && (
+              <span className={`rounded-full px-1.5 text-xs ${filter === key ? 'bg-white/20' : 'bg-blue-50 text-blue-800'}`}>{counts[key]}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div ref={panelRef} className="panel scroll-mt-24 overflow-hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className={`border-blue-100 lg:max-h-[72vh] lg:overflow-y-auto lg:border-r ${mobileDetail && shown ? 'hidden lg:block' : ''}`}>
+          {loadingClosed ? (
+            <Spinner />
+          ) : visible.length === 0 ? (
+            <p className="flex flex-col items-center gap-2 px-6 py-12 text-center text-sm text-navy-600">
+              <Inbox className="h-6 w-6 text-blue-300" aria-hidden="true" />
+              {t('allCaughtUp')}
+            </p>
+          ) : (
+            <ul className="divide-y divide-blue-50">
+              {visible.map((request) => (
+                <RequestRow
+                  key={request.id}
+                  request={request}
+                  selected={shown?.id === request.id}
+                  onSelect={() => {
+                    setSelectedId(request.id);
+                    setMobileDetail(!window.matchMedia('(min-width: 1024px)').matches);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className={`${mobileDetail && shown ? '' : 'hidden lg:block'}`}>
+          {shown ? (
+            <RequestDetail request={shown} onUpdated={onUpdated} onBack={() => setMobileDetail(false)} />
+          ) : (
+            <p className="hidden h-full items-center justify-center px-6 py-16 text-center text-sm text-navy-600 lg:flex">{t('selectRequest')}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- safety reviews and posts ----------
 
 function SafetyReviewCard({ event, onReviewed }: { event: SafetyEvent; onReviewed: (id: string) => void }) {
   const { t } = useLanguage();
@@ -78,166 +462,63 @@ function SafetyReviewCard({ event, onReviewed }: { event: SafetyEvent; onReviewe
   const signals = event.details.signals.filter((signal) => !signal.startsWith('rule:'));
 
   return (
-    <article className="panel-strong p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+    <article className="panel p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <RiskBadge level={event.level} />
-          <span className="chip bg-white">{event.source}</span>
-          {event.details.language && (
-            <span className="chip bg-white">{event.details.language === 'rw' ? t('kinyarwanda') : t('english')}</span>
-          )}
-          {event.details.score != null && <span className="chip bg-white">score {event.details.score.toFixed(2)}</span>}
+          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">{event.source}</span>
+          {event.details.language && <span className="text-xs font-semibold uppercase text-navy-600">{event.details.language}</span>}
+          {event.details.score != null && <span className="text-xs text-navy-600">score {event.details.score.toFixed(2)}</span>}
         </div>
-        <span className="text-xs text-dusk">{event.createdAt ? new Date(event.createdAt).toLocaleString() : ''}</span>
+        <span className="text-xs text-navy-600">{fullTime(event.createdAt)}</span>
       </div>
 
       {signals.length > 0 && (
-        <div className="mt-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-dusk">{t('reviewSignals')}</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {signals.map((signal) => (
-              <code key={signal} className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-900">{signal}</code>
-            ))}
-          </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-navy-600">{t('reviewSignals')}:</span>
+          {signals.map((signal) => (
+            <code key={signal} className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-900">{signal}</code>
+          ))}
         </div>
       )}
       {event.details.reason && <p className="mt-2 text-sm text-ink">{event.details.reason}</p>}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="label" htmlFor={`action-${event._id}`}>{t('reviewActionLabel')}</label>
-          <select id={`action-${event._id}`} className="input" value={action} onChange={(e) => setAction(e.target.value as ReviewAction)}>
-            {(Object.keys(actionLabels) as ReviewAction[]).map((key) => (
-              <option key={key} value={key}>{t(actionLabels[key])}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="label" htmlFor={`note-${event._id}`}>{t('reviewNote')}</label>
-          <input id={`note-${event._id}`} className="input" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <select aria-label={t('reviewActionLabel')} className="input" value={action} onChange={(e) => setAction(e.target.value as ReviewAction)}>
+          {(Object.keys(actionLabels) as ReviewAction[]).map((key) => (
+            <option key={key} value={key}>{t(actionLabels[key])}</option>
+          ))}
+        </select>
+        <input aria-label={t('reviewNote')} placeholder={t('reviewNote')} className="input" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
-      {error && <p className="mt-2 text-sm font-medium text-clay-700">{error}</p>}
+      {error && <p className="mt-2 text-sm font-medium text-rose-700">{error}</p>}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button className="btn-primary px-4" disabled={busy} onClick={() => void review('confirm')}>
-          <Check className="h-4 w-4" />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button className="btn-primary flex-1 sm:flex-none" disabled={busy} onClick={() => void review('confirm')}>
+          <Check className="h-4 w-4" aria-hidden="true" />
           {t('reviewConfirm')}
         </button>
-        <span className="flex items-center gap-1">
+        <span className="flex flex-1 items-center gap-2 sm:flex-none">
           <select
             aria-label={t('reviewCorrect')}
-            className="input w-auto py-2"
+            className="input min-w-0 flex-1 sm:w-44"
             value={correctedLevel}
             onChange={(e) => setCorrectedLevel(e.target.value as RiskLevel)}
           >
             {riskLevels.filter((level) => level !== event.level).map((level) => (
-              <option key={level} value={level}>{level}</option>
+              <option key={level} value={level}>{t(riskKeys[level])}</option>
             ))}
           </select>
-          <button className="btn-secondary px-4" disabled={busy} onClick={() => void review('correct')}>
+          <button className="btn-secondary shrink-0" disabled={busy} onClick={() => void review('correct')}>
             {t('reviewCorrect')}
           </button>
         </span>
-        <button className="btn-ghost px-4 text-clay-700" disabled={busy} onClick={() => void review('dismiss')}>
-          <X className="h-4 w-4" />
+        <button className="btn-ghost text-rose-700 hover:bg-rose-50" disabled={busy} onClick={() => void review('dismiss')}>
+          <X className="h-4 w-4" aria-hidden="true" />
           {t('reviewDismiss')}
         </button>
       </div>
-    </article>
-  );
-}
-
-function CounsellingInboxCard({ request, onUpdated }: { request: CounselingRequest; onUpdated: (next: CounselingRequest) => void }) {
-  const { t } = useLanguage();
-  const [reply, setReply] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const open = request.status === 'pending' || request.status === 'accepted';
-
-  const respond = async (status?: 'accepted' | 'completed' | 'declined') => {
-    if (!status && !reply.trim()) return;
-    setBusy(true);
-    setError('');
-    try {
-      const next = await api.counseling.respond(request.id, { status, response: reply.trim() || undefined });
-      setReply('');
-      onUpdated(next);
-    } catch (respondError) {
-      setError(getApiError(respondError, t('errorGeneric')));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <article className="panel-strong p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <RiskBadge level={request.risk.level} />
-          <span className="chip">{t('urgencyLabel')}: {request.urgency}</span>
-          <span className="chip bg-white">{request.status}</span>
-          <span className="chip bg-white">{request.language === 'rw' ? t('kinyarwanda') : t('english')}</span>
-          {open && request.awaitingReplyFrom && (
-            <span className={`chip ${request.awaitingReplyFrom === 'counsellor' ? 'risk-moderate' : 'bg-white'}`}>
-              {request.awaitingReplyFrom === 'counsellor' ? t('awaitingYou') : t('awaitingUser')}
-            </span>
-          )}
-        </div>
-        <span className="text-xs text-dusk">{request.createdAt ? new Date(request.createdAt).toLocaleString() : ''}</span>
-      </div>
-
-      <div className="mt-3 space-y-2">
-        <div className="rounded-lg bg-blue-50 p-3">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-blue-800">{t('youngPersonLabel')}</p>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{request.message}</p>
-        </div>
-        {request.thread.map((item) => (
-          <div key={item.id} className={`rounded-lg p-3 ${item.author === 'counsellor' ? 'ml-6 bg-sage-50' : 'bg-blue-50'}`}>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-sage-800">
-              {item.author === 'counsellor' ? t('counsellorLabel') : t('youngPersonLabel')}
-              {item.createdAt && (
-                <span className="ml-2 font-normal normal-case tracking-normal text-dusk">{new Date(item.createdAt).toLocaleString()}</span>
-              )}
-            </p>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{item.text}</p>
-          </div>
-        ))}
-      </div>
-
-      {open && (
-        <>
-          <textarea
-            className="input mt-4 min-h-20 resize-y"
-            placeholder={t('responsePlaceholder')}
-            maxLength={5000}
-            value={reply}
-            onChange={(event) => setReply(event.target.value)}
-          />
-          {error && <p className="mt-2 text-sm font-medium text-clay-700">{error}</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button className="btn-primary px-4" disabled={busy || !reply.trim()} onClick={() => void respond()}>
-              <Send className="h-4 w-4" />
-              {t('sendReply')}
-            </button>
-            {request.status === 'pending' && (
-              <button className="btn-secondary px-4" disabled={busy} onClick={() => void respond('accepted')}>
-                <Check className="h-4 w-4" />
-                {t('accept')}
-              </button>
-            )}
-            <button className="btn-secondary px-4" disabled={busy} onClick={() => void respond('completed')}>
-              {t('markCompleted')}
-            </button>
-            {request.status === 'pending' && (
-              <button className="btn-ghost px-4 text-clay-700" disabled={busy} onClick={() => void respond('declined')}>
-                {t('decline')}
-              </button>
-            )}
-          </div>
-        </>
-      )}
     </article>
   );
 }
@@ -251,9 +532,9 @@ function OfflineMetricsTable({ title, system }: { title: string; system: { overa
   ];
   return (
     <div className="panel overflow-x-auto p-4">
-      <h3 className="mb-2 font-semibold">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold text-navy-900">{title}</h3>
       <table className="w-full min-w-[520px] text-left text-sm">
-        <thead className="text-xs uppercase tracking-wide text-dusk">
+        <thead className="text-xs uppercase tracking-wide text-navy-600">
           <tr>
             <th className="py-1.5 pr-3" />
             <th className="py-1.5 pr-3">{t('taskFourLevel')} F1</th>
@@ -265,7 +546,7 @@ function OfflineMetricsTable({ title, system }: { title: string; system: { overa
           {scopes.map(([scope, tasks]) =>
             tasks ? (
               <tr key={scope}>
-                <td className="py-1.5 pr-3 font-medium">{scope} <span className="text-xs text-dusk">(n={tasks.fourLevel.n})</span></td>
+                <td className="py-1.5 pr-3 font-medium">{scope} <span className="text-xs text-navy-600">(n={tasks.fourLevel.n})</span></td>
                 <td className="py-1.5 pr-3">{pct(tasks.fourLevel.macro.f1)}</td>
                 <td className="py-1.5 pr-3">
                   {pct(tasks.distressIndicator.perClass.indicator.precision)} / {pct(tasks.distressIndicator.perClass.indicator.recall)} /{' '}
@@ -283,55 +564,117 @@ function OfflineMetricsTable({ title, system }: { title: string; system: { overa
   );
 }
 
+function Empty() {
+  const { t } = useLanguage();
+  return (
+    <p className="panel flex flex-col items-center gap-2 px-6 py-12 text-center text-sm text-navy-600">
+      <Inbox className="h-6 w-6 text-blue-300" aria-hidden="true" />
+      {t('allCaughtUp')}
+    </p>
+  );
+}
+
+// ---------- page ----------
+
 export function DashboardPage() {
   const { t, language } = useLanguage();
   const { user, loading: authLoading } = useAuth();
+  const [tab, setTab] = useState<Tab>('requests');
+  const [filter, setFilter] = useState<Filter>('needsReply');
   const [queue, setQueue] = useState<ModerationQueue>(emptyQueue);
-  const [inbox, setInbox] = useState<CounselingRequest[]>([]);
-  const [showClosed, setShowClosed] = useState(false);
+  const [openRequests, setOpenRequests] = useState<CounselingRequest[]>([]);
+  const [closedRequests, setClosedRequests] = useState<CounselingRequest[] | null>(null);
+  const [loadingClosed, setLoadingClosed] = useState(false);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [quality, setQuality] = useState<ModelQuality | null>(null);
   const [feedback, setFeedback] = useState<FeedbackSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   const authorized = user?.role === 'counsellor' || user?.role === 'admin';
 
-  const refreshMetrics = useCallback(async () => {
-    const [metricData, qualityData] = await Promise.all([api.moderation.metrics(), api.moderation.modelQuality()]);
-    setMetrics(metricData);
-    setQuality(qualityData);
-  }, []);
-
-  const load = useCallback(async () => {
-    if (!authorized) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const [queueData, inboxData, feedbackData] = await Promise.all([
-        api.moderation.queue(),
-        api.counseling.inbox(showClosed ? 'all' : undefined),
-        api.feedback.summary(),
-        refreshMetrics()
-      ]);
-      setQueue(queueData);
-      setInbox(inboxData);
-      setFeedback(feedbackData);
-    } catch (loadError) {
-      setError(getApiError(loadError, t('errorGeneric')));
-    } finally {
-      setLoading(false);
-    }
-  }, [authorized, showClosed, refreshMetrics, t]);
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!authorized) {
+        setLoading(false);
+        return;
+      }
+      if (quiet) setRefreshing(true);
+      else setLoading(true);
+      try {
+        const [queueData, inboxData, metricData, qualityData, feedbackData] = await Promise.all([
+          api.moderation.queue(),
+          api.counseling.inbox(),
+          api.moderation.metrics(),
+          api.moderation.modelQuality(),
+          api.feedback.summary()
+        ]);
+        setQueue(queueData);
+        setOpenRequests(inboxData);
+        setMetrics(metricData);
+        setQuality(qualityData);
+        setFeedback(feedbackData);
+        setUpdatedAt(new Date());
+        setError('');
+      } catch (loadError) {
+        setError(getApiError(loadError, t('errorGeneric')));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [authorized, t]
+  );
 
   useEffect(() => {
     if (!authLoading) void load();
   }, [authLoading, load]);
+
+  // Follow-up without reloading: refresh quietly every minute while the desk is on screen.
+  useEffect(() => {
+    if (!authorized) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true);
+    }, REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [authorized, load]);
+
+  const chooseFilter = async (next: Filter) => {
+    setFilter(next);
+    if (next === 'closed' && closedRequests === null) {
+      setLoadingClosed(true);
+      try {
+        const all = await api.counseling.inbox('all');
+        setClosedRequests(all.filter((request) => !isOpen(request)));
+      } catch (loadError) {
+        setError(getApiError(loadError, t('errorGeneric')));
+      } finally {
+        setLoadingClosed(false);
+      }
+    }
+  };
+
+  const requests = useMemo(() => [...openRequests, ...(closedRequests ?? [])], [openRequests, closedRequests]);
+
+  const onRequestUpdated = (next: CounselingRequest) => {
+    if (isOpen(next)) {
+      setOpenRequests((current) => current.map((item) => (item.id === next.id ? next : item)));
+    } else {
+      setOpenRequests((current) => current.filter((item) => item.id !== next.id));
+      setClosedRequests((current) => (current ? [next, ...current.filter((item) => item.id !== next.id)] : current));
+    }
+    void api.moderation.metrics().then(setMetrics).catch(() => undefined);
+  };
 
   const moderate = async (id: string, status: 'published' | 'removed') => {
     setBusy(id);
@@ -339,8 +682,6 @@ export function DashboardPage() {
     try {
       await api.communities.moderate(id, status);
       setQueue((current) => ({ ...current, posts: current.posts.filter((post) => post.id !== id) }));
-      setNotice(status === 'published' ? t('approve') : t('remove'));
-      await refreshMetrics();
     } catch (moderateError) {
       setError(getApiError(moderateError, t('errorGeneric')));
     } finally {
@@ -350,212 +691,272 @@ export function DashboardPage() {
 
   const onReviewed = (id: string) => {
     setQueue((current) => ({ ...current, safetyEvents: current.safetyEvents.filter((event) => event._id !== id) }));
-    setNotice(t('reviewSaved'));
-    void refreshMetrics().catch(() => undefined);
-  };
-
-  const onRequestUpdated = (next: CounselingRequest) => {
-    setInbox((current) =>
-      current
-        .map((item) => (item.id === next.id ? next : item))
-        .filter((item) => showClosed || item.status === 'pending' || item.status === 'accepted')
-    );
-    void refreshMetrics().catch(() => undefined);
   };
 
   if (authLoading) return <Spinner label={t('loading')} />;
+  if (!authorized) return <DeskSignIn />;
 
-  if (!authorized) {
-    return (
-      <div>
-        <PageHeader eyebrow={t('navDashboard')} title={t('dashboardTitle')} subtitle={t('dashboardSubtitle')} />
-        <Alert tone="warning" title={t('counsellorOnly')}>
-          <p>{t('loginRequired')}</p>
-          <Link to="/settings" className="btn-primary mt-4">{t('login')}</Link>
-        </Alert>
-      </div>
-    );
-  }
-
-  const metricItems = metrics
-    ? [
-        { label: t('openReviews'), value: metrics.openSafetyReviews, icon: ShieldAlert },
-        { label: t('counsellingRequests'), value: metrics.pendingCounselingRequests, icon: HeartHandshake },
-        { label: t('pendingPosts'), value: metrics.pendingPosts, icon: MessageSquareWarning },
-        { label: t('crisisEvents'), value: metrics.crisisEvents, icon: Activity },
-        { label: t('userMessages'), value: metrics.userMessages, icon: Users },
-        { label: t('susAverage'), value: metrics.averageSusScore ?? '-', icon: ClipboardCheck }
-      ]
-    : [];
+  const replyCount = openRequests.filter(needsReply).length;
+  const tabs: Array<{ id: Tab; label: string; count?: number; icon: typeof Inbox }> = [
+    { id: 'requests', label: t('deskTabRequests'), count: replyCount, icon: Inbox },
+    { id: 'safety', label: t('deskTabSafety'), count: queue.safetyEvents.length, icon: ShieldAlert },
+    { id: 'posts', label: t('deskTabPosts'), count: queue.posts.length, icon: MessageSquareWarning },
+    { id: 'insights', label: t('deskTabInsights'), icon: BarChart3 }
+  ];
+  const stats: Array<{ label: string; value: number | string; icon: typeof Inbox; go?: () => void; alert?: boolean }> = [
+    {
+      label: t('deskNeedsReplyStat'),
+      value: replyCount,
+      icon: Inbox,
+      alert: replyCount > 0,
+      go: () => {
+        setTab('requests');
+        void chooseFilter('needsReply');
+      }
+    },
+    { label: t('openReviews'), value: queue.safetyEvents.length, icon: ShieldAlert, alert: queue.safetyEvents.length > 0, go: () => setTab('safety') },
+    { label: t('pendingPosts'), value: queue.posts.length, icon: MessageSquareWarning, go: () => setTab('posts') },
+    { label: t('crisisEvents'), value: metrics?.crisisEvents ?? '-', icon: Activity, go: () => setTab('insights') }
+  ];
 
   return (
-    <div>
-      <PageHeader eyebrow={t('navDashboard')} title={t('dashboardTitle')} subtitle={t('dashboardSubtitle')} />
+    <div className="-mt-2 sm:-mt-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="eyebrow">{t('navDashboard')}</p>
+          <h1 className="mt-1 font-display text-2xl text-navy-900 sm:text-3xl">{t('dashboardTitle')}</h1>
+          <p className="mt-1 text-sm text-navy-600">{t('deskSubtitleShort')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {updatedAt && (
+            <span className="text-xs text-navy-600">
+              {t('updatedAt')} {updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+          <button type="button" className="btn-secondary px-3" onClick={() => void load(true)} disabled={refreshing || loading}>
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
+            {t('refresh')}
+          </button>
+          {user?.role === 'admin' && (
+            <Link to="/admin" className="btn-ghost px-3">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              {t('navAdmin')}
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="mt-4">
+          <Alert tone="danger">{error}</Alert>
+        </div>
+      )}
 
       {loading ? (
         <Spinner label={t('loading')} />
       ) : (
-        <div className="space-y-10">
-          {metrics && (
-            <section>
-              <h2 className="mb-3 font-display text-2xl">{t('metrics')}</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-                {metricItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.label} className="panel p-4">
-                      <Icon className="mb-3 h-4 w-4 text-sage-700" />
-                      <p className="font-display text-3xl text-ink">{item.value}</p>
-                      <p className="mt-1 text-xs leading-snug text-dusk">{item.label}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+        <>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+            {stats.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.go}
+                  className={`flex items-center gap-3 rounded-xl border p-3 text-left transition focus-ring sm:p-4 ${
+                    item.alert ? 'border-blue-300 bg-blue-50 hover:bg-blue-100' : 'border-blue-100 bg-white hover:bg-blue-50'
+                  }`}
+                >
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.alert ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700'}`}>
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-2xl leading-none text-navy-900">{item.value}</span>
+                    <span className="mt-1 block text-xs leading-snug text-navy-700">{item.label}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-          {notice && <Alert tone="info">{notice}</Alert>}
-          {error && <Alert tone="danger">{error}</Alert>}
-
-          <section>
-            <SectionHeader title={t('safetyEvents')} count={queue.safetyEvents.length} />
-            <p className="mb-3 flex items-center gap-2 text-xs text-dusk">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {t('reviewPrivacyNote')}
-            </p>
-            {queue.safetyEvents.length === 0 ? (
-              <EmptyState title={t('safetyEvents')} text={t('noQueue')} />
-            ) : (
-              <div className="space-y-3">
-                {queue.safetyEvents.map((event) => (
-                  <SafetyReviewCard key={event._id} event={event} onReviewed={onReviewed} />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-display text-2xl">{t('counsellingRequests')}</h2>
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-2 text-sm text-dusk">
-                  <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
-                  {t('showClosed')}
-                </label>
-                <span className="chip">{inbox.length}</span>
-              </div>
+          <div className="mt-6 border-b border-blue-100" role="tablist" aria-label={t('dashboardTitle')}>
+            <div className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              {tabs.map((item) => {
+                const Icon = item.icon;
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls={`desk-${item.id}`}
+                    onClick={() => setTab(item.id)}
+                    className={`-mb-px inline-flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-semibold transition focus-ring ${
+                      active ? 'border-blue-600 text-blue-700' : 'border-transparent text-navy-600 hover:text-navy-900'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                    {item.count !== undefined && item.count > 0 && (
+                      <span className={`rounded-full px-1.5 text-xs ${active ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-800'}`}>{item.count}</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            {inbox.length === 0 ? (
-              <EmptyState title={t('counsellingRequests')} text={t('noQueue')} />
-            ) : (
-              <div className="space-y-4">
-                {inbox.map((request) => (
-                  <CounsellingInboxCard key={request.id} request={request} onUpdated={onRequestUpdated} />
-                ))}
-              </div>
-            )}
-          </section>
+          </div>
 
-          <section>
-            <SectionHeader title={t('queue')} count={queue.posts.length} />
-            {queue.posts.length === 0 ? (
-              <EmptyState title={t('queue')} text={t('noQueue')} />
-            ) : (
+          <div id={`desk-${tab}`} role="tabpanel" className="mt-4">
+            {tab === 'requests' && (
+              <RequestsPanel requests={requests} filter={filter} onFilter={(next) => void chooseFilter(next)} onUpdated={onRequestUpdated} loadingClosed={loadingClosed} />
+            )}
+
+            {tab === 'safety' && (
               <div className="space-y-3">
-                {queue.posts.map((post) => (
-                  <article key={post.id} className="panel p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <p className="font-semibold">{post.alias}</p>
-                        <p className="text-xs text-dusk">{post.community[language]}</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <RiskBadge level={post.risk.level} />
-                        {post.reports > 0 && <span className="chip risk-moderate">{post.reports} {t('reportPost')}</span>}
-                      </div>
-                    </div>
-                    <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">{post.content}</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button className="btn-primary px-4" disabled={busy === post.id} onClick={() => void moderate(post.id, 'published')}>
-                        <Check className="h-4 w-4" />
-                        {t('approve')}
-                      </button>
-                      <button className="btn-secondary px-4 text-clay-700" disabled={busy === post.id} onClick={() => void moderate(post.id, 'removed')}>
-                        <X className="h-4 w-4" />
-                        {t('remove')}
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section>
-            <h2 className="mb-1 flex items-center gap-2 font-display text-2xl">
-              <BarChart3 className="h-5 w-5 text-blue-600" />
-              {t('modelQualityTitle')}
-            </h2>
-            {quality && <p className="mb-3 text-xs text-dusk">{quality.deployedModelVersion}</p>}
-
-            {quality?.live && (
-              <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  { label: t('openReviews'), value: quality.live.open },
-                  { label: t('reviewedCount'), value: quality.live.reviewed },
-                  { label: t('flagPrecision'), value: pct(quality.live.flagPrecision) },
-                  { label: t('exactAgreement'), value: pct(quality.live.exactAgreement) }
-                ].map((item) => (
-                  <div key={item.label} className="panel p-4">
-                    <p className="font-display text-2xl text-ink">{item.value}</p>
-                    <p className="mt-1 text-xs text-dusk">{t('modelLive')}: {item.label}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {quality?.offline ? (
-              <div className="space-y-3">
-                <p className="text-xs text-dusk">
-                  {t('modelOffline')}: {quality.offline.method}. n={quality.offline.dataset.n}.{' '}
-                  {new Date(quality.offline.generatedAt).toLocaleString()}
+                <p className="flex items-center gap-2 text-xs text-navy-600">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {t('reviewPrivacyNote')}
                 </p>
-                <OfflineMetricsTable title={t('modelPipeline')} system={quality.offline.pipeline} />
-                <OfflineMetricsTable title={t('modelOnlyLabel')} system={quality.offline.modelOnly} />
-                <ul className="list-disc space-y-1 pl-5 text-xs text-dusk">
-                  {quality.offline.notes.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
+                {queue.safetyEvents.length === 0 ? (
+                  <Empty />
+                ) : (
+                  queue.safetyEvents.map((event) => <SafetyReviewCard key={event._id} event={event} onReviewed={onReviewed} />)
+                )}
               </div>
-            ) : (
-              <EmptyState title={t('modelOffline')} text={t('modelNoReport')} />
             )}
-          </section>
 
-          {feedback && (
-            <section>
-              <h2 className="mb-3 flex items-center gap-2 font-display text-2xl">
-                <ClipboardCheck className="h-5 w-5 text-blue-600" />
-                {t('usabilityTitle')}
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  { label: t('scopeAll'), data: feedback.overall },
-                  { label: t('english'), data: feedback.byLanguage.en },
-                  { label: t('kinyarwanda'), data: feedback.byLanguage.rw }
-                ].map((item) => (
-                  <div key={item.label} className="panel p-4">
-                    <p className="font-display text-3xl text-ink">{item.data.susMean ?? '-'}</p>
-                    <p className="mt-1 text-xs text-dusk">
-                      {t('susAverage')} · {item.label} · {t('responsesCount')}: {item.data.n}
-                    </p>
-                  </div>
-                ))}
+            {tab === 'posts' && (
+              <div className="space-y-3">
+                {queue.posts.length === 0 ? (
+                  <Empty />
+                ) : (
+                  queue.posts.map((post) => (
+                    <article key={post.id} className="panel p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm">
+                          <span className="font-semibold text-navy-900">{post.alias}</span>
+                          <span className="text-navy-600"> · {post.community[language]}</span>
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <RiskBadge level={post.risk.level} />
+                          {post.reports > 0 && (
+                            <span className="rounded bg-gold-100 px-1.5 py-0.5 text-xs font-semibold text-navy-900">
+                              {post.reports} {t('reportPost')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">{post.content}</p>
+                      <div className="mt-3 flex gap-2">
+                        <button className="btn-primary flex-1 sm:flex-none" disabled={busy === post.id} onClick={() => void moderate(post.id, 'published')}>
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                          {t('approve')}
+                        </button>
+                        <button className="btn-secondary flex-1 text-rose-700 sm:flex-none" disabled={busy === post.id} onClick={() => void moderate(post.id, 'removed')}>
+                          <X className="h-4 w-4" aria-hidden="true" />
+                          {t('remove')}
+                        </button>
+                      </div>
+                    </article>
+                  ))
+                )}
               </div>
-            </section>
-          )}
-        </div>
+            )}
+
+            {tab === 'insights' && (
+              <div className="space-y-6">
+                {metrics && (
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+                    {[
+                      { label: t('counsellingRequests'), value: metrics.pendingCounselingRequests, icon: Inbox },
+                      { label: t('crisisEvents'), value: metrics.crisisEvents, icon: Activity },
+                      { label: t('userMessages'), value: metrics.userMessages, icon: Users },
+                      { label: t('susAverage'), value: metrics.averageSusScore ?? '-', icon: ClipboardCheck }
+                    ].map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <div key={item.label} className="flex items-center gap-3 rounded-xl border border-blue-100 bg-white p-3 sm:p-4">
+                          <Icon className="h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+                          <span>
+                            <span className="block font-display text-2xl leading-none text-navy-900">{item.value}</span>
+                            <span className="mt-1 block text-xs text-navy-700">{item.label}</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <section>
+                  <h2 className="flex items-center gap-2 font-display text-lg text-navy-900">
+                    <BarChart3 className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                    {t('modelQualityTitle')}
+                  </h2>
+                  {quality && <p className="mb-3 text-xs text-navy-600">{quality.deployedModelVersion}</p>}
+                  {quality?.live && (
+                    <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+                      {[
+                        { label: t('openReviews'), value: quality.live.open },
+                        { label: t('reviewedCount'), value: quality.live.reviewed },
+                        { label: t('flagPrecision'), value: pct(quality.live.flagPrecision) },
+                        { label: t('exactAgreement'), value: pct(quality.live.exactAgreement) }
+                      ].map((item) => (
+                        <div key={item.label} className="rounded-xl border border-blue-100 bg-white p-3">
+                          <p className="font-display text-xl text-navy-900">{item.value}</p>
+                          <p className="mt-0.5 text-xs text-navy-700">{t('modelLive')}: {item.label}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {quality?.offline ? (
+                    <div className="space-y-3">
+                      <p className="text-xs text-navy-600">
+                        {t('modelOffline')}: {quality.offline.method}. n={quality.offline.dataset.n}. {fullTime(quality.offline.generatedAt)}
+                      </p>
+                      <OfflineMetricsTable title={t('modelPipeline')} system={quality.offline.pipeline} />
+                      <OfflineMetricsTable title={t('modelOnlyLabel')} system={quality.offline.modelOnly} />
+                      <details className="rounded-lg border border-blue-100 bg-white p-3 text-xs text-navy-700">
+                        <summary className="cursor-pointer font-semibold">{t('modelNotes')}</summary>
+                        <ul className="mt-2 list-disc space-y-1 pl-5">
+                          {quality.offline.notes.map((note) => (
+                            <li key={note}>{note}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-navy-600">{t('modelNoReport')}</p>
+                  )}
+                </section>
+
+                {feedback && (
+                  <section>
+                    <h2 className="mb-3 flex items-center gap-2 font-display text-lg text-navy-900">
+                      <ClipboardCheck className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                      {t('usabilityTitle')}
+                    </h2>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {[
+                        { label: t('scopeAll'), data: feedback.overall },
+                        { label: t('english'), data: feedback.byLanguage.en },
+                        { label: t('kinyarwanda'), data: feedback.byLanguage.rw }
+                      ].map((item) => (
+                        <div key={item.label} className="rounded-xl border border-blue-100 bg-white p-3">
+                          <p className="font-display text-xl text-navy-900">{item.data.susMean ?? '-'}</p>
+                          <p className="mt-0.5 text-xs text-navy-700">
+                            {t('susAverage')} · {item.label} · {t('responsesCount')}: {item.data.n}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

@@ -75,6 +75,7 @@ export default function App() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="admin" element={<AdminPage />} />
             <Route path="staff/join" element={<StaffJoinPage />} />
+            <Route path="staff" element={<Navigate to="/dashboard" replace />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

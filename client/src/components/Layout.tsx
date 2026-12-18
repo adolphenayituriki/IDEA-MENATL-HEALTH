@@ -602,8 +602,8 @@ export function Layout() {
         </div>
       </main>
 
-      {/* Pages that fill the screen with their own workspace do not need the footer. */}
-      {!['/community', '/chat', '/journal', '/career', '/mood'].some((path) => location.pathname.startsWith(path)) && (
+      {/* Pages that fill the screen with their own workspace, and staff pages, do not need the footer. */}
+      {!['/community', '/chat', '/journal', '/career', '/mood', '/dashboard', '/admin', '/staff'].some((path) => location.pathname.startsWith(path)) && (
         <footer className="relative mt-16 overflow-hidden border-t border-blue-100 bg-gradient-to-b from-white to-blue-50/70">
           <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-48 w-48 rounded-full bg-blue-200/30 blur-3xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 bottom-0 h-48 w-48 rounded-full bg-gold-200/25 blur-3xl animate-pulse-slow" />
@@ -698,6 +698,10 @@ export function Layout() {
             <div className="mt-10 flex flex-col gap-3 border-t border-blue-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-navy-600">
                 © {new Date().getFullYear()} IDEA Mental Health. {t('footerRights')}
+                <span aria-hidden="true"> · </span>
+                <Link to="/dashboard" className="font-semibold text-blue-700 underline-offset-2 hover:underline focus-ring">
+                  {t('forCounsellors')}
+                </Link>
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
