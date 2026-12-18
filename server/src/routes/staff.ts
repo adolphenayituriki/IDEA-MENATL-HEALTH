@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { Types } from 'mongoose';
 import { z } from 'zod';
-import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { Counselor } from '../models/Counselor.js';
 import { CounselingRequest } from '../models/CounselingRequest.js';
@@ -12,7 +11,17 @@ import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validation.js';
 import { clearUnlock, requireRole, upgradeToRegistered } from '../middleware/auth.js';
 import { maskEmail } from '../services/adminAccount.js';
-import { mailConfigured, sendCounsellorInviteEmail, sendStaffPasswordResetEmail } from '../services/mailService.js';
+import {
+  decryptEmail,
+  mailConfigured,
+  preferredLanguage,
+  sendCounsellorApprovedEmail,
+  sendCounsellorInviteEmail,
+  sendInBackground,
+  sendNewCounsellorJoinedEmail,
+  sendStaffPasswordResetEmail,
+  staffLinkUrl
+} from '../services/mailService.js';
 import {
   createLinkToken,
   hashLinkToken,
@@ -20,7 +29,7 @@ import {
   RESET_LINK_HOURS,
   staffPasswordProblems
 } from '../services/staffService.js';
-import { decrypt, encrypt, hashEmail, randomId } from '../utils/crypto.js';
+import { encrypt, hashEmail, randomId } from '../utils/crypto.js';
 
 /** The admin's tools: invite counsellors, approve them, edit their profiles, pause access. */
 export const adminRouter = Router();
@@ -88,15 +97,6 @@ function serializeInvite(invite: {
   };
 }
 
-function decryptEmailSafe(value: unknown): string | null {
-  try {
-    const email = decrypt(value as any);
-    return email && email.includes('@') ? email : null;
-  } catch {
-    return null;
-  }
-}
-
 /** A counsellor account by its public id; admins are never changed here. */
 async function findCounsellor(userId: string) {
   const user = await User.findOne({ publicId: userId, deletedAt: null });
@@ -150,12 +150,6 @@ adminRouter.get(
   })
 );
 
-function staffLink(token: string, language?: string): string {
-  const base = env.CLIENT_URL.split(',')[0].trim().replace(/\/$/, '');
-  const prefix = language === 'rw' ? '/rw' : '';
-  return `${base}${prefix}/staff/join#${token}`;
-}
-
 adminRouter.post(
   '/invites',
   validateBody(inviteSchema),
@@ -178,18 +172,22 @@ adminRouter.post(
       createdBy: req.userId,
       expiresAt: new Date(Date.now() + JOIN_LINK_DAYS * 24 * 60 * 60_000)
     });
+    // Awaited: the admin page tells the admin whether the email went out or they must send the link.
+    const language = preferredLanguage(languages);
     const mail = await sendCounsellorInviteEmail({
       to: email,
       displayName,
-      link: staffLink(token, languages.includes('rw') ? 'rw' : 'en'),
-      expiresInDays: JOIN_LINK_DAYS
+      link: staffLinkUrl(token, language),
+      expiresInDays: JOIN_LINK_DAYS,
+      language
     });
     // The secret is returned once so the admin can still copy it; it is never shown again.
     res.status(201).json({
       invite: serializeInvite(invite),
       token,
       emailSent: mail.sent,
-      emailConfigured: mailConfigured()
+      emailConfigured: mailConfigured(),
+      emailReason: mail.sent ? undefined : mail.reason
     });
   })
 );
@@ -216,9 +214,20 @@ adminRouter.patch(
     if (update.verified && !(profile.bio?.en || profile.bio?.rw || update.bio?.en || update.bio?.rw)) {
       throw new ApiError(400, 'Add a short bio before approving, so people know who they are writing to.', 'bio_required');
     }
+    const newlyApproved = update.verified === true && !profile.verified;
     profile.set(update);
     await profile.save();
     res.json({ ok: true });
+
+    if (newlyApproved) {
+      const displayName = profile.displayName;
+      const language = preferredLanguage(profile.languages);
+      sendInBackground(async () => {
+        const account = await User.findById(user._id).select('+emailCiphertext').lean();
+        const to = decryptEmail(account?.emailCiphertext);
+        if (to) await sendCounsellorApprovedEmail({ to, displayName, language });
+      });
+    }
   })
 );
 
@@ -256,17 +265,26 @@ adminRouter.post(
     });
 
     const account = await User.findById(user._id).select('+emailCiphertext').lean();
-    const to = account?.emailCiphertext ? decryptEmailSafe(account.emailCiphertext) : null;
+    const to = decryptEmail(account?.emailCiphertext);
     const profile = await Counselor.findOne({ userId: user._id }).lean();
+    const language = preferredLanguage(profile?.languages);
+    // Counsellors who joined before emails were stored have none on file; the admin sends the link.
     const mail = to
       ? await sendStaffPasswordResetEmail({
           to,
-          displayName: profile?.displayName ?? 'Counsellor',
-          link: staffLink(token, profile?.languages?.includes('rw') ? 'rw' : 'en'),
-          expiresInHours: RESET_LINK_HOURS
+          displayName: profile?.displayName ?? '',
+          link: staffLinkUrl(token, language),
+          expiresInHours: RESET_LINK_HOURS,
+          language
         })
-      : { sent: false as const, reason: 'no_email' };
-    res.status(201).json({ token, expiresAt: invite.expiresAt, emailSent: mail.sent, emailConfigured: mailConfigured() });
+      : ({ sent: false, reason: 'no_email' } as const);
+    res.status(201).json({
+      token,
+      expiresAt: invite.expiresAt,
+      emailSent: mail.sent,
+      emailConfigured: mailConfigured(),
+      emailReason: mail.sent ? undefined : mail.reason
+    });
   })
 );
 
@@ -382,6 +400,16 @@ staffRouter.post(
     upgradeToRegistered(res, user.publicId, 'counsellor');
     clearUnlock(res);
     res.status(201).json({ ok: true, role: 'counsellor' });
+
+    // Tell the admin someone is waiting for approval, so new counsellors are not left unseen.
+    const counsellorName = invite.displayName || '';
+    sendInBackground(async () => {
+      const admins = await User.find({ role: 'admin', deletedAt: null, disabledAt: null }).select('+emailCiphertext language').lean();
+      for (const admin of admins) {
+        const to = decryptEmail(admin.emailCiphertext);
+        if (to) await sendNewCounsellorJoinedEmail({ to, counsellorName, language: admin.language === 'rw' ? 'rw' : 'en' });
+      }
+    });
   })
 );
 

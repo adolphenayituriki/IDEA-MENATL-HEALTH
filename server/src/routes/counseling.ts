@@ -1,13 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { env } from '../config/env.js';
 import { Counselor } from '../models/Counselor.js';
 import { CounselingRequest } from '../models/CounselingRequest.js';
 import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk, explainRisk } from '../services/riskService.js';
-import { sendNewCounselingRequestEmail } from '../services/mailService.js';
+import { decryptEmail, sendInBackground, sendNewCounselingRequestEmail } from '../services/mailService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody, languageSchema } from '../middleware/validation.js';
@@ -39,18 +38,27 @@ const urgencyRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
 type RequestStatus = 'pending' | 'accepted' | 'declined' | 'completed';
 const OPEN_STATUSES: RequestStatus[] = ['pending', 'accepted'];
 
-function decryptEmailSafe(value: unknown): string | null {
-  try {
-    const email = decrypt(value as any);
-    return email && email.includes('@') ? email : null;
-  } catch {
-    return null;
-  }
-}
-
-function dashboardUrl(language: 'en' | 'rw'): string {
-  const base = env.CLIENT_URL.split(',')[0].trim().replace(/\/$/, '');
-  return `${base}${language === 'rw' ? '/rw' : ''}/dashboard`;
+/**
+ * Emails the counsellor that something is waiting, after the response is sent, so a slow email
+ * provider never delays the person asking for help. The email carries no message content.
+ */
+function notifyCounsellor(counselorId: unknown, urgency: 'low' | 'medium' | 'high', kind: 'request' | 'message'): void {
+  sendInBackground(async () => {
+    const counselor = await Counselor.findById(counselorId).lean();
+    if (!counselor) return;
+    const account = await User.findOne({ _id: counselor.userId, deletedAt: null, disabledAt: null })
+      .select('+emailCiphertext language')
+      .lean();
+    const to = decryptEmail(account?.emailCiphertext);
+    if (!to) return;
+    await sendNewCounselingRequestEmail({
+      to,
+      counselorName: counselor.displayName,
+      urgency,
+      language: account?.language === 'rw' ? 'rw' : 'en',
+      kind
+    });
+  });
 }
 
 function serializeRequest(request: any) {
@@ -195,19 +203,7 @@ counselingRouter.post(
       });
     }
 
-    const counselorUser = await User.findById(counselor.userId)
-      .select('+emailCiphertext')
-      .lean();
-    const to = counselorUser?.emailCiphertext ? decryptEmailSafe(counselorUser.emailCiphertext) : null;
-    if (to) {
-      await sendNewCounselingRequestEmail({
-        to,
-        counselorName: counselor.displayName,
-        urgency: request.urgency,
-        language: req.body.language,
-        dashboardUrl: dashboardUrl(req.body.language)
-      });
-    }
+    notifyCounsellor(counselor._id, request.urgency, 'request');
 
     const crisisContacts = assessment.level === 'high' || assessment.level === 'crisis'
       ? await CrisisContact.find({ active: true }).sort({ priority: 1 }).lean()
@@ -257,6 +253,7 @@ counselingRouter.post(
     const assessment = assessRisk(req.body.text);
     const highRisk = assessment.level === 'high' || assessment.level === 'crisis';
     const urgencyBefore = request.urgency;
+    const counsellorAlreadyDue = request.awaitingReplyFrom === 'counsellor';
     request.thread.push({ author: 'user', ciphertext: encrypt(req.body.text), riskLevel: assessment.level, createdAt: new Date() });
     request.awaitingReplyFrom = 'counsellor';
     request.lastActivityAt = new Date();
@@ -285,17 +282,10 @@ counselingRouter.post(
       });
     }
 
-    const counselor = await Counselor.findById(request.counselorId).lean();
-    const counselorUser = counselor ? await User.findById(counselor.userId).select('+emailCiphertext').lean() : null;
-    const to = counselorUser?.emailCiphertext ? decryptEmailSafe(counselorUser.emailCiphertext) : null;
-    if (to) {
-      await sendNewCounselingRequestEmail({
-        to,
-        counselorName: counselor?.displayName ?? 'Counsellor',
-        urgency: request.urgency,
-        language: request.language,
-        dashboardUrl: dashboardUrl(request.language)
-      });
+    // One email per turn, not per message: only when the counsellor was not already due to reply,
+    // or when this message made the conversation urgent.
+    if (!counsellorAlreadyDue || (highRisk && urgencyBefore !== 'high')) {
+      notifyCounsellor(request.counselorId, request.urgency, 'message');
     }
 
     const crisisContacts = highRisk ? await CrisisContact.find({ active: true }).sort({ priority: 1 }).lean() : [];

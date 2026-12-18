@@ -76,14 +76,14 @@ export const api = {
     staff: () =>
       http.get<{ staff: StaffMember[]; invites: StaffInvite[] }>('/admin/staff').then((response) => response.data),
     invite: (payload: { email: string; displayName: string; languages: Language[] }) =>
-      http.post<{ invite: StaffInvite; token: string; emailSent?: boolean; emailConfigured?: boolean }>('/admin/invites', payload).then((response) => response.data),
+      http.post<{ invite: StaffInvite; token: string; emailSent?: boolean; emailConfigured?: boolean; emailReason?: string }>('/admin/invites', payload).then((response) => response.data),
     cancelInvite: (id: string) => http.delete(`/admin/invites/${id}`).then((response) => response.data),
     updateProfile: (userId: string, payload: Partial<Omit<StaffProfile, 'id'>>) =>
       http.patch(`/admin/staff/${userId}/profile`, payload).then((response) => response.data),
     setAccess: (userId: string, active: boolean) =>
       http.post(`/admin/staff/${userId}/access`, { active }).then((response) => response.data),
     passwordLink: (userId: string) =>
-      http.post<{ token: string; expiresAt: string; emailSent?: boolean; emailConfigured?: boolean }>(`/admin/staff/${userId}/password-link`).then((response) => response.data)
+      http.post<{ token: string; expiresAt: string; emailSent?: boolean; emailConfigured?: boolean; emailReason?: string }>(`/admin/staff/${userId}/password-link`).then((response) => response.data)
   },
   staff: {
     link: (token: string) => http.get<StaffLink>(`/staff/links/${token}`).then((response) => response.data),

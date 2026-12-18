@@ -149,8 +149,12 @@ export function AdminPage() {
     setShared(null);
   };
 
-  const mailNotice = (emailSent: boolean | undefined, emailConfigured: boolean | undefined) =>
-    emailSent ? t('emailSentNotice') : emailConfigured === false ? t('emailNotConfiguredNotice') : t('emailSendFailedNotice');
+  const mailNotice = (result: { emailSent?: boolean; emailConfigured?: boolean; emailReason?: string }) => {
+    if (result.emailSent) return t('emailSentNotice');
+    if (result.emailConfigured === false) return t('emailNotConfiguredNotice');
+    if (result.emailReason === 'no_email') return t('emailMissingNotice');
+    return t('emailSendFailedNotice');
+  };
 
   const invite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -162,7 +166,7 @@ export function AdminPage() {
         message: t('inviteMessage'),
         note: t('linkReadyText')
       });
-      setNotice(mailNotice(result.emailSent, result.emailConfigured));
+      setNotice(mailNotice(result));
       setInviteName('');
       setInviteEmail('');
     });
@@ -178,7 +182,7 @@ export function AdminPage() {
         message: t('resetMessage'),
         note: `${t('newPasswordLinkText')} ${t('linkReadyText')}`
       });
-      setNotice(mailNotice(result.emailSent, result.emailConfigured));
+      setNotice(mailNotice(result));
     });
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
