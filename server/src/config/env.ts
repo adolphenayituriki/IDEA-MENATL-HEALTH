@@ -36,7 +36,14 @@ const schema = z.object({
   ADMIN_EMAIL: z.string().trim().optional(),
   ADMIN_PASSWORD: z.string().optional(),
   SEED_COUNSELLOR_EMAIL: z.string().default('counsellor@urumuri.rw'),
-  SEED_COUNSELLOR_PASSWORD: z.string().default('change-me')
+  SEED_COUNSELLOR_PASSWORD: z.string().default('change-me'),
+
+  // Transactional email via Brevo. Optional: when missing, the app still works and links are shown in the admin page.
+  BREVO_API_KEY: z.string().trim().optional(),
+  BREVO_SENDER_EMAIL: z.string().trim().email().optional(),
+  BREVO_SENDER_NAME: z.string().trim().default('Urumuri'),
+  BREVO_REPLY_TO: z.string().trim().email().optional(),
+  BREVO_LOGO_URL: z.string().trim().optional()
 });
 
 const parsed = schema.safeParse(process.env);

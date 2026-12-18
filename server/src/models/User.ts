@@ -4,6 +4,8 @@ const userSchema = new Schema(
   {
     publicId: { type: String, required: true, unique: true, index: true },
     emailHash: { type: String, unique: true, sparse: true, index: true },
+    // Staff only: encrypted email for transactional notifications (invites/reset handled separately). Never for people seeking help.
+    emailCiphertext: { type: Schema.Types.Mixed, select: false },
     passwordHash: { type: String, select: false },
     // Private-key accounts: no email, only a keyed hash of a random key plus a hashed PIN.
     keyHash: { type: String, unique: true, sparse: true, index: true },

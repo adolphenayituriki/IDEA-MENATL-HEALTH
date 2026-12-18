@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { Counselor } from '../models/Counselor.js';
 import { CounselingRequest } from '../models/CounselingRequest.js';
 import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk, explainRisk } from '../services/riskService.js';
+import { sendNewCounselingRequestEmail } from '../services/mailService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody, languageSchema } from '../middleware/validation.js';
@@ -36,6 +38,20 @@ const followUpSchema = z.object({
 const urgencyRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
 type RequestStatus = 'pending' | 'accepted' | 'declined' | 'completed';
 const OPEN_STATUSES: RequestStatus[] = ['pending', 'accepted'];
+
+function decryptEmailSafe(value: unknown): string | null {
+  try {
+    const email = decrypt(value as any);
+    return email && email.includes('@') ? email : null;
+  } catch {
+    return null;
+  }
+}
+
+function dashboardUrl(language: 'en' | 'rw'): string {
+  const base = env.CLIENT_URL.split(',')[0].trim().replace(/\/$/, '');
+  return `${base}${language === 'rw' ? '/rw' : ''}/dashboard`;
+}
 
 function serializeRequest(request: any) {
   const thread: Array<{ id: string; author: 'user' | 'counsellor'; text: string; createdAt: Date }> = [];
@@ -179,6 +195,20 @@ counselingRouter.post(
       });
     }
 
+    const counselorUser = await User.findById(counselor.userId)
+      .select('+emailCiphertext')
+      .lean();
+    const to = counselorUser?.emailCiphertext ? decryptEmailSafe(counselorUser.emailCiphertext) : null;
+    if (to) {
+      await sendNewCounselingRequestEmail({
+        to,
+        counselorName: counselor.displayName,
+        urgency: request.urgency,
+        language: req.body.language,
+        dashboardUrl: dashboardUrl(req.body.language)
+      });
+    }
+
     const crisisContacts = assessment.level === 'high' || assessment.level === 'crisis'
       ? await CrisisContact.find({ active: true }).sort({ priority: 1 }).lean()
       : [];
@@ -252,6 +282,19 @@ counselingRouter.post(
           modelVersion: assessment.modelVersion,
           language: request.language
         }
+      });
+    }
+
+    const counselor = await Counselor.findById(request.counselorId).lean();
+    const counselorUser = counselor ? await User.findById(counselor.userId).select('+emailCiphertext').lean() : null;
+    const to = counselorUser?.emailCiphertext ? decryptEmailSafe(counselorUser.emailCiphertext) : null;
+    if (to) {
+      await sendNewCounselingRequestEmail({
+        to,
+        counselorName: counselor?.displayName ?? 'Counsellor',
+        urgency: request.urgency,
+        language: request.language,
+        dashboardUrl: dashboardUrl(request.language)
       });
     }
 

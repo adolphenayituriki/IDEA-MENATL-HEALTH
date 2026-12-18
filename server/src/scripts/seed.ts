@@ -33,7 +33,11 @@ async function seed(): Promise<void> {
   await ensureAdmin(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
 
   const emailHash = hashEmail(env.SEED_COUNSELLOR_EMAIL);
-  let counsellorUser = await User.findOne({ emailHash, deletedAt: null });
+  let counsellorUser = await User.findOne({ emailHash, deletedAt: null }).select('+emailCiphertext');
+  if (counsellorUser && !counsellorUser.emailCiphertext) {
+    counsellorUser.emailCiphertext = encrypt(env.SEED_COUNSELLOR_EMAIL);
+    await counsellorUser.save();
+  }
   if (!counsellorUser && isProduction) {
     // The demo counsellor ("Florence M.") is for local testing only. Live counsellors are
     // invited by the admin from the Admin page, so no invented person is shown to users.
@@ -41,6 +45,7 @@ async function seed(): Promise<void> {
     counsellorUser = await User.create({
       publicId: randomId(),
       emailHash,
+      emailCiphertext: encrypt(env.SEED_COUNSELLOR_EMAIL),
       passwordHash: await bcrypt.hash(env.SEED_COUNSELLOR_PASSWORD, 12),
       role: 'counsellor',
       language: 'en'

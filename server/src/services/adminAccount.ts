@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
-import { hashEmail, randomId } from '../utils/crypto.js';
+import { encrypt, hashEmail, randomId } from '../utils/crypto.js';
 
 const PUBLISHED_DEFAULTS = new Set(['change-me', 'change-me-in-production', 'password1234', 'admin1234567', '123456789012']);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,11 +45,12 @@ export async function ensureAdmin(email: string | undefined, password: string | 
   }
 
   const emailHash = hashEmail(email!);
-  const existing = await User.findOne({ emailHash, deletedAt: null }).select('+passwordHash');
+  const existing = await User.findOne({ emailHash, deletedAt: null }).select('+passwordHash +emailCiphertext');
   if (!existing) {
     await User.create({
       publicId: randomId(),
       emailHash,
+      emailCiphertext: encrypt(email!),
       passwordHash: await bcrypt.hash(password!, 12),
       emailHint: maskEmail(email!),
       role: 'admin',
@@ -68,8 +69,9 @@ export async function ensureAdmin(email: string | undefined, password: string | 
   }
 
   // Accounts made before the admin page existed get the masked email it shows.
-  if (!existing.emailHint) {
+  if (!existing.emailHint || !existing.emailCiphertext) {
     existing.emailHint = maskEmail(email!);
+    existing.emailCiphertext = encrypt(email!);
     await existing.save();
   }
   if (!existing.passwordHash || !(await bcrypt.compare(password!, existing.passwordHash))) {
