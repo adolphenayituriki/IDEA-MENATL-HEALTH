@@ -45,11 +45,11 @@ function norm(vector: SparseVector): number {
   return Math.sqrt(vector.reduce((sum, [, value]) => sum + value * value, 0)) || 1;
 }
 
-/** Trains the TF-IDF (word + bigram) k-nearest-neighbour risk model. */
+/** Trains the TF-IDF (word + bigram, stop words removed) k-nearest-neighbour risk model. */
 export function trainModel(examples: TrainingExample[], k = 7): RiskModelArtifact {
   const { vocabulary, idf } = buildVocabulary(examples);
   return {
-    version: `tfidf-knn-v1-${examples.length}-${Date.now()}`,
+    version: `tfidf-knn-v2-${examples.length}-${Date.now()}`,
     type: 'tfidf-knn-v1',
     labels: riskLevels,
     vocabulary,

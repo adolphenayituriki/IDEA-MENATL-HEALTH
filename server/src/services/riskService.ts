@@ -280,6 +280,34 @@ function decideLevel(
   return { level, score, signals, modelVersion };
 }
 
+export interface RiskExplanation {
+  /** What decided the level: phrases in the person's own words, or the trained model. */
+  basis: 'phrases' | 'model' | 'none';
+  /** The warning phrases found in the message (at most three), for the decisive level. */
+  phrases: string[];
+  /** How sure the model was of the level it gave (0-1), when the model decided. */
+  modelConfidence: number | null;
+}
+
+/**
+ * Turns an assessment's signals into a reason a person can read: which of their own
+ * phrases matched, or how confident the model was. Built only from what the check found.
+ */
+export function explainRisk(assessment: Pick<RiskAssessment, 'level' | 'signals'>): RiskExplanation {
+  if (assessment.level === 'low') return { basis: 'none', phrases: [], modelConfidence: null };
+  const tier = assessment.level;
+  const phrases = assessment.signals
+    .filter((signal) => signal.startsWith(`lexicon:${tier}:`))
+    .map((signal) => signal.slice(`lexicon:${tier}:`.length));
+  if (phrases.length > 0) return { basis: 'phrases', phrases: [...new Set(phrases)].slice(0, 3), modelConfidence: null };
+  const model = assessment.signals.find((signal) => signal.startsWith(`model:${tier}:`));
+  if (model) {
+    const confidence = Number(model.split(':')[2]);
+    return { basis: 'model', phrases: [], modelConfidence: Number.isFinite(confidence) ? confidence : null };
+  }
+  return { basis: 'none', phrases: [], modelConfidence: null };
+}
+
 /**
  * Screens text for potential distress indicators. The result is a non-diagnostic
  * signal for human review, never a clinical determination.

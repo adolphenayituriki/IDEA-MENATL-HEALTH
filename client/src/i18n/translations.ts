@@ -791,6 +791,11 @@ export const en = {
   moreActions: "More",
   noCounsellorsFilter: "No counsellors in this list.",
   inviteAnother: "Invite another",
+  riskWhyTitle: 'Why you are seeing this',
+  riskWhyPhrases: 'Your message includes words that often come with serious distress:',
+  riskWhyModel: 'Our screening model, trained on messages labelled by counsellors, rated your message as "{level}" ({percent}% sure).',
+  riskWhyAutomatic: 'This is an automatic check, not a diagnosis. A counsellor reads your message too.',
+  riskUrgencyRaised: 'We marked your request as urgent, so your counsellor sees it first.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -1588,4 +1593,9 @@ export const rw: Record<TranslationKey, string> = {
   moreActions: "Ibindi",
   noCounsellorsFilter: "Nta mujyanama uri kuri uru rutonde.",
   inviteAnother: "Tumira undi",
+  riskWhyTitle: 'Impamvu ubona ibi',
+  riskWhyPhrases: 'Ubutumwa bwawe burimo amagambo akunze kujyana n’ububabare bukomeye:',
+  riskWhyModel: 'Porogaramu yacu isuzuma, yigishijwe ku butumwa abajyanama basuzumye, yasanze ubutumwa bwawe ari "{level}" (yizeye {percent}%).',
+  riskWhyAutomatic: 'Iri ni isuzuma rikorwa n’imashini, si isuzuma rya muganga. Umujyanama na we asoma ubutumwa bwawe.',
+  riskUrgencyRaised: 'Twashyize ubusabe bwawe mu byihutirwa, kugira ngo umujyanama wawe abubone mbere.',
 };

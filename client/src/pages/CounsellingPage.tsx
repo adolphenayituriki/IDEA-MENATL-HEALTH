@@ -17,6 +17,7 @@ import { api, getApiError } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import type { CounselingRequest, Counselor, CrisisContact, RiskInfo } from '../types';
 import { Alert, LoadingCards, Modal, PageHeader, RiskBadge } from '../components/ui';
+import { RiskReason } from '../components/RiskReason';
 import { CrisisContactCards } from '../components/CrisisContactCards';
 import { Flag } from '../components/LanguageToggle';
 
@@ -187,7 +188,8 @@ export function CounsellingPage() {
       setMessage('');
       setRisk(result.risk);
       setContacts(result.crisisContacts || []);
-      setNotice(`${t('requestSent')} ${t('matchedWith')} ${result.counselor.displayName}.`);
+      const name = result.counselor.displayName;
+      setNotice(`${t('requestSent')} ${t('matchedWith')} ${name}${name.endsWith('.') ? '' : '.'}`);
       void api.research.track({ event: 'counsellor_requested', feature: 'counseling', language, riskLevel: result.risk.level });
     } catch (submitError) {
       setError(getApiError(submitError, t('errorGeneric')));
@@ -374,6 +376,7 @@ export function CounsellingPage() {
                       {t('showCrisisContacts')}
                     </button>
                   </div>
+                  <RiskReason risk={threadRisk.risk} />
                 </Alert>
                 {threadRisk.contacts.length > 0 && <CrisisContactCards contacts={threadRisk.contacts} compact />}
               </div>
@@ -543,6 +546,7 @@ export function CounsellingPage() {
                       {t('showCrisisContacts')}
                     </button>
                   </div>
+                  <RiskReason risk={risk} />
                 </Alert>
                 {contacts.length > 0 && <CrisisContactCards contacts={contacts} compact />}
               </div>

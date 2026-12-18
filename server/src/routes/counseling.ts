@@ -5,7 +5,7 @@ import { CounselingRequest } from '../models/CounselingRequest.js';
 import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
-import { assessRisk } from '../services/riskService.js';
+import { assessRisk, explainRisk } from '../services/riskService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody, languageSchema } from '../middleware/validation.js';
@@ -193,7 +193,9 @@ counselingRouter.post(
       risk: {
         level: assessment.level,
         crisisDetected: assessment.crisisDetected,
-        recommendedActions: assessment.recommendedActions
+        recommendedActions: assessment.recommendedActions,
+        explanation: explainRisk(assessment),
+        urgencyRaised: request.urgency === 'high' && req.body.urgency !== 'high'
       },
       crisisContacts
     });
@@ -224,6 +226,7 @@ counselingRouter.post(
 
     const assessment = assessRisk(req.body.text);
     const highRisk = assessment.level === 'high' || assessment.level === 'crisis';
+    const urgencyBefore = request.urgency;
     request.thread.push({ author: 'user', ciphertext: encrypt(req.body.text), riskLevel: assessment.level, createdAt: new Date() });
     request.awaitingReplyFrom = 'counsellor';
     request.lastActivityAt = new Date();
@@ -255,7 +258,13 @@ counselingRouter.post(
     const crisisContacts = highRisk ? await CrisisContact.find({ active: true }).sort({ priority: 1 }).lean() : [];
     res.status(201).json({
       request: serializeRequest(request),
-      risk: { level: assessment.level, crisisDetected: assessment.crisisDetected, recommendedActions: assessment.recommendedActions },
+      risk: {
+        level: assessment.level,
+        crisisDetected: assessment.crisisDetected,
+        recommendedActions: assessment.recommendedActions,
+        explanation: explainRisk(assessment),
+        urgencyRaised: highRisk && urgencyBefore !== 'high'
+      },
       crisisContacts
     });
   })

@@ -30,6 +30,16 @@ export interface RiskInfo {
   signals?: string[];
   crisisDetected?: boolean;
   recommendedActions?: string[];
+  /** Why the check gave this level, built from what it actually found. */
+  explanation?: RiskExplanation;
+  /** The server moved the request to urgent because of this message. */
+  urgencyRaised?: boolean;
+}
+
+export interface RiskExplanation {
+  basis: 'phrases' | 'model' | 'none';
+  phrases: string[];
+  modelConfidence: number | null;
 }
 
 export interface ChatMessage {

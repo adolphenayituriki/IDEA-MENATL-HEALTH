@@ -143,7 +143,8 @@ export function evaluateRiskModel(examples: TrainingExample[], sources: string[]
   const notes = [
     'Outputs are potential indicators for human review, not clinical diagnoses.',
     'The safety lexicon was written by hand and may share phrases with the seed examples, so pipeline scores on the built-in seed set are likely optimistic. Report results on an independent, ethically approved dataset for the final evaluation.',
-    'For the crisis-indicator task, recall (missed crises) matters more than precision (false alarms), because a false alarm only shows support contacts.'
+    'For the crisis-indicator task, recall (missed crises) matters more than precision (false alarms), because a false alarm only shows support contacts.',
+    'Common words such as "want", "to", "please" and "help" are left out of the model features (src/ml/features.ts). They were removed after ordinary requests ("Please help me choose a university course") were rated as crises because they share these words with crisis examples. The list was chosen while looking at these results, so it is not an independent test.'
   ];
   if (k < folds) {
     notes.push(`Folds reduced from ${folds} to ${k} because the smallest label/language group has only ${smallestStratum} examples.`);
