@@ -17,6 +17,9 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
+      # Frontend lives on Vercel; emails and redirects must use this address, not the Render API URL.
+      - key: CLIENT_URL
+        value: https://idea-mentalhealth.vercel.app
       - key: AI_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
@@ -49,3 +52,5 @@ services:
         sync: false
       - key: BREVO_SENDER_NAME
         value: Urumuri
+      - key: BREVO_LOGO_URL
+        value: https://idea-mentalhealth.vercel.app/logo-idea.png
