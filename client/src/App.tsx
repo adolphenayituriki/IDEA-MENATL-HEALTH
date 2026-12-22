@@ -75,7 +75,10 @@ export default function App() {
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="admin" element={<AdminPage />} />
             <Route path="staff/join" element={<StaffJoinPage />} />
-            <Route path="staff" element={<Navigate to="/dashboard" replace />} />
+            {/* Short addresses a counsellor can type or be told: all open the counsellor sign-in / desk. */}
+            {['staff', 'counsellor', 'counselor', 'therapist'].map((path) => (
+              <Route key={path} path={path} element={<Navigate to="/dashboard" replace />} />
+            ))}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

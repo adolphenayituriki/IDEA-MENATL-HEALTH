@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { LogIn } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { HeartHandshake, LogIn } from 'lucide-react';
 import { Alert } from './ui';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -84,6 +85,16 @@ export function StaffSignIn({
         </form>
         <p className="mt-4 text-xs leading-relaxed text-navy-600">{hint}</p>
       </div>
+      {/* Someone who needs help and lands here by mistake gets a clear way back. */}
+      <Link
+        to="/counselling"
+        className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm text-navy-800 transition hover:bg-violet-100 focus-ring"
+      >
+        <HeartHandshake className="h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
+        <span>
+          {t('staffWrongPlace')} <strong className="text-violet-800">{t('talkToCounsellor')}</strong>
+        </span>
+      </Link>
     </div>
   );
 }

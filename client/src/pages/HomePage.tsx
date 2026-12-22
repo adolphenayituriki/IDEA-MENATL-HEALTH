@@ -140,6 +140,14 @@ export function HomePage() {
                 <ArrowRight className="h-4 w-4 animate-slide-right" />
               </Link>
             </div>
+            <p className="mt-4 text-sm text-navy-700">
+              {t('heroPreferPerson')}{' '}
+              <Link to="/counselling" className="inline-flex min-h-[44px] items-center gap-1 font-semibold text-violet-700 underline-offset-2 hover:underline focus-ring sm:min-h-0">
+                <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                {t('talkToCounsellor')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {trustBadges.map((badge, index) => {
                 const Icon = badge.icon;

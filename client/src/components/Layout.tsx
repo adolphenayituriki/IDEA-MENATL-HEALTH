@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   Lock,
+  LogIn,
   Menu,
   MessageCircleHeart,
   NotebookPen,
@@ -154,9 +155,12 @@ export function Layout() {
     { to: '/settings', label: t('navSettings'), icon: Settings },
     { to: '/feedback', label: t('navFeedback'), icon: ClipboardCheck }
   ];
-  if (user?.role === 'counsellor' || user?.role === 'admin') {
+  const isStaff = user?.role === 'counsellor' || user?.role === 'admin';
+  if (isStaff) {
     accountLinks.unshift({ to: '/dashboard', label: t('navDashboard'), icon: LayoutDashboard });
   }
+  // Counsellors and therapists find their sign-in in the account menu, the mobile menu and the footer.
+  const staffSignIn: NavItem = { to: '/dashboard', label: t('counsellorSignIn'), icon: LogIn };
   if (user?.role === 'admin') {
     accountLinks.unshift({ to: '/admin', label: t('navAdmin'), icon: ShieldCheck });
   }
@@ -216,9 +220,9 @@ export function Layout() {
     { to: '/crisis', label: t('navCrisis'), icon: LifeBuoy },
     { to: '/about', label: t('navAbout'), icon: Info },
     { to: '/settings', label: t('navSettings'), icon: Settings },
-    { to: '/feedback', label: t('navFeedback'), icon: ClipboardCheck }
+    { to: '/feedback', label: t('navFeedback'), icon: ClipboardCheck },
+    ...(isStaff ? [] : [staffSignIn])
   ];
-
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -407,6 +411,18 @@ export function Layout() {
               <LanguageToggle variant="compact" />
             </div>
 
+            {!isStaff && (
+              <Link
+                to="/counselling"
+                className={`hidden h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-ring xl:inline-flex ${
+                  isActive('/counselling') ? 'bg-violet-100 text-violet-800' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'
+                }`}
+              >
+                <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                {t('talkToCounsellor')}
+              </Link>
+            )}
+
             <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-blue-100 sm:block" />
 
             {/* Crisis help lives in Support → Crisis help, the mobile menu and the footer, not in this bar. */}
@@ -481,6 +497,19 @@ export function Layout() {
                         </NavLink>
                       ))}
                     </div>
+                    {!isStaff && (
+                      <div className="border-t border-blue-100 bg-blue-50/40 p-2">
+                        <p className="px-3 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-dusk">{t('forStaff')}</p>
+                        <NavLink
+                          to={staffSignIn.to}
+                          onClick={() => setOpenMenu(null)}
+                          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-ring ${navIdle}`}
+                        >
+                          <LogIn className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                          {staffSignIn.label}
+                        </NavLink>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -506,6 +535,12 @@ export function Layout() {
         {mobileOpen && (
           <div id="mobile-menu" className="max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-blue-100 bg-white lg:hidden">
             <div className="page-shell py-4">
+              {!isStaff && (
+                <Link to="/counselling" className="btn-primary mb-3 w-full justify-center py-3">
+                  <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+                  {t('talkToCounsellor')}
+                </Link>
+              )}
               <NavLink
                 to="/"
                 end
@@ -568,6 +603,19 @@ export function Layout() {
                     ))}
                   </div>
                 </div>
+
+                {!isStaff && (
+                  <div>
+                    <p className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-dusk">{t('forStaff')}</p>
+                    <NavLink
+                      to={staffSignIn.to}
+                      className={`mt-1 flex items-center gap-3 rounded-xl border border-blue-100 px-3 py-2.5 text-sm font-semibold transition ${navIdle}`}
+                    >
+                      <LogIn className="h-5 w-5 text-blue-600" aria-hidden="true" />
+                      {staffSignIn.label}
+                    </NavLink>
+                  </div>
+                )}
               </div>
 
               <div className="mt-4 flex flex-col gap-2 border-t border-blue-100 pt-4 sm:flex-row sm:items-center sm:justify-between">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -719,6 +719,13 @@ export function ChatPage() {
                         <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                         {t('showCrisisContacts')}
                       </button>
+                    </div>
+                    <div className="mt-3 flex flex-col gap-2 border-t border-black/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm">{t('riskBannerCounsellor')}</p>
+                      <Link to="/counselling" className="btn-secondary shrink-0">
+                        <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                        {t('talkToCounsellor')}
+                      </Link>
                     </div>
                   </Alert>
                   </div>
