@@ -1,5 +1,7 @@
 /**
- * Words for private keys like "mango-river-lion-42". 256 short, common, friendly English
+ * Words of the older private keys like "mango-river-lion-42". New keys look like
+ * "urumuri-k7m4q2" (see crypto.ts); this list stays so keys given out before still open.
+ * 256 short, common, friendly English
  * words (taught early in Rwandan schools), nothing sad or upsetting, no two alike.
  * 256 words x 256 x 256 x 90 numbers = about 1.5 billion keys; the PIN is needed as well,
  * and wrong attempts are limited, so a key cannot be guessed.

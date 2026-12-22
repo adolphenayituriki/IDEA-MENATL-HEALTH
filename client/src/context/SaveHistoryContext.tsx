@@ -78,7 +78,8 @@ export function SaveHistoryProvider({ children }: { children: ReactNode }) {
           <AddPinForm onDone={close} />
         ) : (
           <div>
-            <p className="mb-4 rounded-xl bg-blue-50 px-4 py-3 text-sm font-medium leading-relaxed text-navy-900">
+            <p className="mb-4 flex items-start gap-2 text-sm leading-relaxed text-navy-700">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
               {mode === 'restore' ? t('openDialogText') : t('saveDialogText')}
             </p>
             <PrivateKeyStart

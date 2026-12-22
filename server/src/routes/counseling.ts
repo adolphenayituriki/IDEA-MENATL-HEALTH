@@ -6,6 +6,7 @@ import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk, explainRisk } from '../services/riskService.js';
+import { detectTopics, rankCounsellors } from '../services/counsellorMatch.js';
 import { decryptEmail, sendInBackground, sendNewCounselingRequestEmail } from '../services/mailService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
@@ -119,6 +120,56 @@ counselingRouter.get(
         responseTimeHours: counselor.responseTimeHours
       }))
     );
+  })
+);
+
+const suggestSchema = z.object({
+  text: z.string().trim().min(3).max(1000),
+  language: languageSchema.default('en')
+});
+
+/**
+ * "Who should I talk to?": suggests up to three counsellors for what the person describes.
+ * Nothing is stored: the text is only read to find topics and to check for danger.
+ */
+counselingRouter.post(
+  '/suggest',
+  validateBody(suggestSchema),
+  asyncHandler(async (req, res) => {
+    const { text, language } = req.body as z.infer<typeof suggestSchema>;
+    const assessment = assessRisk(text);
+    const urgent = assessment.level === 'high' || assessment.level === 'crisis';
+
+    const counselors = await Counselor.find({ verified: true, acceptingRequests: true }).lean();
+    const [{ topics, method }, openCounts, crisisContacts] = await Promise.all([
+      detectTopics(text),
+      CounselingRequest.aggregate<{ _id: unknown; count: number }>([
+        { $match: { counselorId: { $in: counselors.map((counselor) => counselor._id) }, status: { $in: OPEN_STATUSES } } },
+        { $group: { _id: '$counselorId', count: { $sum: 1 } } }
+      ]),
+      urgent ? CrisisContact.find({ active: true }).sort({ priority: 1 }).lean() : Promise.resolve([])
+    ]);
+    const openByCounselor = new Map(openCounts.map((item) => [String(item._id), item.count]));
+
+    const suggestions = rankCounsellors(
+      topics,
+      language,
+      counselors.map((counselor) => ({
+        id: String(counselor._id),
+        languages: counselor.languages ?? [],
+        specialties: counselor.specialties ?? [],
+        title: counselor.title ?? '',
+        openRequests: openByCounselor.get(String(counselor._id)) ?? 0
+      }))
+    );
+
+    res.json({
+      topics,
+      method,
+      suggestions,
+      risk: { level: assessment.level, crisisDetected: assessment.crisisDetected, explanation: explainRisk(assessment) },
+      crisisContacts
+    });
   })
 );
 

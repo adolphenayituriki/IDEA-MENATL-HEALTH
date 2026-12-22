@@ -12,15 +12,12 @@ describe('key word list', () => {
 });
 
 describe('private keys', () => {
-  it('are three words and a two-digit number, like mango-river-lion-42', () => {
+  it('are "urumuri-" and six characters with no look-alikes, like urumuri-k7m4q2', () => {
     for (let i = 0; i < 300; i += 1) {
       const key = generatePrivateKey();
-      const parts = key.split('-');
-      expect(parts).toHaveLength(4);
-      for (const word of parts.slice(0, 3)) expect(KEY_WORDS).toContain(word);
-      expect(Number(parts[3])).toBeGreaterThanOrEqual(10);
-      expect(Number(parts[3])).toBeLessThanOrEqual(99);
-      expect(key.length).toBeLessThanOrEqual(25);
+      expect(key).toMatch(/^urumuri-[abcdefghjkmnpqrstuvwxyz23456789]{6}$/);
+      expect(key).not.toMatch(/-.*[01oil]/);
+      expect(key.length).toBe(14);
     }
   });
 
@@ -29,8 +26,23 @@ describe('private keys', () => {
     expect(keys.size).toBeGreaterThan(1995);
   });
 
-  it('accept the key typed loosely: capitals, spaces, dots or commas', () => {
+  it('accept the key typed loosely: capitals, spaces, no dash, or only the six characters', () => {
     const key = generatePrivateKey();
+    const code = key.slice('urumuri-'.length);
+    for (const typed of [key, key.toUpperCase(), key.replace('-', ' '), key.replace('-', ''), ` ${code} `, code.toUpperCase(), `Urumuri ${code}`]) {
+      expect(normalizePrivateKey(typed)).toBe(key);
+    }
+  });
+
+  it('reject short codes with look-alike characters or the wrong length', () => {
+    expect(normalizePrivateKey('urumuri-k7m4q')).toBeNull();
+    expect(normalizePrivateKey('urumuri-k7m4q2x')).toBeNull();
+    expect(normalizePrivateKey('urumuri-k7m4q0')).toBeNull();
+    expect(normalizePrivateKey('urumuri-002')).toBeNull();
+  });
+
+  it('still accept keys in the three-words format, typed loosely', () => {
+    const key = `${KEY_WORDS[0]}-${KEY_WORDS[1]}-${KEY_WORDS[2]}-42`;
     for (const typed of [key, key.toUpperCase(), key.replace(/-/g, ' '), ` ${key.replace(/-/g, '. ')} `, key.replace(/-/g, ', ')]) {
       expect(normalizePrivateKey(typed)).toBe(key);
     }
@@ -53,7 +65,7 @@ describe('private keys', () => {
     const key = generatePrivateKey();
     const hash = hashPrivateKey(normalizePrivateKey(key) as string);
     expect(hash).toMatch(/^[a-f0-9]{64}$/);
-    for (const part of key.split('-')) expect(hash).not.toContain(part.length > 2 ? part : 'zz');
+    expect(hash).not.toContain(key.slice('urumuri-'.length));
     expect(hashPrivateKey(normalizePrivateKey(key.toUpperCase()) as string)).toBe(hash);
   });
 });

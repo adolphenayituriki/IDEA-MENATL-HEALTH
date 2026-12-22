@@ -38,7 +38,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     () => ({
       language,
       setLanguage,
-      t: (key) => (language === 'rw' ? rw[key] : en[key]),
+      // Never show an empty label: fall back to English, then to the key itself.
+      t: (key) => (language === 'rw' ? rw[key] : undefined) || en[key] || key,
       locale: language === 'rw' ? 'rw-RW' : 'en-GB'
     }),
     [language]

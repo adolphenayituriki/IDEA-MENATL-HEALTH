@@ -163,6 +163,22 @@ export interface StaffInvite {
   createdAt: string;
 }
 
+/** Topics used to suggest a counsellor (same list as the server's counsellorMatch). */
+export type MatchTopic =
+  | 'stress'
+  | 'anxiety'
+  | 'depression'
+  | 'trauma'
+  | 'grief'
+  | 'family'
+  | 'relationships'
+  | 'school'
+  | 'work'
+  | 'addiction'
+  | 'abuse'
+  | 'sleep'
+  | 'selfesteem';
+
 export type CrisisCategory = 'emergency' | 'health' | 'counselling' | 'child' | 'gbv';
 
 /** A crisis contact as the admin manages it, hidden ones included. */

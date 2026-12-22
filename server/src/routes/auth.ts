@@ -18,7 +18,8 @@ const loginSchema = z.object({
 
 const pinField = z.string().regex(/^\d{4,6}$/, 'Your PIN must be 4 to 6 digits.');
 const createKeySchema = z.object({ pin: pinField, language: z.enum(['en', 'rw']).optional() });
-const restoreSchema = z.object({ privateKey: z.string().min(8).max(60), pin: pinField });
+// min 6: the six characters of a key like urumuri-k7m4q2 are enough on their own.
+const restoreSchema = z.object({ privateKey: z.string().min(6).max(60), pin: pinField });
 
 // Keys are short enough to remember, so wrong attempts to open a history are limited per
 // network as well as per key: 10 failures per 15 minutes. Successful openings do not count.

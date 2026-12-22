@@ -52,15 +52,30 @@ export function randomId(): string {
   return crypto.randomUUID();
 }
 
-// Private keys are three simple words and a two-digit number, like "mango-river-lion-42":
-// easy to remember and to write down. 256^3 x 90 is about 1.5 billion keys; the PIN is needed
-// too, and wrong attempts are limited, so guessing is hopeless.
-const WORD_SET = new Set(KEY_WORDS);
+// Private keys are "urumuri-" and six letters or digits, like "urumuri-k7m4q2": short to write
+// down, and only the six characters need remembering. The alphabet leaves out look-alikes
+// (0/o, 1/l/i), so a written key is never misread. 31^6 is about 887 million keys. The key is
+// what stops someone guessing their way into a history, because the PIN is only 4-6 digits:
+// with the PIN also needed and wrong tries limited, guessing is hopeless. Fewer characters
+// (like urumuri-002) would allow only a thousand people and could be guessed in minutes.
+export const KEY_PREFIX = 'urumuri';
+export const KEY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const KEY_CODE_LENGTH = 6;
 
 export function generatePrivateKey(): string {
-  const words = Array.from({ length: 3 }, () => KEY_WORDS[crypto.randomInt(KEY_WORDS.length)]);
-  const number = crypto.randomInt(10, 100);
-  return `${words.join('-')}-${number}`;
+  const code = Array.from({ length: KEY_CODE_LENGTH }, () => KEY_ALPHABET[crypto.randomInt(KEY_ALPHABET.length)]).join('');
+  return `${KEY_PREFIX}-${code}`;
+}
+
+// Keys given out before, as three words and a number ("mango-river-lion-42"), keep working.
+const WORD_SET = new Set(KEY_WORDS);
+
+function normalizeShortKey(input: string): string | null {
+  let code = input.toLowerCase().replace(/[^a-z0-9]/g, '');
+  // The "urumuri" part is optional when typing: the six characters are enough.
+  if (code.startsWith(KEY_PREFIX)) code = code.slice(KEY_PREFIX.length);
+  if (code.length !== KEY_CODE_LENGTH) return null;
+  return [...code].every((char) => KEY_ALPHABET.includes(char)) ? `${KEY_PREFIX}-${code}` : null;
 }
 
 // Keys given out before the word format (URU-XXXX-XXXX-XXXX-XXXX) keep working.
@@ -76,6 +91,8 @@ function normalizeLegacyKey(input: string): string | null {
 
 /** Accepts the key typed in any case, with dashes, spaces, dots or commas between the parts. */
 export function normalizePrivateKey(input: string): string | null {
+  const short = normalizeShortKey(input);
+  if (short) return short;
   const parts = input.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   if (parts.length === 4 && parts.slice(0, 3).every((word) => WORD_SET.has(word)) && /^[1-9]\d$/.test(parts[3])) {
     return parts.join('-');

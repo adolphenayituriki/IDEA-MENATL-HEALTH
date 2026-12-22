@@ -13,6 +13,7 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   TriangleAlert
 } from 'lucide-react';
 import { api } from '../services/api';
@@ -138,10 +139,21 @@ export function KeyRevealModal({ privateKey, onClose }: { privateKey: string | n
         <p className="text-sm leading-relaxed text-dusk">{t('keyRevealText')}</p>
         <div className="rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 px-4 py-5 text-center">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">{t('keyLabel')}</p>
-          <p className="mt-2 select-all break-words text-2xl font-bold tracking-wide text-navy-900 sm:text-3xl" data-private-key>
-            {privateKey}
+          <p className="mt-2 select-all break-words font-mono text-navy-900" data-private-key>
+            {(() => {
+              // New keys: "urumuri-" small, the six characters to remember big. Older keys show as they are.
+              const match = privateKey?.match(/^(urumuri-)(.+)$/);
+              return match ? (
+                <>
+                  <span className="text-lg font-semibold text-navy-500 sm:text-xl">{match[1]}</span>
+                  <span className="text-3xl font-bold tracking-[0.12em] sm:text-4xl">{match[2]}</span>
+                </>
+              ) : (
+                <span className="text-2xl font-bold tracking-wide sm:text-3xl">{privateKey}</span>
+              );
+            })()}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-dusk">{t('keyRememberTip')}</p>
+          <p className="mt-2 text-xs leading-relaxed text-navy-600">{t('keyRememberTip')}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <button type="button" className="btn-secondary w-full" onClick={() => void copy()}>
@@ -309,27 +321,15 @@ export function PrivateKeyStart({
 
   return (
     <div>
-      {mode === 'create' && (
-        <ul className="mb-4 space-y-2">
-          {(['keyHow1', 'keyHow2', 'keyHow3'] as const).map((key, index) => (
-            <li key={key} className="flex items-start gap-3 text-sm leading-relaxed text-ink">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
-                {index + 1}
-              </span>
-              {t(key)}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="flex rounded-lg bg-blue-50 p-1">
+      {/* Which task: first, so the person sees both choices before any detail. */}
+      <div className="grid grid-cols-2 rounded-xl bg-blue-50 p-1" role="group">
         {(['create', 'restore'] as const).map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={mode === value}
-            className={`flex-1 rounded-md px-3 py-2 text-sm font-semibold transition ${
-              mode === value ? 'bg-white text-navy-900 shadow-sm' : 'text-dusk'
+            className={`rounded-lg px-2 py-2 text-sm font-semibold leading-tight transition focus-ring ${
+              mode === value ? 'bg-white text-navy-900 shadow-sm' : 'text-navy-600 hover:text-navy-900'
             }`}
             onClick={() => switchMode(value)}
           >
@@ -338,32 +338,66 @@ export function PrivateKeyStart({
         ))}
       </div>
 
+      {mode === 'create' ? (
+        // Three short steps in one row instead of three paragraphs.
+        <ol className="mt-4 grid grid-cols-3 gap-2 text-center">
+          {(
+            [
+              [KeyRound, 'keyStep1'],
+              [LockKeyhole, 'keyStep2'],
+              [Smartphone, 'keyStep3']
+            ] as const
+          ).map(([Icon, key], index) => (
+            <li key={key} className="flex flex-col items-center gap-1.5 rounded-xl border border-blue-100 bg-white px-1.5 py-2.5">
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-blue-700 text-[10px] font-bold text-white">
+                  {index + 1}
+                </span>
+              </span>
+              <span className="text-xs font-medium leading-tight text-navy-800">{t(key)}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-3 text-xs leading-relaxed text-navy-600">{t('keyRestoreText')}</p>
+      )}
+
       <form className="mt-4 space-y-3" onSubmit={submit}>
-        {mode === 'restore' && (
-          <>
-            <p className="text-xs leading-relaxed text-dusk">{t('keyRestoreText')}</p>
-            <div>
-              <label className="label" htmlFor="private-key-input">
-                {t('keyLabel')}
-              </label>
-              <input
-                id="private-key-input"
-                className="input text-lg lowercase tracking-wide"
-                placeholder="mango-river-lion-42"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={60}
-                value={keyText}
-                onChange={(event) => setKeyText(event.target.value)}
-                required
-              />
-            </div>
-          </>
+        {mode === 'create' && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-navy-700">
+            {t('keyLooksLike')}
+            <span className="font-mono text-sm font-semibold text-navy-900">
+              <span className="text-navy-500">urumuri-</span>k7m4q2
+            </span>
+          </p>
         )}
-        <PinField label={mode === 'create' ? t('pinLabel') : t('pinEnter')} value={pin} onChange={setPin} />
-        {mode === 'create' && <PinField label={t('pinConfirmLabel')} value={confirm} onChange={setConfirm} />}
+        {mode === 'restore' && (
+          <div>
+            <label className="label" htmlFor="private-key-input">
+              {t('keyLabel')}
+            </label>
+            <input
+              id="private-key-input"
+              className="input font-mono text-lg lowercase tracking-wider"
+              placeholder="urumuri-k7m4q2"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={60}
+              value={keyText}
+              onChange={(event) => setKeyText(event.target.value)}
+              required
+            />
+            <p className="mt-1 text-xs text-navy-600">{t('keyTypeHint')}</p>
+          </div>
+        )}
+        {/* New PIN and its confirmation side by side on wider screens. */}
+        <div className={mode === 'create' ? 'grid gap-3 sm:grid-cols-2' : ''}>
+          <PinField label={mode === 'create' ? t('pinLabel') : t('pinEnter')} value={pin} onChange={setPin} />
+          {mode === 'create' && <PinField label={t('pinConfirmLabel')} value={confirm} onChange={setConfirm} />}
+        </div>
         {error && (
           <p className="text-sm font-medium text-clay-700" role="alert">
             {error}
@@ -374,7 +408,7 @@ export function PrivateKeyStart({
           {busy ? t('loading') : mode === 'create' ? t('keyCreateButton') : t('keyRestoreButton')}
         </button>
         {mode === 'create' && (
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-dusk">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-navy-600">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
             {t('keyNoReset')}
           </p>

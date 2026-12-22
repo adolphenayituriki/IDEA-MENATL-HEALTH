@@ -21,6 +21,7 @@ import type {
   JournalEntry,
   JournalPrompt,
   Language,
+  MatchTopic,
   Metrics,
   ModelQuality,
   ModerationQueue,
@@ -220,6 +221,17 @@ export const api = {
           risk: RiskInfo;
           crisisContacts: CrisisContact[];
         }>('/counseling/requests', payload)
+        .then((response) => response.data),
+    /** Suggested counsellors for what the person describes. Nothing is stored. */
+    suggest: (payload: { text: string; language: Language }) =>
+      http
+        .post<{
+          topics: MatchTopic[];
+          method: 'ai' | 'keywords';
+          suggestions: Array<{ counselorId: string; topics: MatchTopic[]; speaksLanguage: boolean }>;
+          risk: RiskInfo;
+          crisisContacts: CrisisContact[];
+        }>('/counseling/suggest', payload)
         .then((response) => response.data),
     requests: () => http.get<CounselingRequest[]>('/counseling/requests').then((response) => response.data),
     followUp: (id: string, text: string) =>
