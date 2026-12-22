@@ -124,7 +124,16 @@ chatRouter.post(
   asyncHandler(async (req, res) => {
     const session = await getOwnedSession(req.params.id, req.ownerId);
     const language = (req.body.language || session.language) as 'en' | 'rw';
-    const assessment = assessRisk(req.body.text);
+
+    const priorMessages = await Message.find({ sessionId: session._id, ownerId: req.ownerId })
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .lean();
+    priorMessages.reverse();
+    const recentLevels = priorMessages
+      .filter((message) => message.role === 'user')
+      .map((message) => (message.risk?.level || 'low') as RiskLevel);
+    const assessment = assessRisk(req.body.text, undefined, { recentLevels });
 
     const userMessage = await Message.create({
       sessionId: session._id,
@@ -140,13 +149,7 @@ chatRouter.post(
       }
     });
 
-    const priorMessages = await Message.find({ sessionId: session._id, ownerId: req.ownerId })
-      .sort({ createdAt: -1 })
-      .limit(8)
-      .lean();
     const history = priorMessages
-      .reverse()
-      .filter((message) => message._id.toString() !== userMessage.id)
       .map((message) => ({
         role: message.role === 'assistant' ? ('assistant' as const) : ('user' as const),
         text: decrypt(message.ciphertext as never)

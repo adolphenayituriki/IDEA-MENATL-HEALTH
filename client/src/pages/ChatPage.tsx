@@ -10,16 +10,21 @@ import {
   History,
   LifeBuoy,
   MessageCircle,
+  Mic,
   Plus,
   Save,
   ShieldAlert,
   Sparkles,
+  Square,
   Trash2,
   Trophy,
   UserRound,
+  Volume2,
+  VolumeX,
   X,
   type LucideIcon
 } from 'lucide-react';
+import { useDictation, useSpeaker } from '../hooks/useSpeech';
 import { api, getApiError } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import type { TranslationKey } from '../i18n/translations';
@@ -40,6 +45,11 @@ const SAVE_COMMAND =
 const OPEN_COMMAND =
   /^(please\s+)?(open|restore|load|show)\s+(my\s+)?(saved\s+)?(history|chats?|conversations?)(\s+please)?[.!]*$|^fungura\s+(amateka|ibiganiro)(\s+(yanjye|byanjye))?[.!]*$/i;
 const NUDGE_KEY = 'urumuri.saveNudge';
+const AUTO_VOICE_KEY = 'urumuri.autoVoice';
+
+/** What is read aloud for a reply: the answer, then its safety note if there is one. */
+const spokenText = (message: ChatMessage) =>
+  [message.text, message.safetyNotice].filter(Boolean).join('. ');
 
 const dayKey = (dateString?: string) => (dateString ? new Date(dateString).toDateString() : '');
 
@@ -151,6 +161,47 @@ export function ChatPage() {
   // wipe the message that is being sent into it.
   const freshSessionId = useRef<string | null>(null);
 
+  // Voice: dictation adds what is heard after whatever was already typed.
+  const [autoVoice, setAutoVoice] = useState(() => localStorage.getItem(AUTO_VOICE_KEY) === 'on');
+  const typedBeforeDictation = useRef('');
+  const dictation = useDictation(locale, (heard) => {
+    const before = typedBeforeDictation.current;
+    setInput(`${before}${before && heard ? ' ' : ''}${heard}`.slice(0, MAX_LENGTH));
+  });
+  const speaker = useSpeaker(locale);
+
+  const toggleDictation = () => {
+    if (dictation.listening) {
+      dictation.stop();
+      return;
+    }
+    speaker.stop();
+    typedBeforeDictation.current = input.trim();
+    dictation.start();
+    textareaRef.current?.focus();
+  };
+
+  const toggleAutoVoice = () => {
+    const next = !autoVoice;
+    setAutoVoice(next);
+    localStorage.setItem(AUTO_VOICE_KEY, next ? 'on' : 'off');
+    if (!next) speaker.stop();
+  };
+
+  const { failed: dictationFailed, clearFailed: clearDictationFailed } = dictation;
+  useEffect(() => {
+    if (dictationFailed) {
+      setError(t('voiceError'));
+      clearDictationFailed();
+    }
+  }, [dictationFailed, clearDictationFailed, t]);
+
+  // Switching conversations silences a reply that is being read.
+  const stopSpeaking = speaker.stop;
+  useEffect(() => {
+    stopSpeaking();
+  }, [activeId, stopSpeaking]);
+
   const loadSessions = useCallback(async () => {
     try {
       const list = await api.chat.list();
@@ -239,6 +290,9 @@ export function ChatPage() {
       else openRestoreHistory();
       return;
     }
+    if (dictation.listening) dictation.stop();
+    speaker.stop();
+    if (autoVoice) speaker.unlock();
     setSending(true);
     setError('');
 
@@ -259,6 +313,7 @@ export function ChatPage() {
       }
       const response = await api.chat.send(sessionId, { text: clean, language });
       setMessages((current) => [...current.filter((message) => message.id !== tempId), response.userMessage, response.reply]);
+      if (autoVoice) speaker.speak(response.reply.id, spokenText(response.reply));
       setRisk(response.risk);
       setContacts(response.risk.level === 'high' || response.risk.level === 'crisis' ? response.crisisContacts || [] : []);
       setSessions((current) =>
@@ -600,7 +655,33 @@ export function ChatPage() {
                             </p>
                           )}
                         </div>
-                        {endsRun && <span className="mt-1 px-1 text-xs text-dusk">{formatTime(message.createdAt)}</span>}
+                        {mine
+                          ? endsRun && <span className="mt-1 px-1 text-xs text-dusk">{formatTime(message.createdAt)}</span>
+                          : (endsRun || speaker.supported) && (
+                              <div className="mt-0.5 flex items-center gap-1">
+                                {speaker.supported && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      speaker.speakingId === message.id ? speaker.stop() : speaker.speak(message.id, spokenText(message))
+                                    }
+                                    aria-pressed={speaker.speakingId === message.id}
+                                    aria-label={speaker.speakingId === message.id ? t('voiceReplyStop') : t('voiceReply')}
+                                    title={speaker.speakingId === message.id ? t('voiceReplyStop') : t('voiceReply')}
+                                    className={`flex h-9 w-9 items-center justify-center rounded-full transition focus-ring ${
+                                      speaker.speakingId === message.id ? 'bg-blue-100 text-blue-700' : 'text-dusk hover:bg-blue-50 hover:text-blue-700'
+                                    }`}
+                                  >
+                                    {speaker.speakingId === message.id ? (
+                                      <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                                    ) : (
+                                      <Volume2 className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                )}
+                                {endsRun && <span className="px-1 text-xs text-dusk">{formatTime(message.createdAt)}</span>}
+                              </div>
+                            )}
                         {/* Quick replies belong to the latest answer only; older ones would be out of context. */}
                         {!mine && message.id === lastAssistantId && message.suggestions && message.suggestions.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-2">
@@ -716,9 +797,13 @@ export function ChatPage() {
                 className="max-h-[180px] min-h-[44px] flex-1 resize-none border-0 bg-transparent py-2.5 text-[15px] leading-relaxed text-ink outline-none placeholder:text-dusk/70"
                 rows={1}
                 maxLength={MAX_LENGTH}
-                placeholder={t('chatPlaceholder')}
+                placeholder={dictation.listening ? t('voiceListening') : t('chatPlaceholder')}
                 value={input}
-                onChange={(event) => setInput(event.target.value)}
+                onChange={(event) => {
+                  // Typing takes over from dictation, so the next words heard cannot overwrite it.
+                  if (dictation.listening) dictation.stop();
+                  setInput(event.target.value);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
@@ -726,6 +811,27 @@ export function ChatPage() {
                   }
                 }}
               />
+              {dictation.supported && (
+                <button
+                  type="button"
+                  onClick={toggleDictation}
+                  disabled={sending}
+                  aria-pressed={dictation.listening}
+                  aria-label={dictation.listening ? t('voiceInputStop') : t('voiceInputStart')}
+                  title={dictation.listening ? t('voiceInputStop') : t('voiceInputStart')}
+                  className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition focus-ring disabled:opacity-50 ${
+                    dictation.listening ? 'bg-rose-50 text-rose-600' : 'text-navy-700 hover:bg-blue-50 hover:text-blue-700'
+                  }`}
+                >
+                  {dictation.listening && (
+                    <span
+                      className="absolute inset-1 rounded-xl ring-2 ring-rose-300 animate-pulse motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {dictation.listening ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-5 w-5" />}
+                </button>
+              )}
               <button
                 type="submit"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/25 transition hover:bg-blue-700 focus-ring disabled:cursor-not-allowed disabled:bg-blue-200 disabled:shadow-none"
@@ -737,6 +843,24 @@ export function ChatPage() {
             </form>
             <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-xs text-dusk">
               <span>{t('chatDisclaimer')}</span>
+              {dictation.listening && (
+                <span className="sr-only" aria-live="polite">
+                  {t('voiceListening')}
+                </span>
+              )}
+              {speaker.supported && (
+                <button
+                  type="button"
+                  onClick={toggleAutoVoice}
+                  aria-pressed={autoVoice}
+                  className={`-my-1 inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2.5 font-semibold transition focus-ring ${
+                    autoVoice ? 'bg-blue-50 text-blue-700' : 'text-dusk hover:bg-blue-50 hover:text-blue-700'
+                  }`}
+                >
+                  {autoVoice ? <Volume2 className="h-3.5 w-3.5" aria-hidden="true" /> : <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {autoVoice ? t('autoVoiceRepliesOn') : t('autoVoiceRepliesOff')}
+                </button>
+              )}
               {remaining < 500 ? (
                 <span className={remaining < 100 ? 'font-semibold text-rose-700' : ''} aria-live="polite">
                   {remaining} {t('charactersLeft')}

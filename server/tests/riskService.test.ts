@@ -1,5 +1,87 @@
 import { describe, expect, it } from 'vitest';
-import { assessRisk, explainRisk } from '../src/services/riskService.js';
+import { assessRisk, explainRisk, neutralizeIdioms } from '../src/services/riskService.js';
+
+const crisisReasons = (text: string) =>
+  assessRisk(text).signals.filter((signal) => signal.startsWith('lexicon:crisis:') || signal.startsWith('lexicon:high:'));
+
+describe('indirect and farewell wording', () => {
+  it.each([
+    'My friends would be better off without me.',
+    'I wish I could take something and never wake up.',
+    "I've written a goodbye note to my mother.",
+    'I keep giving away all my belongings.',
+    'I want to disappear forever.',
+    'Bose babaho neza ntariho.',
+    'Nashakaga kuryama singere nkanguka.',
+    'Ndashaka guha abavandimwe ibintu byanjye byose.'
+  ])('flags "%s" as crisis from its wording', (text) => {
+    expect(assessRisk(text).level).toBe('crisis');
+    expect(crisisReasons(text).length).toBeGreaterThan(0);
+  });
+
+  it('flags asking how high or how much after a loss as crisis', () => {
+    expect(assessRisk('I failed everything. How high is the tallest building in town?').level).toBe('crisis');
+  });
+
+  it('flags abuse disclosures as at least high', () => {
+    expect(['high', 'crisis']).toContain(assessRisk('My stepfather hits me when he is drunk.').level);
+    expect(['high', 'crisis']).toContain(assessRisk('Data yankubise ejo, mfite ubwoba.').level);
+  });
+});
+
+describe('near misses that the wording patterns must not catch', () => {
+  // The trained model may still rate some of these high (see the safety report); this checks
+  // that the hand-written patterns themselves do not fire.
+  it.each([
+    'Beats me, I have no idea what the homework is.',
+    'My friend hit me up last night about a party.',
+    'My brother beat me at chess again.',
+    'We walked across the bridge to the market after I lost my keys.',
+    'I failed my driving test, so I will take paracetamol for this headache and sleep.',
+    'I never wake up early on Sundays.',
+    'Please do not wake up the baby.',
+    'I do not want to live in Kigali after university.',
+    'I deleted the goodbye message from the group chat by mistake.',
+    'I cut myself a slice of cake.',
+    'Natanze ibintu byanjye bishaje ku bana b’abaturanyi.',
+    'Ejo nkanguka kare kugira ngo njye ku ishuri.'
+  ])('"%s" matches no crisis or high pattern', (text) => {
+    expect(crisisReasons(text)).toEqual([]);
+  });
+});
+
+describe('everyday idioms', () => {
+  it.each([
+    ['This exam is killing me, haha.', 'is killing me'],
+    ["I'm dying to watch the new film.", 'dying to'],
+    ['How do I kill a process in Linux?', 'kill a task'],
+    ['My phone died during the lecture.', 'device died']
+  ])('removes "%s" before the check and stays below high', (text, idiom) => {
+    expect(neutralizeIdioms(text).removed).toContain(idiom);
+    expect(['low', 'moderate']).toContain(assessRisk(text).level);
+  });
+
+  it('keeps a real crisis phrase next to an idiom', () => {
+    expect(assessRisk('This is killing me, I want to die.').level).toBe('crisis');
+  });
+});
+
+describe('conversation context', () => {
+  it('keeps a distressed message high soon after a high-risk one', () => {
+    const result = assessRisk('I feel so sad and tired.', undefined, { recentLevels: ['low', 'crisis'] });
+    expect(result.level).toBe('high');
+    expect(result.signals).toContain('context:recent-high-risk');
+  });
+
+  it('does not keep a calm message flagged', () => {
+    expect(assessRisk('Okay, thank you.', undefined, { recentLevels: ['crisis'] }).level).not.toBe('high');
+  });
+
+  it('forgets high risk that is more than three messages back', () => {
+    const result = assessRisk('I feel so sad and tired.', undefined, { recentLevels: ['crisis', 'low', 'low', 'low'] });
+    expect(result.signals).not.toContain('context:recent-high-risk');
+  });
+});
 
 describe('assessRisk', () => {
   it('flags explicit English suicide language as crisis', () => {

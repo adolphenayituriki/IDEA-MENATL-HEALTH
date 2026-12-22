@@ -27,9 +27,26 @@ export function mailConfigured(): boolean {
   return Boolean(env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL);
 }
 
-/** The first CLIENT_URL is the public site; links in emails must point there, not at the API. */
+/** The public website. Links in emails must point there, not at the API (which has no pages). */
+export function siteBase(): string {
+  return (env.PUBLIC_SITE_URL || env.CLIENT_URL.split(',')[0]).trim().replace(/\/$/, '');
+}
+
+/**
+ * True when email links would open the API server instead of the website, e.g. on Render when
+ * neither PUBLIC_SITE_URL nor CLIENT_URL is set and CLIENT_URL falls back to RENDER_EXTERNAL_URL.
+ */
+export function siteLooksLikeApi(apiUrl = process.env.RENDER_EXTERNAL_URL): boolean {
+  if (!apiUrl) return false;
+  try {
+    return new URL(siteBase()).host === new URL(apiUrl).host;
+  } catch {
+    return false;
+  }
+}
+
 export function siteUrl(path: string, language: MailLanguage = 'en'): string {
-  const base = env.CLIENT_URL.split(',')[0].trim().replace(/\/$/, '');
+  const base = siteBase();
   return `${base}${language === 'rw' ? '/rw' : ''}${path.startsWith('/') ? path : `/${path}`}`;
 }
 

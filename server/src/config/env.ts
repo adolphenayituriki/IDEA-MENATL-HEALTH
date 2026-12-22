@@ -43,7 +43,10 @@ const schema = z.object({
   BREVO_SENDER_EMAIL: z.string().trim().email().optional(),
   BREVO_SENDER_NAME: z.string().trim().default('Urumuri'),
   BREVO_REPLY_TO: z.string().trim().email().optional(),
-  BREVO_LOGO_URL: z.string().trim().optional()
+  BREVO_LOGO_URL: z.string().trim().optional(),
+  // The public website people open (e.g. https://idea-mentalhealth.vercel.app). Links and the logo
+  // in emails use it. Falls back to the first CLIENT_URL; never the API's own Render address.
+  PUBLIC_SITE_URL: z.string().trim().url().optional()
 });
 
 const parsed = schema.safeParse(process.env);

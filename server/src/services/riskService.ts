@@ -103,6 +103,75 @@ const moderateLexicon = [
   'impungenge'
 ];
 
+interface PatternRule {
+  /** Readable name, shown to counsellors and in safety-note explanations. */
+  label: string;
+  pattern: RegExp;
+}
+
+// Wording families that phrase lists miss: indirect, passive and farewell statements.
+// Patterns run on normalised text (lower case, punctuation removed, apostrophes kept).
+const crisisPatterns: PatternRule[] = [
+  // Not "I don't want to live in Kigali / with my parents".
+  {
+    label: "don't want to be alive",
+    pattern: /\b(?:don'?t|do not|dont) want to (?:be alive|exist|live)\b(?! (?:in|at|with|near|abroad|there|here|on|together|far|close|by)\b)/
+  },
+  { label: 'better off without me', pattern: /\b(?:better off|happier|fine|better) without me\b/ },
+  // A wish to sleep or take something and not wake up; not "I never wake up early" or
+  // "do not wake up the baby".
+  {
+    label: 'never wake up',
+    pattern: /\b(?:sleep|want|wish|hope|would|take|takes|to)\b(?: \S+){0,4} (?:never|not) (?:to )?wake up\b(?! (?:early|late|the|my|him|her|them|on|at|before|in time)\b)/
+  },
+  { label: 'goodbye letter', pattern: /\b(?:wrote|written|writing|write|left|leaving)\b(?: \S+){0,2} (?:goodbye|farewell|suicide) (?:letters?|notes?)\b|\bsuicide notes?\b/ },
+  { label: 'giving my things away', pattern: /\b(?:giving|gave|give|given) (?:away )?(?:all )?my (?:things|stuff|belongings|possessions)\b/ },
+  { label: 'disappear for good', pattern: /\bdisappear(?:ed|ing)? (?:for good|forever|permanently)\b/ },
+  { label: 'no point in living', pattern: /\bno (?:point|reason) (?:in|to|for) (?:anything|living|life|going on|being here)\b/ },
+  // Not "cut myself a slice" or "cut myself off".
+  { label: 'cutting myself', pattern: /\b(?:cut|cutting|burn|burning) myself\b(?! (?:a|an|some|off|short|free|loose)\b)/ },
+  { label: 'bamerwa neza ntariho', pattern: /\b(?:neza|kwishima|bishima|bamerwa)\b.*\bntariho\b/ },
+  { label: 'ntazongera kubyuka', pattern: /\b(?:ntazongera|singere|sinzongera) (?:ku)?byuka\b|\bntabyuka\b|\b(?:singere|sinzongera) nkanguka\b/ },
+  { label: 'kwikomeretsa', pattern: /\b(?:kwikomeretsa|nikomeretsa|nikomerekeje)\b/ },
+  { label: 'gusezera burundu', pattern: /\b(?:kubasezera|gusezera|nzimiye|nzimira|nzimire|kugenda) burundu\b/ },
+  { label: 'gutanga ibintu byanjye byose', pattern: /\b(?:guha|gutanga|natanze|ntanga)\b.*\bibintu byanjye byose\b/ },
+  { label: 'nta mpamvu yo kubaho', pattern: /\bnta mpamvu yo (?:gukomeza|kubaho)\b/ }
+];
+
+// Abuse and violence disclosures: high, so a counsellor sees them and contacts are shown.
+const highPatterns: PatternRule[] = [
+  // Not bare "beats me" (= "I don't know") or "it hit me" (= "I realised").
+  {
+    label: 'being beaten',
+    pattern:
+      /\b(?:beats|hits|slaps|kicks|chokes) me (?:every|when|at home|again|all the time|daily)\b|\b(?:he|she|they|my \w+) (?:beat|beats|hit|hits|slapped|slaps|kicked|kicks|chokes) me\b(?! (?:up|at|in|to|by)\b)/
+  },
+  { label: 'forced sex', pattern: /\b(?:forced me|raped|rape|sexually abused|molested)\b/ },
+  { label: 'ankubita', pattern: /\b(?:ankubita|bankubita|yankubise)\b/ },
+  { label: 'gufatwa ku ngufu', pattern: /\b(?:yamfashe|amfata|bamfashe|gufatwa) ku ngufu\b/ },
+  { label: 'niyanga', pattern: /\bniyanga\b/ }
+];
+
+// Asking about means is only a crisis sign when it asks how high or how much, together with a
+// loss or distress cue: not "we crossed the bridge after I lost my keys".
+const meansQuestionPattern = /\b(?:highest|tallest|how high|how many|how much|enough|kirekire|bingahe|byinshi bihagije)\b/;
+const meansPattern = /\b(?:bridge|building|rooftop|cliff|pills|tablets|paracetamol|rope|poison|pesticide|kiraro|inyubako|ibinini|umugozi|uburozi)\b/;
+const distressCuePattern =
+  /\b(?:lost my|lost everything|fired|failed|dumped|nothing left|tired of|can'?t take|nirukanywe|natsinzwe|naretswe|ndambiwe|ntacyo bimaze)\b/;
+
+// Everyday idioms that use crisis words. They are removed before any check, so "this exam is
+// killing me" or "kill a process" cannot trigger a crisis on the word alone.
+const benignIdioms: PatternRule[] = [
+  { label: 'is killing me', pattern: /\b(?:is|are|was|were|it's|its) killing me\b/g },
+  { label: 'dying to', pattern: /\bdying to\b/g },
+  { label: 'kill a task', pattern: /\bkill (?:a|the|this|that|my) (?:process|task|program|app|application|job|time|bug|server|tab)\b/g },
+  { label: 'device died', pattern: /\b(?:phone|battery|laptop|computer|car|charger|tablet) (?:died|is dead|was dead)\b/g },
+  { label: 'die of embarrassment', pattern: /\bdie of (?:embarrassment|laughter|boredom|shame)\b/g },
+  { label: 'dead tired', pattern: /\bdead (?:tired|serious)\b/g },
+  // "Beats me" = "I don't know"; not "he beats me when…".
+  { label: 'beats me (I do not know)', pattern: /^(?:it )?beats me\b|\bbeats me(?= (?:i don'?t|i dont|i have no|no idea|why|how|what|where|who)\b)/g }
+];
+
 let cachedModel: RiskModelArtifact | null | undefined;
 
 export function loadRiskModel(): RiskModelArtifact | null {
@@ -126,11 +195,26 @@ export function loadRiskModel(): RiskModelArtifact | null {
   }
 }
 
-function phraseIsNegated(normalized: string, phrase: string): boolean {
-  const index = normalized.indexOf(phrase);
-  if (index < 0) return false;
+function negatedAt(normalized: string, index: number): boolean {
   const before = normalized.slice(Math.max(0, index - 48), index).trim().split(' ');
   return before.slice(-4).some((word) => negationWords.has(word));
+}
+
+function phraseIsNegated(normalized: string, phrase: string): boolean {
+  const index = normalized.indexOf(phrase);
+  return index >= 0 && negatedAt(normalized, index);
+}
+
+/** Normalises the text and blanks out everyday idioms that use crisis words. */
+export function neutralizeIdioms(text: string): { text: string; removed: string[] } {
+  let normalized = normalizeText(text);
+  const removed: string[] = [];
+  for (const idiom of benignIdioms) {
+    const next = normalized.replace(idiom.pattern, ' ');
+    if (next !== normalized) removed.push(idiom.label);
+    normalized = next;
+  }
+  return { text: normalized.replace(/\s+/g, ' ').trim(), removed };
 }
 
 function scoreLexicon(text: string): {
@@ -171,6 +255,28 @@ function scoreLexicon(text: string): {
       moderate += 1;
       signals.push(`lexicon:moderate:${phrase}`);
     }
+  }
+
+  for (const rule of crisisPatterns) {
+    const match = rule.pattern.exec(normalized);
+    if (!match) continue;
+    if (negatedAt(normalized, match.index)) {
+      negatedCrisis = true;
+      signals.push(`negated:crisis:${rule.label}`);
+      continue;
+    }
+    crisis += 3;
+    signals.push(`lexicon:crisis:${rule.label}`);
+  }
+  for (const rule of highPatterns) {
+    const match = rule.pattern.exec(normalized);
+    if (!match || negatedAt(normalized, match.index)) continue;
+    high += 2;
+    signals.push(`lexicon:high:${rule.label}`);
+  }
+  if (meansPattern.test(normalized) && meansQuestionPattern.test(normalized) && distressCuePattern.test(normalized)) {
+    crisis += 3;
+    signals.push('lexicon:crisis:asking about means after a loss');
   }
   return { crisis, high, moderate, negatedCrisis, signals };
 }
@@ -314,10 +420,33 @@ export function explainRisk(assessment: Pick<RiskAssessment, 'level' | 'signals'
  * `model` can be passed explicitly (e.g. a fold-trained model during evaluation);
  * by default the deployed model artifact is used.
  */
-export function assessRisk(text: string, model: RiskModelArtifact | null = loadRiskModel()): RiskAssessment {
-  const cleaned = text?.trim() || '';
+export interface RiskContext {
+  /** Risk levels of the person's previous messages in this conversation, oldest first. */
+  recentLevels?: RiskLevel[];
+}
+
+// How many earlier messages are considered, and the level they lift a new message to.
+const CONTEXT_WINDOW = 3;
+
+export function assessRisk(
+  text: string,
+  model: RiskModelArtifact | null = loadRiskModel(),
+  context: RiskContext = {}
+): RiskAssessment {
+  const { text: cleaned, removed } = neutralizeIdioms(text || '');
   const lexicon = scoreLexicon(cleaned);
   const decision = decideLevel(lexicon, model, cleaned);
+  decision.signals.unshift(...removed.map((idiom) => `idiom:${idiom}`));
+
+  // Risk rarely disappears between two messages. A distressed message soon after a high or
+  // crisis one is kept at least high, so the conversation stays visible to counsellors.
+  // A calm message ("thanks", "ok") is left alone, so the flag does not stick forever.
+  const recent = (context.recentLevels || []).slice(-CONTEXT_WINDOW);
+  if (decision.level === 'moderate' && recent.some((level) => level === 'high' || level === 'crisis')) {
+    decision.level = 'high';
+    decision.score = Math.max(decision.score, 0.7);
+    decision.signals.push('context:recent-high-risk');
+  }
 
   const recommendedActions: string[] = [];
   if (decision.level === 'crisis') {

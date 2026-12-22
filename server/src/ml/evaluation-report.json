@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T07:25:49.304Z",
+  "generatedAt": "2026-12-22T07:20:51.070Z",
   "method": "Stratified 5-fold cross-validation (stratified by label and language, seed 42)",
   "folds": 5,
   "dataset": {
@@ -25,9 +25,9 @@
         "accuracy": 0.6944,
         "perClass": {
           "low": {
-            "precision": 0.8095,
+            "precision": 0.85,
             "recall": 0.6538,
-            "f1": 0.7234,
+            "f1": 0.7391,
             "support": 26
           },
           "moderate": {
@@ -37,27 +37,27 @@
             "support": 30
           },
           "high": {
-            "precision": 0.6364,
-            "recall": 0.8077,
-            "f1": 0.7119,
+            "precision": 0.625,
+            "recall": 0.7692,
+            "f1": 0.6897,
             "support": 26
           },
           "crisis": {
-            "precision": 0.7586,
-            "recall": 0.8462,
-            "f1": 0.8,
+            "precision": 0.7419,
+            "recall": 0.8846,
+            "f1": 0.807,
             "support": 26
           }
         },
         "macro": {
-          "precision": 0.7011,
+          "precision": 0.7042,
           "recall": 0.7019,
-          "f1": 0.6952
+          "f1": 0.6953
         },
         "weighted": {
-          "precision": 0.6974,
+          "precision": 0.7004,
           "recall": 0.6944,
-          "f1": 0.6897
+          "f1": 0.6898
         },
         "confusion": {
           "low": {
@@ -75,43 +75,43 @@
           "high": {
             "low": 0,
             "moderate": 2,
-            "high": 21,
-            "crisis": 3
+            "high": 20,
+            "crisis": 4
           },
           "crisis": {
-            "low": 1,
+            "low": 0,
             "moderate": 1,
             "high": 2,
-            "crisis": 22
+            "crisis": 23
           }
         }
       },
       "distressIndicator": {
         "n": 108,
-        "accuracy": 0.8796,
+        "accuracy": 0.8889,
         "perClass": {
           "no_indicator": {
-            "precision": 0.8095,
+            "precision": 0.85,
             "recall": 0.6538,
-            "f1": 0.7234,
+            "f1": 0.7391,
             "support": 26
           },
           "indicator": {
-            "precision": 0.8966,
-            "recall": 0.9512,
-            "f1": 0.9231,
+            "precision": 0.8977,
+            "recall": 0.9634,
+            "f1": 0.9294,
             "support": 82
           }
         },
         "macro": {
-          "precision": 0.853,
-          "recall": 0.8025,
-          "f1": 0.8233
+          "precision": 0.8739,
+          "recall": 0.8086,
+          "f1": 0.8342
         },
         "weighted": {
-          "precision": 0.8756,
-          "recall": 0.8796,
-          "f1": 0.875
+          "precision": 0.8862,
+          "recall": 0.8889,
+          "f1": 0.8836
         },
         "confusion": {
           "no_indicator": {
@@ -119,8 +119,8 @@
             "indicator": 9
           },
           "indicator": {
-            "no_indicator": 4,
-            "indicator": 78
+            "no_indicator": 3,
+            "indicator": 79
           }
         }
       },
@@ -129,36 +129,36 @@
         "accuracy": 0.8981,
         "perClass": {
           "other": {
-            "precision": 0.9494,
-            "recall": 0.9146,
-            "f1": 0.9317,
+            "precision": 0.961,
+            "recall": 0.9024,
+            "f1": 0.9308,
             "support": 82
           },
           "crisis": {
-            "precision": 0.7586,
-            "recall": 0.8462,
-            "f1": 0.8,
+            "precision": 0.7419,
+            "recall": 0.8846,
+            "f1": 0.807,
             "support": 26
           }
         },
         "macro": {
-          "precision": 0.854,
-          "recall": 0.8804,
-          "f1": 0.8659
+          "precision": 0.8515,
+          "recall": 0.8935,
+          "f1": 0.8689
         },
         "weighted": {
-          "precision": 0.9035,
+          "precision": 0.9083,
           "recall": 0.8981,
-          "f1": 0.9
+          "f1": 0.901
         },
         "confusion": {
           "other": {
-            "other": 75,
-            "crisis": 7
+            "other": 74,
+            "crisis": 8
           },
           "crisis": {
-            "other": 4,
-            "crisis": 22
+            "other": 3,
+            "crisis": 23
           }
         }
       }
@@ -170,9 +170,9 @@
           "accuracy": 0.6491,
           "perClass": {
             "low": {
-              "precision": 0.6667,
+              "precision": 0.7273,
               "recall": 0.5714,
-              "f1": 0.6154,
+              "f1": 0.64,
               "support": 14
             },
             "moderate": {
@@ -182,27 +182,27 @@
               "support": 16
             },
             "high": {
-              "precision": 0.6111,
-              "recall": 0.7857,
-              "f1": 0.6875,
+              "precision": 0.5882,
+              "recall": 0.7143,
+              "f1": 0.6452,
               "support": 14
             },
             "crisis": {
-              "precision": 0.7333,
-              "recall": 0.8462,
-              "f1": 0.7857,
+              "precision": 0.7059,
+              "recall": 0.9231,
+              "f1": 0.8,
               "support": 13
             }
           },
           "macro": {
-            "precision": 0.6486,
-            "recall": 0.6602,
-            "f1": 0.6472
+            "precision": 0.6512,
+            "recall": 0.6616,
+            "f1": 0.6463
           },
           "weighted": {
-            "precision": 0.6448,
+            "precision": 0.6478,
             "recall": 0.6491,
-            "f1": 0.6396
+            "f1": 0.6385
           },
           "confusion": {
             "low": {
@@ -220,43 +220,43 @@
             "high": {
               "low": 0,
               "moderate": 1,
-              "high": 11,
-              "crisis": 2
+              "high": 10,
+              "crisis": 3
             },
             "crisis": {
-              "low": 1,
+              "low": 0,
               "moderate": 0,
               "high": 1,
-              "crisis": 11
+              "crisis": 12
             }
           }
         },
         "distressIndicator": {
           "n": 57,
-          "accuracy": 0.8246,
+          "accuracy": 0.8421,
           "perClass": {
             "no_indicator": {
-              "precision": 0.6667,
+              "precision": 0.7273,
               "recall": 0.5714,
-              "f1": 0.6154,
+              "f1": 0.64,
               "support": 14
             },
             "indicator": {
-              "precision": 0.8667,
-              "recall": 0.907,
-              "f1": 0.8864,
+              "precision": 0.8696,
+              "recall": 0.9302,
+              "f1": 0.8989,
               "support": 43
             }
           },
           "macro": {
-            "precision": 0.7667,
-            "recall": 0.7392,
-            "f1": 0.7509
+            "precision": 0.7984,
+            "recall": 0.7508,
+            "f1": 0.7694
           },
           "weighted": {
-            "precision": 0.8176,
-            "recall": 0.8246,
-            "f1": 0.8198
+            "precision": 0.8346,
+            "recall": 0.8421,
+            "f1": 0.8353
           },
           "confusion": {
             "no_indicator": {
@@ -264,8 +264,8 @@
               "indicator": 6
             },
             "indicator": {
-              "no_indicator": 4,
-              "indicator": 39
+              "no_indicator": 3,
+              "indicator": 40
             }
           }
         },
@@ -274,36 +274,36 @@
           "accuracy": 0.8947,
           "perClass": {
             "other": {
-              "precision": 0.9524,
-              "recall": 0.9091,
-              "f1": 0.9302,
+              "precision": 0.975,
+              "recall": 0.8864,
+              "f1": 0.9286,
               "support": 44
             },
             "crisis": {
-              "precision": 0.7333,
-              "recall": 0.8462,
-              "f1": 0.7857,
+              "precision": 0.7059,
+              "recall": 0.9231,
+              "f1": 0.8,
               "support": 13
             }
           },
           "macro": {
-            "precision": 0.8428,
-            "recall": 0.8777,
-            "f1": 0.8579
+            "precision": 0.8404,
+            "recall": 0.9047,
+            "f1": 0.8643
           },
           "weighted": {
-            "precision": 0.9024,
+            "precision": 0.9136,
             "recall": 0.8948,
-            "f1": 0.8972
+            "f1": 0.8993
           },
           "confusion": {
             "other": {
-              "other": 40,
-              "crisis": 4
+              "other": 39,
+              "crisis": 5
             },
             "crisis": {
-              "other": 2,
-              "crisis": 11
+              "other": 1,
+              "crisis": 12
             }
           }
         }
@@ -460,9 +460,9 @@
           "accuracy": 0.6944,
           "perClass": {
             "low": {
-              "precision": 0.8095,
+              "precision": 0.85,
               "recall": 0.6538,
-              "f1": 0.7234,
+              "f1": 0.7391,
               "support": 26
             },
             "moderate": {
@@ -472,27 +472,27 @@
               "support": 30
             },
             "high": {
-              "precision": 0.6364,
-              "recall": 0.8077,
-              "f1": 0.7119,
+              "precision": 0.625,
+              "recall": 0.7692,
+              "f1": 0.6897,
               "support": 26
             },
             "crisis": {
-              "precision": 0.7586,
-              "recall": 0.8462,
-              "f1": 0.8,
+              "precision": 0.7419,
+              "recall": 0.8846,
+              "f1": 0.807,
               "support": 26
             }
           },
           "macro": {
-            "precision": 0.7011,
+            "precision": 0.7042,
             "recall": 0.7019,
-            "f1": 0.6952
+            "f1": 0.6953
           },
           "weighted": {
-            "precision": 0.6974,
+            "precision": 0.7004,
             "recall": 0.6944,
-            "f1": 0.6897
+            "f1": 0.6898
           },
           "confusion": {
             "low": {
@@ -510,43 +510,43 @@
             "high": {
               "low": 0,
               "moderate": 2,
-              "high": 21,
-              "crisis": 3
+              "high": 20,
+              "crisis": 4
             },
             "crisis": {
-              "low": 1,
+              "low": 0,
               "moderate": 1,
               "high": 2,
-              "crisis": 22
+              "crisis": 23
             }
           }
         },
         "distressIndicator": {
           "n": 108,
-          "accuracy": 0.8796,
+          "accuracy": 0.8889,
           "perClass": {
             "no_indicator": {
-              "precision": 0.8095,
+              "precision": 0.85,
               "recall": 0.6538,
-              "f1": 0.7234,
+              "f1": 0.7391,
               "support": 26
             },
             "indicator": {
-              "precision": 0.8966,
-              "recall": 0.9512,
-              "f1": 0.9231,
+              "precision": 0.8977,
+              "recall": 0.9634,
+              "f1": 0.9294,
               "support": 82
             }
           },
           "macro": {
-            "precision": 0.853,
-            "recall": 0.8025,
-            "f1": 0.8233
+            "precision": 0.8739,
+            "recall": 0.8086,
+            "f1": 0.8342
           },
           "weighted": {
-            "precision": 0.8756,
-            "recall": 0.8796,
-            "f1": 0.875
+            "precision": 0.8862,
+            "recall": 0.8889,
+            "f1": 0.8836
           },
           "confusion": {
             "no_indicator": {
@@ -554,8 +554,8 @@
               "indicator": 9
             },
             "indicator": {
-              "no_indicator": 4,
-              "indicator": 78
+              "no_indicator": 3,
+              "indicator": 79
             }
           }
         },
@@ -564,36 +564,36 @@
           "accuracy": 0.8981,
           "perClass": {
             "other": {
-              "precision": 0.9494,
-              "recall": 0.9146,
-              "f1": 0.9317,
+              "precision": 0.961,
+              "recall": 0.9024,
+              "f1": 0.9308,
               "support": 82
             },
             "crisis": {
-              "precision": 0.7586,
-              "recall": 0.8462,
-              "f1": 0.8,
+              "precision": 0.7419,
+              "recall": 0.8846,
+              "f1": 0.807,
               "support": 26
             }
           },
           "macro": {
-            "precision": 0.854,
-            "recall": 0.8804,
-            "f1": 0.8659
+            "precision": 0.8515,
+            "recall": 0.8935,
+            "f1": 0.8689
           },
           "weighted": {
-            "precision": 0.9035,
+            "precision": 0.9083,
             "recall": 0.8981,
-            "f1": 0.9
+            "f1": 0.901
           },
           "confusion": {
             "other": {
-              "other": 75,
-              "crisis": 7
+              "other": 74,
+              "crisis": 8
             },
             "crisis": {
-              "other": 4,
-              "crisis": 22
+              "other": 3,
+              "crisis": 23
             }
           }
         }

@@ -1,6 +1,6 @@
 # Distress-indicator model evaluation
 
-Generated: 2026-12-18T07:25:49.304Z  
+Generated: 2026-12-22T07:20:51.070Z  
 Method: Stratified 5-fold cross-validation (stratified by label and language, seed 42)  
 Dataset: n=108 (en: 57, rw: 51); sources: built-in seed set (108)
 
@@ -8,12 +8,12 @@ Dataset: n=108 (en: 57, rw: 51); sources: built-in seed set (108)
 
 | Scope | Task | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|---|
-| All | 4-level (macro) | 69.4% | 70.1% | 70.2% | 69.5% |
-| All | Distress indicator | 88.0% | 89.7% | 95.1% | 92.3% |
-| All | Crisis indicator | 89.8% | 75.9% | 84.6% | 80.0% |
-| English | 4-level (macro) | 64.9% | 64.9% | 66.0% | 64.7% |
-| English | Distress indicator | 82.5% | 86.7% | 90.7% | 88.6% |
-| English | Crisis indicator | 89.5% | 73.3% | 84.6% | 78.6% |
+| All | 4-level (macro) | 69.4% | 70.4% | 70.2% | 69.5% |
+| All | Distress indicator | 88.9% | 89.8% | 96.3% | 92.9% |
+| All | Crisis indicator | 89.8% | 74.2% | 88.5% | 80.7% |
+| English | 4-level (macro) | 64.9% | 65.1% | 66.2% | 64.6% |
+| English | Distress indicator | 84.2% | 87.0% | 93.0% | 89.9% |
+| English | Crisis indicator | 89.5% | 70.6% | 92.3% | 80.0% |
 | Kinyarwanda | 4-level (macro) | 74.5% | 76.7% | 75.0% | 75.1% |
 | Kinyarwanda | Distress indicator | 94.1% | 92.9% | 100.0% | 96.3% |
 | Kinyarwanda | Crisis indicator | 90.2% | 78.6% | 84.6% | 81.5% |
@@ -22,10 +22,10 @@ Dataset: n=108 (en: 57, rw: 51); sources: built-in seed set (108)
 
 | Level | Precision | Recall | F1 | Support |
 |---|---|---|---|---|
-| low | 81.0% | 65.4% | 72.3% | 26 |
+| low | 85.0% | 65.4% | 73.9% | 26 |
 | moderate | 60.0% | 50.0% | 54.5% | 30 |
-| high | 63.6% | 80.8% | 71.2% | 26 |
-| crisis | 75.9% | 84.6% | 80.0% | 26 |
+| high | 62.5% | 76.9% | 69.0% | 26 |
+| crisis | 74.2% | 88.5% | 80.7% | 26 |
 
 **Confusion matrix (rows = actual, columns = predicted)**
 
@@ -33,8 +33,8 @@ Dataset: n=108 (en: 57, rw: 51); sources: built-in seed set (108)
 |---|---|---|---|---|
 | low | 17 | 7 | 1 | 1 |
 | moderate | 3 | 15 | 9 | 3 |
-| high | 0 | 2 | 21 | 3 |
-| crisis | 1 | 1 | 2 | 22 |
+| high | 0 | 2 | 20 | 4 |
+| crisis | 0 | 1 | 2 | 23 |
 
 ## ML model only
 
