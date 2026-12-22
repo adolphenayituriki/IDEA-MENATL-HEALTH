@@ -24,6 +24,7 @@ const CrisisPage = lazy(() => import('./pages/CrisisPage').then((module) => ({ d
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const CareerPage = lazy(() => import('./pages/CareerPage').then((module) => ({ default: module.CareerPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ default: module.AboutPage })));
+const LearnPage = lazy(() => import('./pages/LearnPage').then((module) => ({ default: module.LearnPage })));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage').then((module) => ({ default: module.FeedbackPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })));
 const StaffJoinPage = lazy(() =>
@@ -69,6 +70,8 @@ export default function App() {
             <Route path="crisis" element={<CrisisPage />} />
             <Route path="career" element={<CareerPage />} />
             <Route path="about" element={<AboutPage />} />
+            <Route path="learn" element={<LearnPage />} />
+            <Route path="learn/:slug" element={<LearnPage />} />
             <Route path="feedback" element={<FeedbackPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="privacy" element={<Navigate to="/settings" replace />} />

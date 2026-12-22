@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  BookOpen,
   ChevronDown,
   ClipboardCheck,
   Compass,
@@ -136,7 +137,8 @@ export function Layout() {
         { to: '/chat', label: t('navChat'), icon: MessageCircleHeart, description: t('navChatDesc') },
         { to: '/journal', label: t('navJournal'), icon: NotebookPen, description: t('navJournalDesc') },
         { to: '/mood', label: t('navMood'), icon: Smile, description: t('navMoodDesc') },
-        { to: '/career', label: t('navCareer'), icon: Compass, description: t('navCareerDesc') }
+        { to: '/career', label: t('navCareer'), icon: Compass, description: t('navCareerDesc') },
+        { to: '/learn', label: t('navLearn'), icon: BookOpen, description: t('navLearnDesc') }
       ]
     },
     {
@@ -213,7 +215,8 @@ export function Layout() {
     { to: '/journal', label: t('navJournal'), icon: NotebookPen },
     { to: '/community', label: t('navCommunity'), icon: Users },
     { to: '/counselling', label: t('navCounselling'), icon: HeartHandshake },
-    { to: '/career', label: t('navCareer'), icon: Compass }
+    { to: '/career', label: t('navCareer'), icon: Compass },
+    { to: '/learn', label: t('navLearn'), icon: BookOpen }
   ];
 
   const footerSupportLinks: NavItem[] = [

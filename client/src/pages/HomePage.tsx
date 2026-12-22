@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
   ArrowRight,
+  BookOpen,
   HeartHandshake,
   Languages,
   LifeBuoy,
@@ -15,6 +16,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { AnimatedAvatarVideo } from '../components/AnimatedAvatarVideo';
 import { CompanionFace } from '../components/BrandLoader';
+import { GUIDES } from '../seo/guides';
 
 const HERO_LINES = ['heroBubble1', 'heroBubble2', 'heroBubble3', 'heroBubble4'] as const;
 
@@ -56,7 +58,7 @@ function HeroCompanion() {
 }
 
 export function HomePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { openCrisis } = useOutletContext<{ openCrisis: () => void }>();
 
   const quickActions = [
@@ -233,6 +235,35 @@ export function HomePage() {
           <ShieldCheck className="h-5 w-5 shrink-0 text-green-700" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-navy-700">{t('homeSafetyNote')}</p>
         </div>
+      </section>
+
+      <section aria-labelledby="home-guides" className="animate-fade-up">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="home-guides" className="section-title text-navy-900">{t('homeGuidesTitle')}</h2>
+            <p className="mt-2 text-base text-navy-600">{t('homeGuidesText')}</p>
+          </div>
+          <Link to="/learn" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline focus-ring">
+            {t('guidesAll')}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+        <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {GUIDES.map((guide) => (
+            <li key={guide.slug}>
+              <Link
+                to={`/learn/${guide.slug}`}
+                className="group flex h-full items-start gap-3 rounded-xl border border-blue-100 bg-white p-4 transition hover:border-blue-200 hover:bg-blue-50/40 focus-ring"
+              >
+                <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-navy-900">{guide[language].h1}</span>
+                  <span className="mt-0.5 block text-sm leading-snug text-navy-600">{guide[language].summary}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="animate-fade-up" style={{ animationDelay: '200ms' }}>

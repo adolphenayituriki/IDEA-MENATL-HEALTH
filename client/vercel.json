@@ -5,6 +5,14 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "idea-mentalhealth.vercel.app" }],
+      "destination": "https://idea-urumuri-mentalhealth.dts-rw.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://idea-menatl-health.onrender.com/api/:path*" },
     { "source": "/rw/:path*", "destination": "/rw/_app" },

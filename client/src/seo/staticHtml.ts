@@ -7,6 +7,7 @@ import {
   NAV_LABELS,
   NAV_PATHS,
   OG_IMAGE_PATH,
+  ORG_DESCRIPTION,
   ORG_NAME,
   SEO_PAGES,
   SITE_NAME,
@@ -50,9 +51,14 @@ function structuredData(page: SeoPage, lang: SeoLanguage, siteUrl: string): stri
       '@id': orgId,
       name: ORG_NAME,
       alternateName: SITE_NAME,
+      description: ORG_DESCRIPTION,
       url: absolute(siteUrl, '/'),
       logo: absolute(siteUrl, LOGO_PATH),
-      areaServed: { '@type': 'Country', name: 'Rwanda' }
+      slogan: UI_TEXT.en.tagline,
+      address: { '@type': 'PostalAddress', addressLocality: 'Kigali', addressCountry: 'RW' },
+      areaServed: { '@type': 'Country', name: 'Rwanda' },
+      knowsLanguage: ['rw', 'en'],
+      knowsAbout: ['Mental health', 'Youth mental health', 'Stress', 'Anxiety', 'Depression', 'Trauma', 'Suicide prevention']
     },
     {
       '@type': 'WebSite',
@@ -88,12 +94,29 @@ function structuredData(page: SeoPage, lang: SeoLanguage, siteUrl: string): stri
       publisher: { '@id': orgId }
     });
   } else {
+    const crumbs = [{ name: NAV_LABELS[lang]['/'], item: home }];
+    if (page.kind === 'guide') crumbs.push({ name: NAV_LABELS[lang]['/learn'], item: absolute(siteUrl, localizedPath('/learn', lang)) });
+    crumbs.push({ name: copy.h1, item: url });
     graph.push({
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: NAV_LABELS[lang]['/'], item: home },
-        { '@type': 'ListItem', position: 2, name: copy.h1, item: url }
-      ]
+      itemListElement: crumbs.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, ...crumb }))
+    });
+  }
+
+  if (page.kind === 'guide') {
+    graph.push({
+      '@type': 'Article',
+      '@id': `${url}#article`,
+      headline: copy.h1,
+      description: copy.description,
+      inLanguage: lang,
+      url,
+      mainEntityOfPage: { '@id': `${url}#webpage` },
+      image: absolute(siteUrl, OG_IMAGE_PATH),
+      author: { '@id': orgId },
+      publisher: { '@id': orgId },
+      audience: { '@type': 'PeopleAudience', suggestedMinAge: 13, geographicArea: { '@type': 'Country', name: 'Rwanda' } },
+      isBasedOn: (page.sources ?? []).map((source) => source.url)
     });
   }
 
@@ -144,7 +167,7 @@ export function pageHead(page: SeoPage, lang: SeoLanguage, options: HeadOptions)
   }
 
   tags.push(
-    `<meta property="og:type" content="website" />`,
+    `<meta property="og:type" content="${page.kind === 'guide' ? 'article' : 'website'}" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
     `<meta property="og:description" content="${escapeHtml(copy.description)}" />`,
@@ -257,10 +280,32 @@ export function pageBody(page: SeoPage, lang: SeoLanguage): string {
   if (copy.points?.length) {
     parts.push(`    <ul>`, ...copy.points.map((point) => `      <li>${escapeHtml(point)}</li>`), `    </ul>`);
   }
+  if (page.path === '/learn' || page.path === '/') {
+    // Real links from the guide list, so crawlers find every guide from here.
+    parts.push(
+      `    <ul>`,
+      ...SEO_PAGES.filter((item) => item.kind === 'guide').map(
+        (item) => `      <li><a href="${localizedPath(item.path, lang)}" style="${STYLE.link}">${escapeHtml(item[lang].h1)}</a></li>`
+      ),
+      `    </ul>`
+    );
+  }
+  for (const section of copy.sections ?? []) {
+    parts.push(`    <h2>${escapeHtml(section.heading)}</h2>`);
+    if (section.text) parts.push(`    <p>${escapeHtml(section.text)}</p>`);
+    if (section.items?.length) parts.push(`    <ul>`, ...section.items.map((item) => `      <li>${escapeHtml(item)}</li>`), `    </ul>`);
+  }
   if (copy.faq?.length) {
     parts.push(
       `    <h2>${lang === 'rw' ? 'Ibibazo bikunze kubazwa' : 'Frequently asked questions'}</h2>`,
       ...copy.faq.flatMap((item) => [`    <h3>${escapeHtml(item.q)}</h3>`, `    <p>${escapeHtml(item.a)}</p>`])
+    );
+  }
+  if (page.sources?.length) {
+    parts.push(
+      `    <p style="${STYLE.muted}">${lang === 'rw' ? 'Aho amakuru avuye' : 'Sources'}: ${page.sources
+        .map((source) => `<a href="${escapeHtml(source.url)}" rel="noopener" style="${STYLE.link}">${escapeHtml(source.name)}</a>`)
+        .join(' · ')}</p>`
     );
   }
   parts.push(

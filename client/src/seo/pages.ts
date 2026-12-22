@@ -5,6 +5,8 @@
  * Keep this file free of browser APIs: it also runs in Node during the build.
  */
 
+import { GUIDES, GUIDES_INDEX } from './guides';
+
 export type SeoLanguage = 'en' | 'rw';
 
 export interface SeoFaq {
@@ -22,11 +24,16 @@ export interface SeoCopy {
   h1: string;
   intro: string[];
   points?: string[];
+  /** Longer content (guides): a heading with a paragraph and/or a list. */
+  sections?: Array<{ heading: string; text?: string; items?: string[] }>;
   faq?: SeoFaq[];
 }
 
 export interface SeoPage {
   path: string;
+  /** Guides are described to search engines as articles, with their sources. */
+  kind?: 'guide';
+  sources?: Array<{ name: string; url: string }>;
   /** Pages people should find in search. Private tools are kept out of the index. */
   index: boolean;
   priority: number;
@@ -37,6 +44,9 @@ export interface SeoPage {
 
 export const SITE_NAME = 'Urumuri';
 export const ORG_NAME = 'IDEA Mental Health';
+/** Who runs the site and where: search engines weigh this heavily for health topics. */
+export const ORG_DESCRIPTION =
+  'IDEA Mental Health builds Urumuri in Kigali, Rwanda: free, anonymous, bilingual (Kinyarwanda and English) mental health support for young people, with an AI companion, peer groups, written counselling and verified crisis contacts.';
 export const DEFAULT_SITE_URL = 'https://idea-urumuri-mentalhealth.dts-rw.com';
 export const OG_IMAGE_PATH = '/og-image.png';
 export const LOGO_PATH = '/icon-512.png';
@@ -122,6 +132,14 @@ export const SEO_PAGES: SeoPage[] = [
         {
           q: 'Can I talk to a real person?',
           a: 'Yes. Besides the AI companion and peer groups, you can send a private request to a verified counsellor.'
+        },
+        {
+          q: 'Where can I get mental health help in Rwanda?',
+          a: 'You can visit any health centre or district hospital, call the RBC health call centre on 114, or call 112 in an emergency. On Urumuri you can also talk to the AI companion, join a peer group or write to a counsellor, in Kinyarwanda or English.'
+        },
+        {
+          q: 'Is Urumuri free?',
+          a: 'Yes. Urumuri is free to use. It is built in Kigali, Rwanda, by IDEA Mental Health.'
         }
       ]
     },
@@ -136,6 +154,7 @@ export const SEO_PAGES: SeoPage[] = [
         'kwiheba',
         'guhangayika',
         'umunaniro',
+        'ihungabana',
         'ubujyanama',
         'umujyanama',
         'ubufasha bw’urungano',
@@ -174,6 +193,14 @@ export const SEO_PAGES: SeoPage[] = [
         {
           q: 'Nshobora kuvugana n’umuntu nyawe?',
           a: 'Yego. Uretse umugenzi wa AI n’amatsinda y’urungano, ushobora kohereza ubusabe bwihariye ku mujyanama wizewe.'
+        },
+        {
+          q: 'Nabona he ubufasha ku buzima bwo mu mutwe mu Rwanda?',
+          a: 'Ushobora kujya ku kigo nderabuzima cyangwa ku bitaro by’akarere, guhamagara RBC kuri 114, cyangwa 112 mu gihe cy’akaga. Kuri Urumuri ushobora kandi kuganira n’umugenzi wa AI, kwinjira mu itsinda ry’urungano cyangwa kwandikira umujyanama, mu Kinyarwanda cyangwa mu Cyongereza.'
+        },
+        {
+          q: 'Ese Urumuri ni ubuntu?',
+          a: 'Yego. Gukoresha Urumuri ni ubuntu. Rwubakwa i Kigali, mu Rwanda, na IDEA Mental Health.'
         }
       ]
     }
@@ -509,13 +536,16 @@ export const SEO_PAGES: SeoPage[] = [
       ],
       h1: 'About Urumuri',
       intro: [
-        'Urumuri is a bilingual web platform by IDEA Mental Health. It offers non-clinical mental health support to young people in Rwanda, in Kinyarwanda and English.',
+        'Urumuri is a free, bilingual web platform built in Kigali, Rwanda, by IDEA Mental Health. It offers non-clinical mental health support to young people in Rwanda, in Kinyarwanda and English.',
         'It brings together an AI companion, a private journal, a mood tracker, moderated peer groups, written counselling and verified crisis contacts. It does not diagnose and does not replace professional or emergency care.'
       ],
       points: [
         'Start without an account. Save your history later with a private key and PIN if you want to.',
         'Messages, journal entries and mood notes are stored encrypted. You can export or delete your data.',
-        'Messages that may show serious distress are flagged for a human to review, and crisis contacts are shown right away.'
+        'Messages that may show serious distress are flagged for a human to review, and crisis contacts are shown right away.',
+        'Crisis numbers are checked against official sources, and counsellors are invited and approved by the administrator before anyone can reach them.',
+        'The mental health guides are based on World Health Organization information and written for young people in Rwanda.',
+        'Urumuri is developed and evaluated as a final-year Bachelor of Information Technology research project.'
       ]
     },
     rw: {
@@ -532,16 +562,40 @@ export const SEO_PAGES: SeoPage[] = [
       ],
       h1: 'Ibyerekeye Urumuri',
       intro: [
-        'Urumuri ni urubuga rwa IDEA Mental Health rukoresha Ikinyarwanda n’Icyongereza. Rufasha urubyiruko rwo mu Rwanda ku buzima bwo mu mutwe, ariko si ubuvuzi.',
+        'Urumuri ni urubuga rw’ubuntu rwubakwa i Kigali, mu Rwanda, na IDEA Mental Health, rukoresha Ikinyarwanda n’Icyongereza. Rufasha urubyiruko rwo mu Rwanda ku buzima bwo mu mutwe, ariko si ubuvuzi.',
         'Ruhuriza hamwe umugenzi wa AI, aho kwandika wiherereye, gukurikirana ibyiyumvo, amatsinda agenzurwa, ubujyanama bwanditse n’imirongo y’ubutabazi yizewe. Ntirusuzuma indwara kandi ntirusimbura abaganga cyangwa ubutabazi bwihutirwa.'
       ],
       points: [
         'Tangira nta konti. Niba ubishaka, bika amateka yawe nyuma ukoresheje urufunguzo rwawe n’umubare w’ibanga.',
         'Ubutumwa, ibyo wanditse n’ibyiyumvo bibikwa mu ibanga (byahishwe). Ushobora kubikuraho cyangwa kubisiba.',
-        'Ubutumwa bugaragaza agahinda gakomeye bugenzurwa n’umuntu, kandi imirongo y’ubutabazi igahita igaragara.'
+        'Ubutumwa bugaragaza agahinda gakomeye bugenzurwa n’umuntu, kandi imirongo y’ubutabazi igahita igaragara.',
+        'Nimero z’ubutabazi zigenzurwa ku masoko yemewe, kandi abajyanama batumirwa bakemezwa n’ubuyobozi mbere y’uko hagira ubageraho.',
+        'Inyigisho ku buzima bwo mu mutwe zishingiye ku makuru y’Umuryango w’Abibumbye wita ku buzima (OMS/WHO) kandi zandikiwe urubyiruko rwo mu Rwanda.',
+        'Urumuri rukorwa kandi rugasuzumwa nk’umushinga w’ubushakashatsi wo gusoza amasomo ya Bachelor mu ikoranabuhanga (Information Technology).'
       ]
     }
   },
+  // Mental health guides: the index, then one page per topic (see guides.ts).
+  {
+    path: '/learn',
+    index: true,
+    priority: 0.8,
+    changefreq: 'monthly',
+    en: { ...GUIDES_INDEX.en, keywords: [...GUIDES_INDEX.en.keywords, ...BRAND_KEYWORDS], intro: [...GUIDES_INDEX.en.intro], points: GUIDES.map((guide) => `${guide.en.h1}: ${guide.en.summary}`) },
+    rw: { ...GUIDES_INDEX.rw, keywords: [...GUIDES_INDEX.rw.keywords, ...BRAND_KEYWORDS], intro: [...GUIDES_INDEX.rw.intro], points: GUIDES.map((guide) => `${guide.rw.h1}: ${guide.rw.summary}`) }
+  },
+  ...GUIDES.map(
+    (guide): SeoPage => ({
+      path: `/learn/${guide.slug}`,
+      kind: 'guide',
+      sources: guide.sources,
+      index: true,
+      priority: 0.8,
+      changefreq: 'monthly',
+      en: { ...guide.en, keywords: [...guide.en.keywords, ...BRAND_KEYWORDS] },
+      rw: { ...guide.rw, keywords: [...guide.rw.keywords, ...BRAND_KEYWORDS] }
+    })
+  ),
   // Private or personal tools: reachable, but kept out of search results.
   {
     path: '/settings',
@@ -646,10 +700,11 @@ export const SEO_PAGES: SeoPage[] = [
 ];
 
 /** Links shown in the static navigation, in this order. */
-export const NAV_PATHS = ['/', '/chat', '/journal', '/mood', '/community', '/counselling', '/career', '/crisis', '/about'];
+export const NAV_PATHS = ['/', '/chat', '/journal', '/mood', '/community', '/counselling', '/learn', '/career', '/crisis', '/about'];
 
 export const NAV_LABELS: Record<SeoLanguage, Record<string, string>> = {
   en: {
+    '/learn': 'Guides',
     '/': 'Home',
     '/chat': 'AI companion',
     '/journal': 'Journal',
@@ -661,6 +716,7 @@ export const NAV_LABELS: Record<SeoLanguage, Record<string, string>> = {
     '/about': 'About'
   },
   rw: {
+    '/learn': 'Inyigisho',
     '/': 'Ahabanza',
     '/chat': 'Umugenzi wa AI',
     '/journal': 'Kwandika',
