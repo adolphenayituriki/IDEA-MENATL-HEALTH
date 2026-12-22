@@ -113,6 +113,10 @@ interface EmailContent {
   /** Paragraphs of plain text; escaped for HTML. Use **word** for bold. */
   paragraphs: string[];
   action?: { label: string; url: string };
+  /** Key facts in a box above the text, e.g. which email to use and when the link expires. */
+  details?: Array<{ label: string; value: string }>;
+  /** Numbered steps shown after the paragraphs. Use **word** for bold. */
+  steps?: string[];
   /** Small print under the button, e.g. when the link expires. */
   note?: string;
   footer: string;
@@ -129,9 +133,36 @@ function renderHtml(content: EmailContent): string {
   const paragraphs = content.paragraphs
     .map((paragraph) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.7;color:#243b53;">${richText(paragraph)}</p>`)
     .join('');
+  const details = content.details?.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:#f0f5fb;border:1px solid #d9e6f2;border-radius:10px;">
+         ${content.details
+           .map(
+             (row, index) => `<tr><td style="padding:${index === 0 ? '12px' : '6px'} 14px ${index === content.details!.length - 1 ? '12px' : '6px'};">
+               <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#627d98;">${escapeHtml(row.label)}</p>
+               <p style="margin:2px 0 0;font-size:15px;font-weight:700;line-height:1.4;color:#102a43;word-break:break-word;">${escapeHtml(row.value)}</p>
+             </td></tr>`
+           )
+           .join('')}
+       </table>`
+    : '';
+  const steps = content.steps?.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 6px;">
+         ${content.steps
+           .map(
+             (step, index) => `<tr>
+               <td width="34" valign="top" style="padding:0 0 12px;">
+                 <div style="width:26px;height:26px;border-radius:13px;background:#1f5fa8;color:#ffffff;font-size:13px;font-weight:700;line-height:26px;text-align:center;">${index + 1}</div>
+               </td>
+               <td valign="top" style="padding:3px 0 12px;font-size:15px;line-height:1.6;color:#243b53;">${richText(step)}</td>
+             </tr>`
+           )
+           .join('')}
+       </table>`
+    : '';
+  // Full width so it is easy to tap on a phone; the <a> is the whole button in every client.
   const action = content.action
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 18px;"><tr><td style="border-radius:8px;background:#1f5fa8;">
-         <a href="${escapeHtml(content.action.url)}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:8px;">${escapeHtml(content.action.label)}</a>
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 18px;"><tr><td align="center" style="border-radius:8px;background:#1f5fa8;">
+         <a href="${escapeHtml(content.action.url)}" style="display:block;padding:15px 24px;font-size:16px;font-weight:700;color:#ffffff;text-align:center;text-decoration:none;border-radius:8px;">${escapeHtml(content.action.label)}</a>
        </td></tr></table>
        <p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#627d98;">${escapeHtml(copy.copyLink)}</p>
        <p style="margin:0;font-size:12px;line-height:1.6;word-break:break-all;"><a href="${escapeHtml(content.action.url)}" style="color:#1f5fa8;">${escapeHtml(content.action.url)}</a></p>`
@@ -167,7 +198,7 @@ function renderHtml(content: EmailContent): string {
               <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1f5fa8;">${escapeHtml(copy.tagline)}</p>
               <h1 style="margin:0;font-size:22px;line-height:1.3;color:#102a43;">${escapeHtml(content.title)}</h1>
             </td></tr>
-            <tr><td style="padding:18px 0 22px;">${paragraphs}${action}${note}</td></tr>
+            <tr><td style="padding:18px 0 22px;">${details}${paragraphs}${steps}${action}${note}</td></tr>
           </table>
         </td></tr>
         <tr><td style="padding:18px 24px 22px;border-top:1px solid #e3ecf5;background:#fafcfe;border-radius:0 0 12px 12px;">
@@ -188,7 +219,15 @@ function renderText(content: EmailContent): string {
   const lines = [`Urumuri - ${copy.tagline}`, ''];
   if (content.banner) lines.push(`! ${content.banner}`, '');
   lines.push(content.title, '');
+  if (content.details?.length) {
+    for (const row of content.details) lines.push(`${row.label}: ${row.value}`);
+    lines.push('');
+  }
   for (const paragraph of content.paragraphs) lines.push(strip(paragraph), '');
+  if (content.steps?.length) {
+    content.steps.forEach((step, index) => lines.push(`${index + 1}. ${strip(step)}`));
+    lines.push('');
+  }
   if (content.action) lines.push(`${content.action.label}:`, content.action.url, '');
   if (content.note) lines.push(strip(content.note), '');
   lines.push('--', strip(content.footer), copy.privacy, copy.signature);
@@ -244,8 +283,75 @@ async function sendMail(input: SendMailInput): Promise<MailResult> {
   return { sent: false, reason: 'network_error' };
 }
 
+// Normally sends through Brevo; previewStaffEmails swaps it for a moment to capture the emails.
+let transport: (input: SendMailInput) => Promise<MailResult> = sendMail;
+
 function send(to: string, tag: string, subject: string, content: EmailContent): Promise<MailResult> {
-  return sendMail({ to, tag, subject, html: renderHtml(content), text: renderText(content) });
+  return transport({ to, tag, subject, html: renderHtml(content), text: renderText(content) });
+}
+
+const RW_MONTHS = ['Mutarama', 'Gashyantare', 'Werurwe', 'Mata', 'Gicurasi', 'Kamena', 'Nyakanga', 'Kanama', 'Nzeri', 'Ukwakira', 'Ugushyingo', 'Ukuboza'];
+
+/**
+ * "29 December 2026" / "29 Ukuboza 2026", in Rwanda's time zone. Kinyarwanda is written by
+ * hand because built-in date formats put the year first ("2026 Ukuboza 29").
+ */
+export function formatMailDate(date: Date, language: MailLanguage): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Africa/Kigali' })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value])
+  );
+  if (language === 'rw') return `${Number(parts.day)} ${RW_MONTHS[Number(parts.month) - 1]} ${parts.year}`;
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Kigali' });
+}
+
+/** "English and Kinyarwanda" / "Icyongereza n’Ikinyarwanda". */
+function joinLanguages(codes: readonly string[], language: MailLanguage): string {
+  const names = codes.map((code) => LANGUAGE_NAMES[language][code] ?? code);
+  if (names.length < 2) return names.join('');
+  const last = names[names.length - 1];
+  const rest = names.slice(0, -1).join(', ');
+  // Kinyarwanda "na" becomes "n’" before a vowel; both language names start with "I".
+  if (language === 'rw') return /^[aeiou]/i.test(last) ? `${rest} n’${last}` : `${rest} na ${last}`;
+  return `${rest} and ${last}`;
+}
+
+export interface EmailPreview {
+  name: string;
+  subject: string;
+  html: string;
+  text: string;
+}
+
+/** Every staff email with sample data, in both languages, rendered without sending anything. */
+export function previewStaffEmails(): EmailPreview[] {
+  const previews: EmailPreview[] = [];
+  const previous = transport;
+  let current = '';
+  transport = async (input) => {
+    previews.push({ name: current, subject: input.subject, html: input.html, text: input.text });
+    return { sent: true };
+  };
+  try {
+    for (const language of ['en', 'rw'] as const) {
+      const link = staffLinkUrl('sample-token-not-real', language);
+      const named = (name: string) => (current = `${name}-${language}`);
+      named('counsellor-invite');
+      void sendCounsellorInviteEmail({ to: 'counsellor@example.org', displayName: 'Aline Uwase', link, expiresInDays: 7, languages: ['en', 'rw'], language });
+      named('staff-password-reset');
+      void sendStaffPasswordResetEmail({ to: 'counsellor@example.org', displayName: 'Aline Uwase', link, expiresInHours: 24, language });
+      named('counsellor-approved');
+      void sendCounsellorApprovedEmail({ to: 'counsellor@example.org', displayName: 'Aline Uwase', language });
+      named('admin-counsellor-joined');
+      void sendNewCounsellorJoinedEmail({ to: 'admin@example.org', counsellorName: 'Aline Uwase', language });
+      named('counselling-request-urgent');
+      void sendNewCounselingRequestEmail({ to: 'counsellor@example.org', counselorName: 'Aline Uwase', urgency: 'high', language });
+    }
+  } finally {
+    transport = previous;
+  }
+  return previews;
 }
 
 /**
@@ -264,47 +370,83 @@ export function sendInBackground(task: () => Promise<unknown>): void {
 // Emails
 // ---------------------------------------------------------------------------------------------
 
+const LANGUAGE_NAMES: Record<MailLanguage, Record<string, string>> = {
+  en: { en: 'English', rw: 'Kinyarwanda' },
+  rw: { en: 'Icyongereza', rw: 'Ikinyarwanda' }
+};
+
 export function sendCounsellorInviteEmail(input: {
   to: string;
   displayName: string;
   link: string;
   expiresInDays: number;
+  /** The languages the admin chose for this counsellor. */
+  languages?: readonly string[];
   language: MailLanguage;
 }): Promise<MailResult> {
   const rw = input.language === 'rw';
   const name = cleanName(input.displayName, rw ? 'muvandimwe' : 'there');
   const days = input.expiresInDays;
+  const expires = formatMailDate(new Date(Date.now() + days * 24 * 60 * 60_000), input.language);
+  const languages = joinLanguages(input.languages ?? [], input.language);
   return send(
     input.to,
     'counsellor-invite',
-    rw ? 'Watumiwe kuba umujyanama kuri Urumuri' : 'You are invited to counsel on Urumuri',
+    // The name first makes the subject personal in a crowded inbox; without one, a plain subject.
+    cleanName(input.displayName, '')
+      ? rw
+        ? `${name}, watumiwe kuba umujyanama kuri Urumuri`
+        : `${name}, you are invited to counsel on Urumuri`
+      : rw
+        ? 'Watumiwe kuba umujyanama kuri Urumuri'
+        : 'You are invited to counsel on Urumuri',
     rw
       ? {
           language: 'rw',
-          preheader: 'Fungura umurongo ushyireho konti yawe. Umara iminsi ' + days + '.',
-          title: 'Ubutumire bwo kuba umujyanama',
+          preheader: `Shyiraho konti yawe y’umujyanama mbere ya ${expires}.`,
+          title: 'Watumiwe kuba umujyanama',
+          details: [
+            { label: 'Iyandikishe ukoresheje iyi meyili', value: input.to },
+            ...(languages ? [{ label: 'Indimi uzakoresha', value: languages }] : []),
+            { label: 'Umurongo urangira', value: `${expires} (iminsi ${days})` }
+          ],
           paragraphs: [
             `Muraho ${name},`,
-            'Watumiwe kwinjira kuri **Urumuri** nk’umujyanama. Urumuri rufasha urubyiruko mu Rwanda kubona ubufasha ku buzima bwo mu mutwe mu ibanga.',
-            'Kanda kuri buto iri hasi ushyireho ijambo ry’ibanga, umutwe w’akazi kawe n’indimi ukoresha. Ukoresha imeyili iyi butumire bwoherejweho.',
-            'Nyuma yo kwiyandikisha, umuyobozi azemeza umwirondoro wawe mbere y’uko abantu bakubona.'
+            '**Urumuri** rufasha urubyiruko mu Rwanda kubona ubufasha ku buzima bwo mu mutwe mu ibanga. Umuyobozi yagutumiye kwinjira nk’umujyanama.',
+            'Kwiyandikisha bimara iminota nka 3:'
+          ],
+          steps: [
+            'Kanda kuri buto **Shyiraho konti yanjye** iri hasi.',
+            'Andika imeyili yanditse haruguru, maze uhitemo **ijambo ry’ibanga** (nibura inyuguti 12).',
+            'Ongeraho umutwe w’akazi kawe, indimi n’amagambo make akuranga.',
+            'Umuyobozi yemeza umwirondoro wawe. Tuzakoherereza imeyili abantu nibatangira kukubona.'
           ],
           action: { label: 'Shyiraho konti yanjye', url: input.link },
-          note: `Uyu murongo ukoreshwa **rimwe gusa** kandi urangira mu **minsi ${days}**.`,
+          note: `Uyu murongo ni uwawe wenyine: ukoreshwa **rimwe gusa** kandi urangira ku itariki **${expires}**. Niba warangiye, saba umuyobozi ubutumire bushya.`,
           footer: 'Niba utari witeze ubu butumire, wirengagize iyi meyili. Nta konti izafungurwa udakoresheje umurongo.'
         }
       : {
           language: 'en',
-          preheader: `Set up your counsellor account. The link works for ${days} days.`,
-          title: 'Counsellor invitation',
+          preheader: `Set up your counsellor account before ${expires}.`,
+          title: 'You are invited to counsel on Urumuri',
+          details: [
+            { label: 'Sign up with this email', value: input.to },
+            ...(languages ? [{ label: 'Languages you will counsel in', value: languages }] : []),
+            { label: 'Link expires', value: `${expires} (${days} days)` }
+          ],
           paragraphs: [
             `Hello ${name},`,
-            'You have been invited to join **Urumuri** as a counsellor. Urumuri helps young people in Rwanda reach mental health support privately.',
-            'Use the button below to choose a password and add your title and the languages you counsel in. Sign up with the email address this invitation was sent to.',
-            'After you join, the administrator approves your profile before people can see it.'
+            '**Urumuri** helps young people in Rwanda reach mental health support privately. The administrator has invited you to join as a counsellor.',
+            'Setting up takes about 3 minutes:'
+          ],
+          steps: [
+            'Press **Set up my account** below.',
+            'Enter the email address shown above and choose a **password** (at least 12 characters).',
+            'Add your professional title, your languages and a short bio.',
+            'The administrator approves your profile. We will email you when people can find you.'
           ],
           action: { label: 'Set up my account', url: input.link },
-          note: `This link can be used **once** and expires in **${days} days**.`,
+          note: `This link is only for you: it works **once** and expires on **${expires}**. If it has expired, ask the administrator for a new invitation.`,
           footer: 'If you were not expecting this invitation, you can ignore this email. No account is created unless the link is used.'
         }
   );

@@ -13,3 +13,6 @@ coverage
 # Thesis document kept local; remove this line to publish it
 *.pdf
 .opencode
+
+# Local email previews (npm run emails:preview)
+email-previews/

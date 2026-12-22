@@ -179,6 +179,7 @@ adminRouter.post(
       displayName,
       link: staffLinkUrl(token, language),
       expiresInDays: JOIN_LINK_DAYS,
+      languages,
       language
     });
     // The secret is returned once so the admin can still copy it; it is never shown again.

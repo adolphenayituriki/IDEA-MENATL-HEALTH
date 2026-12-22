@@ -163,6 +163,34 @@ export interface StaffInvite {
   createdAt: string;
 }
 
+export type CrisisCategory = 'emergency' | 'health' | 'counselling' | 'child' | 'gbv';
+
+/** A crisis contact as the admin manages it, hidden ones included. */
+export interface AdminCrisisContact {
+  id: string;
+  name: string;
+  phone: string;
+  description: { en: string; rw: string };
+  category: CrisisCategory;
+  sourceUrl: string;
+  verifiedAt: string;
+  priority: number;
+  active: boolean;
+  updatedAt?: string;
+}
+
+export type CrisisContactInput = Omit<AdminCrisisContact, 'id' | 'updatedAt'>;
+
+/** A peer group as the admin manages it, hidden ones included. */
+export interface AdminCommunity extends Community {
+  isActive: boolean;
+  /** Every post, including ones waiting for review or removed. */
+  totalPosts: number;
+  createdAt?: string;
+}
+
+export type CommunityInput = Pick<AdminCommunity, 'name' | 'description' | 'rules' | 'displayColor' | 'isActive'>;
+
 export interface StaffLink {
   kind: 'join' | 'reset';
   displayName: string;

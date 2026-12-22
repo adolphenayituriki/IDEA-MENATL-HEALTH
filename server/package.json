@@ -15,7 +15,8 @@
     "seed:prod": "node dist/scripts/seed.js",
     "train": "tsx src/ml/train.ts",
     "labels": "tsx src/ml/labelling.ts",
-    "safety": "tsx src/safety/runSafety.ts"
+    "safety": "tsx src/safety/runSafety.ts",
+    "emails:preview": "tsx src/scripts/previewEmails.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

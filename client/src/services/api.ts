@@ -1,6 +1,10 @@
 import axios from 'axios';
 import type {
+  AdminCommunity,
+  AdminCrisisContact,
   AuthUser,
+  CommunityInput,
+  CrisisContactInput,
   CareerGuidance,
   CareerInterest,
   ChatMessage,
@@ -71,6 +75,15 @@ export function getApiError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** The server's short error code ("last_contact", "has_open_requests"...), to show a translated message. */
+export function getApiErrorCode(error: unknown): string | null {
+  if (axios.isAxiosError(error)) {
+    const code = error.response?.data?.code;
+    if (typeof code === 'string') return code;
+  }
+  return null;
+}
+
 export const api = {
   admin: {
     staff: () =>
@@ -83,7 +96,21 @@ export const api = {
     setAccess: (userId: string, active: boolean) =>
       http.post(`/admin/staff/${userId}/access`, { active }).then((response) => response.data),
     passwordLink: (userId: string) =>
-      http.post<{ token: string; expiresAt: string; emailSent?: boolean; emailConfigured?: boolean; emailReason?: string }>(`/admin/staff/${userId}/password-link`).then((response) => response.data)
+      http.post<{ token: string; expiresAt: string; emailSent?: boolean; emailConfigured?: boolean; emailReason?: string }>(`/admin/staff/${userId}/password-link`).then((response) => response.data),
+    deleteCounsellor: (userId: string, payload: { openRequests?: 'reassign' | 'close'; reassignTo?: string }) =>
+      http.delete<{ ok: true; moved: number; closed: number }>(`/admin/staff/${userId}`, { data: payload }).then((response) => response.data),
+    crisisContacts: () => http.get<AdminCrisisContact[]>('/admin/crisis-contacts').then((response) => response.data),
+    createCrisisContact: (payload: CrisisContactInput) =>
+      http.post<AdminCrisisContact>('/admin/crisis-contacts', payload).then((response) => response.data),
+    updateCrisisContact: (id: string, payload: Partial<CrisisContactInput>) =>
+      http.patch<AdminCrisisContact>(`/admin/crisis-contacts/${id}`, payload).then((response) => response.data),
+    deleteCrisisContact: (id: string) => http.delete(`/admin/crisis-contacts/${id}`).then((response) => response.data),
+    communities: () => http.get<AdminCommunity[]>('/admin/communities').then((response) => response.data),
+    createCommunity: (payload: CommunityInput) => http.post<AdminCommunity>('/admin/communities', payload).then((response) => response.data),
+    updateCommunity: (id: string, payload: Partial<CommunityInput>) =>
+      http.patch<AdminCommunity>(`/admin/communities/${id}`, payload).then((response) => response.data),
+    deleteCommunity: (id: string) =>
+      http.delete<{ ok: true; deletedPosts: number }>(`/admin/communities/${id}`).then((response) => response.data)
   },
   staff: {
     link: (token: string) => http.get<StaffLink>(`/staff/links/${token}`).then((response) => response.data),

@@ -37,10 +37,13 @@ export interface SeoPage {
 
 export const SITE_NAME = 'Urumuri';
 export const ORG_NAME = 'IDEA Mental Health';
-export const DEFAULT_SITE_URL = 'https://idea-mentalhealth.vercel.app';
+export const DEFAULT_SITE_URL = 'https://idea-urumuri-mentalhealth.dts-rw.com';
 export const OG_IMAGE_PATH = '/og-image.png';
 export const LOGO_PATH = '/icon-512.png';
-/** Google Search Console ownership code for idea-mentalhealth.vercel.app (public by design). */
+/**
+ * Google Search Console ownership code for the old address, idea-mentalhealth.vercel.app (public
+ * by design). Verify the new domain in Search Console and set VITE_GOOGLE_SITE_VERIFICATION.
+ */
 export const GOOGLE_SITE_VERIFICATION = 'ZdGp_49YZjNCwscqCu4eXN3QAFt_QsPFjeZUHI4xp3c';
 
 const BRAND_KEYWORDS = ['Urumuri', 'IDEA Mental Health', 'Rwanda', 'Kigali'];

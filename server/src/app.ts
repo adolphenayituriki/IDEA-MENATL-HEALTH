@@ -25,6 +25,7 @@ import { researchRouter } from './routes/research.js';
 import { careerRouter } from './routes/career.js';
 import { feedbackRouter } from './routes/feedback.js';
 import { adminRouter, staffRouter } from './routes/staff.js';
+import { adminManageRouter } from './routes/adminManage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -95,6 +96,7 @@ export function createApp() {
   app.use('/api/career', careerRouter);
   app.use('/api/feedback', feedbackRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/admin', adminManageRouter);
   app.use('/api/staff', staffRouter);
 
   if (isProduction) {

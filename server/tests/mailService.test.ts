@@ -86,6 +86,45 @@ describe('sending', () => {
     expect(body.htmlContent).toContain('lang="rw"');
   });
 
+  it('makes the invite clear: which email to use, languages, expiry date, steps and a working link', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-22T09:00:00Z'));
+    try {
+      const link = 'https://urumuri.example/staff/join#tok';
+      await mail.sendCounsellorInviteEmail({ to: 'aline@example.com', displayName: 'Aline', link, expiresInDays: 7, languages: ['en', 'rw'], language: 'en' });
+      const en = lastBody();
+      expect(en.subject).toBe('Aline, you are invited to counsel on Urumuri');
+      expect(en.textContent).toContain('Sign up with this email: aline@example.com');
+      expect(en.textContent).toContain('Languages you will counsel in: English and Kinyarwanda');
+      expect(en.textContent).toContain('Link expires: 29 December 2026 (7 days)');
+      expect(en.textContent).toMatch(/1\. Press Set up my account below\.[\s\S]*4\. The administrator approves/);
+      expect(en.textContent).toContain('at least 12 characters');
+      expect(en.htmlContent.match(new RegExp(`href="${link.replace(/[.#/]/g, '\\$&')}"`, 'g'))).toHaveLength(2);
+
+      await mail.sendCounsellorInviteEmail({ to: 'aline@example.com', displayName: 'Aline', link, expiresInDays: 7, languages: ['en', 'rw'], language: 'rw' });
+      const rw = lastBody();
+      expect(rw.textContent).toContain('Indimi uzakoresha: Icyongereza n’Ikinyarwanda');
+      expect(rw.textContent).toContain('29 Ukuboza 2026');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('formats dates in Rwanda time, day first in both languages', () => {
+    // 23:30 UTC is already the next day in Kigali (UTC+2).
+    const date = new Date('2026-03-31T23:30:00Z');
+    expect(mail.formatMailDate(date, 'en')).toBe('1 April 2026');
+    expect(mail.formatMailDate(date, 'rw')).toBe('1 Mata 2026');
+  });
+
+  it('renders every staff email for preview without sending anything', () => {
+    const previews = mail.previewStaffEmails();
+    expect(previews.map((preview) => preview.name)).toContain('counsellor-invite-rw');
+    expect(previews).toHaveLength(10);
+    expect(fetchMock).not.toHaveBeenCalled();
+    for (const preview of previews) expect(preview.html).toContain('<!doctype html>');
+  });
+
   it('escapes names so they cannot inject HTML', async () => {
     await mail.sendCounsellorInviteEmail({ to: 'a@b.co', displayName: '<script>x</script>', link: 'https://x', expiresInDays: 7, language: 'en' });
     expect(lastBody().htmlContent).not.toContain('<script>');

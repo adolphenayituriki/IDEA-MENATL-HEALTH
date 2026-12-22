@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Check,
   Clock,
@@ -14,6 +14,7 @@ import {
   PlayCircle,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   UserCheck,
   UserPlus,
   X
@@ -23,6 +24,8 @@ import { StaffSignIn } from '../components/StaffSignIn';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { api, getApiError } from '../services/api';
+import { CrisisContactsManager } from '../components/admin/CrisisContactsManager';
+import { CommunitiesManager } from '../components/admin/CommunitiesManager';
 import { LanguageChoice, ProfileFields, splitTopics, toProfileForm, type ProfileForm } from '../components/StaffProfileFields';
 import type { Language, StaffInvite, StaffMember } from '../types';
 
@@ -32,6 +35,15 @@ export function staffLinkUrl(token: string, language: Language): string {
 }
 
 type Status = 'admin' | 'paused' | 'waiting' | 'active' | 'notTaking';
+type Tab = 'counsellors' | 'contacts' | 'groups';
+const TABS: Tab[] = ['counsellors', 'contacts', 'groups'];
+
+interface Removal {
+  member: StaffMember;
+  choice: 'reassign' | 'close' | '';
+  reassignTo: string;
+  confirmed: boolean;
+}
 type Filter = 'all' | 'waiting' | 'active' | 'notTaking' | 'paused';
 
 function statusOf(member: StaffMember): Status {
@@ -102,6 +114,15 @@ export function AdminPage() {
   const [shared, setShared] = useState<{ title: string; url: string; message: string; note: string } | null>(null);
   const [editing, setEditing] = useState<{ member: StaffMember; form: ProfileForm } | null>(null);
   const [pausing, setPausing] = useState<StaffMember | null>(null);
+  const [removing, setRemoving] = useState<Removal | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') as Tab | null;
+  const tab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'counsellors';
+  const chooseTab = (next: Tab) => {
+    setError('');
+    setNotice('');
+    setSearchParams(next === 'counsellors' ? {} : { tab: next }, { replace: true });
+  };
 
   const isAdmin = user?.role === 'admin';
   const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -205,6 +226,34 @@ export function AdminPage() {
     if (saved) setEditing(null);
   };
 
+  const removeCounsellor = async () => {
+    if (!removing) return;
+    const { member, choice, reassignTo } = removing;
+    let result = { moved: 0, closed: 0 };
+    const done = await run(`remove:${member.userId}`, async () => {
+      result = await api.admin.deleteCounsellor(
+        member.userId,
+        member.openRequests > 0 && choice ? { openRequests: choice, ...(choice === 'reassign' ? { reassignTo } : {}) } : {}
+      );
+    });
+    if (done) {
+      setNotice(
+        result.moved > 0
+          ? t('counsellorRemovedMoved').replace('{count}', String(result.moved))
+          : result.closed > 0
+            ? t('counsellorRemovedClosed').replace('{count}', String(result.closed))
+            : t('counsellorRemoved')
+      );
+      setRemoving(null);
+      setExpanded(null);
+    }
+  };
+
+  const openRemoval = (member: StaffMember) => {
+    setError('');
+    setRemoving({ member, choice: '', reassignTo: '', confirmed: false });
+  };
+
   if (authLoading) return <Spinner label={t('loading')} />;
 
   if (!isAdmin) {
@@ -252,25 +301,61 @@ export function AdminPage() {
         <div className="min-w-0">
           <p className="eyebrow">{t('navAdmin')}</p>
           <h1 className="mt-1 font-display text-2xl text-navy-900 sm:text-3xl">{t('adminTitle')}</h1>
-          <p className="mt-1 text-sm text-navy-600">{t('adminSubtitle')}</p>
+          <p className="mt-1 text-sm text-navy-600">{t('adminManageSubtitle')}</p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <button type="button" className="btn-primary flex-1 sm:flex-none" onClick={() => setInviteOpen(true)}>
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            {t('inviteCounsellor')}
-          </button>
+          {tab === 'counsellors' && (
+            <button type="button" className="btn-primary flex-1 sm:flex-none" onClick={() => setInviteOpen(true)}>
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {t('inviteCounsellor')}
+            </button>
+          )}
           <Link to="/dashboard" className="btn-secondary flex-1 sm:flex-none">
             <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
             {t('navDashboard')}
           </Link>
-          <button type="button" className="btn-ghost px-3" onClick={() => void load()} aria-label={t('refresh')} title={t('refresh')}>
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          </button>
+          {tab === 'counsellors' && (
+            <button type="button" className="btn-ghost px-3" onClick={() => void load()} aria-label={t('refresh')} title={t('refresh')}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
+      <div className="-mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="flex min-w-max gap-1 border-b border-blue-100" role="tablist" aria-label={t('navAdmin')}>
+          {TABS.map((key) => {
+            const label = key === 'counsellors' ? t('counsellorsTitle') : key === 'contacts' ? t('adminTabContacts') : t('adminTabGroups');
+            const selected = tab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`admin-tab-${key}`}
+                aria-selected={selected}
+                aria-controls="admin-tab-panel"
+                onClick={() => chooseTab(key)}
+                className={`-mb-px min-h-[44px] border-b-2 px-3 text-sm font-semibold transition focus-ring sm:px-4 ${
+                  selected ? 'border-blue-600 text-blue-700' : 'border-transparent text-navy-600 hover:text-navy-900'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div id="admin-tab-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`}>
+      {tab === 'contacts' ? (
+        <CrisisContactsManager />
+      ) : tab === 'groups' ? (
+        <CommunitiesManager />
+      ) : (
+      <>
       <div className="mt-4 space-y-2" aria-live="polite">
-        {error && <Alert tone="danger">{error}</Alert>}
+        {error && !removing && <Alert tone="danger">{error}</Alert>}
         {notice && <Alert>{notice}</Alert>}
       </div>
 
@@ -385,6 +470,17 @@ export function AdminPage() {
                               </button>
                             )
                           )}
+                          {status === 'paused' && (
+                            <button
+                              type="button"
+                              className="btn-ghost px-3 text-rose-700 hover:bg-rose-50"
+                              onClick={() => openRemoval(member)}
+                              aria-label={`${t('removeCounsellor')}: ${profile?.displayName ?? member.emailHint}`}
+                              title={t('removeCounsellor')}
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          )}
                           {status !== 'paused' && (
                             <button
                               type="button"
@@ -431,6 +527,10 @@ export function AdminPage() {
                           <button type="button" className="btn-ghost flex-1 px-3 text-rose-700 hover:bg-rose-50 sm:flex-none" onClick={() => setPausing(member)}>
                             <PauseCircle className="h-4 w-4" aria-hidden="true" />
                             {t('pauseAccess')}
+                          </button>
+                          <button type="button" className="btn-ghost flex-1 px-3 text-rose-700 hover:bg-rose-50 sm:flex-none" onClick={() => openRemoval(member)}>
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            {t('removeCounsellor')}
                           </button>
                         </div>
                       )}
@@ -490,6 +590,9 @@ export function AdminPage() {
           </div>
         </>
       )}
+      </>
+      )}
+      </div>
 
       <Modal open={inviteOpen} onClose={closeInvite} title={shared ? shared.title : t('inviteCounsellor')}>
         {shared ? (
@@ -558,6 +661,102 @@ export function AdminPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal open={Boolean(removing)} onClose={() => setRemoving(null)} title={t('removeCounsellor')}>
+        {removing && (() => {
+          const { member } = removing;
+          const targets = counsellors.filter(
+            (other) => other.userId !== member.userId && !other.disabled && other.profile?.verified
+          );
+          const needsChoice = member.openRequests > 0;
+          const ready =
+            removing.confirmed &&
+            (!needsChoice || removing.choice === 'close' || (removing.choice === 'reassign' && Boolean(removing.reassignTo)));
+          const update = (patch: Partial<Removal>) => setRemoving({ ...removing, ...patch });
+          return (
+            <div className="space-y-4">
+              <p className="text-sm text-navy-800">
+                <strong>{member.profile?.displayName ?? member.emailHint}</strong>
+                {member.profile && member.emailHint ? <span className="text-navy-600"> · {member.emailHint}</span> : null}
+              </p>
+              <p className="muted">{t('removeCounsellorText')}</p>
+
+              {needsChoice && (
+                <fieldset className="space-y-2">
+                  <legend className="mb-2 text-sm font-semibold text-navy-900">
+                    {t('removeOpenRequests').replace('{count}', String(member.openRequests))}
+                  </legend>
+                  <label
+                    className={`flex gap-3 rounded-lg border p-3 text-sm ${
+                      targets.length === 0 ? 'cursor-not-allowed border-slate-200 opacity-60' : 'cursor-pointer border-blue-100'
+                    } ${removing.choice === 'reassign' ? 'border-blue-500 bg-blue-50' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="open-requests"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+                      checked={removing.choice === 'reassign'}
+                      disabled={targets.length === 0}
+                      onChange={() => update({ choice: 'reassign' })}
+                    />
+                    <span>
+                      <span className="block font-semibold text-navy-900">{t('moveConversations')}</span>
+                      <span className="block text-navy-600">{targets.length === 0 ? t('noOneToMoveTo') : t('moveConversationsHint')}</span>
+                    </span>
+                  </label>
+                  {removing.choice === 'reassign' && targets.length > 0 && (
+                    <div className="pl-1">
+                      <label className="label" htmlFor="reassign-to">{t('moveTo')}</label>
+                      <select id="reassign-to" className="input" value={removing.reassignTo} onChange={(event) => update({ reassignTo: event.target.value })}>
+                        <option value="">{t('chooseCounsellor')}</option>
+                        {targets.map((other) => (
+                          <option key={other.userId} value={other.profile!.id}>
+                            {other.profile!.displayName} ({t('openRequestsCount')}: {other.openRequests})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${removing.choice === 'close' ? 'border-blue-500 bg-blue-50' : 'border-blue-100'}`}>
+                    <input
+                      type="radio"
+                      name="open-requests"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+                      checked={removing.choice === 'close'}
+                      onChange={() => update({ choice: 'close', reassignTo: '' })}
+                    />
+                    <span>
+                      <span className="block font-semibold text-navy-900">{t('closeConversations')}</span>
+                      <span className="block text-navy-600">{t('closeConversationsHint')}</span>
+                    </span>
+                  </label>
+                </fieldset>
+              )}
+
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-900">
+                <input type="checkbox" className="h-5 w-5 shrink-0 accent-rose-600" checked={removing.confirmed} onChange={(event) => update({ confirmed: event.target.checked })} />
+                {t('removeConfirm')}
+              </label>
+
+              {error && <Alert tone="danger">{error}</Alert>}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn-danger flex-1"
+                  disabled={!ready || busy === `remove:${member.userId}`}
+                  onClick={() => void removeCounsellor()}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  {t('removeCounsellor')}
+                </button>
+                <button type="button" className="btn-secondary flex-1" onClick={() => setRemoving(null)}>
+                  {t('cancel')}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
 
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={t('editProfile')} wide>

@@ -13,20 +13,15 @@ import { ensureAdmin } from '../services/adminAccount.js';
 async function seed(): Promise<void> {
   await connectDatabase();
 
-  for (const contact of crisisContactsSeed) {
-    await CrisisContact.findOneAndUpdate(
-      { name: contact.name, phone: contact.phone },
-      { $set: { ...contact, active: true } },
-      { upsert: true }
-    );
+  // The starter crisis contacts and groups go only into an empty collection. After that the admin
+  // manages them from the Admin page, and this seed runs on every start: it must not undo their
+  // edits, show again what they hid, or bring back what they deleted.
+  if ((await CrisisContact.estimatedDocumentCount()) === 0) {
+    await CrisisContact.insertMany(crisisContactsSeed.map((contact) => ({ ...contact, active: true })));
   }
 
-  for (const community of communitiesSeed) {
-    await Community.findOneAndUpdate(
-      { slug: community.slug },
-      { $set: { ...community, isActive: true } },
-      { upsert: true }
-    );
+  if ((await Community.estimatedDocumentCount()) === 0) {
+    await Community.insertMany(communitiesSeed.map((community) => ({ ...community, isActive: true })));
   }
 
   // The first administrator, from the private ADMIN_EMAIL / ADMIN_PASSWORD host settings.

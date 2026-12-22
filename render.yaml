@@ -8,7 +8,8 @@ services:
     region: frankfurt
     branch: main
     buildCommand: npm ci --include=dev && npm run build
-    # The seed only adds what is missing (crisis contacts, groups, sample posts, counsellor), so it is safe on every start.
+    # The seed only adds what is missing, so it is safe on every start. Starter crisis contacts and groups
+    # go in only when their collection is empty; after that the admin manages them on the Admin page.
     startCommand: (npm run seed:prod || echo "Seed skipped") && npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -17,9 +18,13 @@ services:
         value: production
       - key: NODE_VERSION
         value: "22"
-      # Frontend lives on Vercel; emails and redirects must use this address, not the Render API URL.
+      # Addresses the website is served from (comma-separated; allowed to call the API). The first
+      # is the main one. The old Vercel address stays allowed so open tabs keep working.
       - key: CLIENT_URL
-        value: https://idea-mentalhealth.vercel.app
+        value: https://idea-urumuri-mentalhealth.dts-rw.com,https://idea-mentalhealth.vercel.app
+      # The website people open; links in emails (invites, resets) point here, never the Render API URL.
+      - key: PUBLIC_SITE_URL
+        value: https://idea-urumuri-mentalhealth.dts-rw.com
       - key: AI_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
@@ -53,4 +58,4 @@ services:
       - key: BREVO_SENDER_NAME
         value: Urumuri
       - key: BREVO_LOGO_URL
-        value: https://idea-mentalhealth.vercel.app/logo-idea.png
+        value: https://idea-urumuri-mentalhealth.dts-rw.com/logo-idea.png
