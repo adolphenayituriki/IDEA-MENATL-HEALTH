@@ -28,6 +28,15 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-3.8-flash'),
   RISK_MODEL_PATH: z.string().default('./src/ml/model.json'),
+  // Kinyarwanda voice for "read aloud" (services/kinyarwandaSpeech.ts). Needs about 300 MB of memory
+  // and a real CPU, so it is off unless switched on; phones' own voices are used meanwhile.
+  KINYARWANDA_TTS: z.enum(['on', 'off']).default('off'),
+  KINYARWANDA_TTS_MODEL_PATH: z.string().default('./.cache/tts/mms-tts-kin.onnx'),
+  // Pinned to one version of the file, so it cannot change under us.
+  KINYARWANDA_TTS_MODEL_URL: z
+    .string()
+    .url()
+    .default('https://huggingface.co/oluwagbotty/mms-tts-kin-onnx/resolve/d2340b1d0397027e57fe28b24bc8d5d0978b746b/model.onnx'),
   ML_DATASET_PATH: z.string().optional(),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900_000),
   RATE_LIMIT_MAX: z.coerce.number().default(300),

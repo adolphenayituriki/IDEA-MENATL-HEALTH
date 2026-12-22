@@ -87,20 +87,67 @@ export function useDictation(locale: string, onText: (text: string) => void) {
   return { supported, listening, failed, clearFailed, start, stop };
 }
 
-/** Reads text aloud with the device's own voices; nothing leaves the device. */
+// Asked once per visit: is Urumuri's own Kinyarwanda voice switched on?
+let kinyarwandaVoice: Promise<boolean> | null = null;
+function kinyarwandaVoiceAvailable(): Promise<boolean> {
+  if (!kinyarwandaVoice) {
+    kinyarwandaVoice = fetch('/api/speech/status', { credentials: 'include' })
+      .then((response) => (response.ok ? response.json() : { kinyarwanda: false }))
+      .then((body: { kinyarwanda?: boolean }) => body.kinyarwanda === true)
+      .catch(() => false);
+  }
+  return kinyarwandaVoice;
+}
+
+// A tiny silent WAV, played during a tap so iOS lets the page play the reply's audio later.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+const AUDIO_CACHE_SIZE = 20;
+
+/**
+ * Reads text aloud. English uses the device's own voices (nothing leaves the device). Phones have
+ * no Kinyarwanda voice, so Kinyarwanda uses Urumuri's own voice on our server when it is switched
+ * on (the reply is already written there; it is not stored or sent anywhere else), and falls back
+ * to the device's voices otherwise.
+ */
 export function useSpeaker(locale: string) {
-  const supported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const deviceVoices = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const kinyarwanda = locale.toLowerCase().startsWith('rw');
+  const [serverVoice, setServerVoice] = useState(false);
+  const supported = deviceVoices || (kinyarwanda && serverVoice);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const cacheRef = useRef(new Map<string, string>());
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    if (!kinyarwanda) return;
+    let active = true;
+    void kinyarwandaVoiceAvailable().then((available) => {
+      if (active) setServerVoice(available);
+    });
+    return () => {
+      active = false;
+    };
+  }, [kinyarwanda]);
+
+  const audio = useCallback(() => {
+    if (!audioRef.current && typeof Audio !== 'undefined') audioRef.current = new Audio();
+    return audioRef.current;
+  }, []);
 
   const stop = useCallback(() => {
-    if (!supported) return;
-    window.speechSynthesis.cancel();
+    requestRef.current += 1;
+    audioRef.current?.pause();
+    if (deviceVoices) window.speechSynthesis.cancel();
     setSpeakingId(null);
-  }, [supported]);
+  }, [deviceVoices]);
 
-  const speak = useCallback(
+  const speakDevice = useCallback(
     (id: string, text: string) => {
-      if (!supported || !text.trim()) return;
+      if (!deviceVoices) {
+        setSpeakingId((current) => (current === id ? null : current));
+        return;
+      }
       const synth = window.speechSynthesis;
       synth.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
@@ -116,7 +163,62 @@ export function useSpeaker(locale: string) {
       setSpeakingId(id);
       synth.speak(utterance);
     },
-    [locale, supported]
+    [locale, deviceVoices]
+  );
+
+  const speak = useCallback(
+    (id: string, text: string) => {
+      if (!supported || !text.trim()) return;
+      if (!(kinyarwanda && serverVoice)) {
+        speakDevice(id, text);
+        return;
+      }
+      if (deviceVoices) window.speechSynthesis.cancel();
+      const player = audio();
+      if (!player) return;
+      player.pause();
+      const request = ++requestRef.current;
+      setSpeakingId(id);
+      const finished = () => setSpeakingId((current) => (current === id ? null : current));
+      const play = (url: string) => {
+        if (request !== requestRef.current) return;
+        player.src = url;
+        player.onended = finished;
+        player.onerror = finished;
+        void player.play().catch(finished);
+      };
+      const cached = cacheRef.current.get(id);
+      if (cached) {
+        play(cached);
+        return;
+      }
+      fetch('/api/speech/rw', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text.slice(0, 1500) })
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.blob();
+        })
+        .then((blob) => {
+          const url = URL.createObjectURL(blob);
+          const cache = cacheRef.current;
+          cache.set(id, url);
+          if (cache.size > AUDIO_CACHE_SIZE) {
+            const [oldestId, oldestUrl] = cache.entries().next().value as [string, string];
+            cache.delete(oldestId);
+            URL.revokeObjectURL(oldestUrl);
+          }
+          play(url);
+        })
+        // The server voice is busy or off: the device's voice is better than silence.
+        .catch(() => {
+          if (request === requestRef.current) speakDevice(id, text);
+        });
+    },
+    [audio, deviceVoices, kinyarwanda, serverVoice, speakDevice, supported]
   );
 
   // iOS Safari only lets a page speak after speech has started during a tap. Calling this
@@ -125,14 +227,29 @@ export function useSpeaker(locale: string) {
   const unlock = useCallback(() => {
     if (!supported || unlocked.current) return;
     unlocked.current = true;
-    const silent = new SpeechSynthesisUtterance('');
-    silent.volume = 0;
-    window.speechSynthesis.speak(silent);
-  }, [supported]);
+    if (kinyarwanda && serverVoice) {
+      const player = audio();
+      if (player) {
+        player.src = SILENT_WAV;
+        void player.play().catch(() => undefined);
+      }
+    }
+    if (deviceVoices) {
+      const silent = new SpeechSynthesisUtterance('');
+      silent.volume = 0;
+      window.speechSynthesis.speak(silent);
+    }
+  }, [audio, deviceVoices, kinyarwanda, serverVoice, supported]);
 
-  useEffect(() => () => {
-    if (supported) window.speechSynthesis.cancel();
-  }, [supported]);
+  useEffect(() => {
+    const cache = cacheRef.current;
+    return () => {
+      audioRef.current?.pause();
+      if (deviceVoices) window.speechSynthesis.cancel();
+      cache.forEach((url) => URL.revokeObjectURL(url));
+      cache.clear();
+    };
+  }, [deviceVoices]);
 
   return { supported, speakingId, speak, stop, unlock };
 }

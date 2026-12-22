@@ -16,3 +16,6 @@ coverage
 
 # Local email previews (npm run emails:preview)
 email-previews/
+
+# Downloaded Kinyarwanda voice model (server/.cache)
+.cache/
