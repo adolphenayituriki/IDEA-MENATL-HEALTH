@@ -123,8 +123,8 @@ export function CounsellingPage() {
   const [suggesting, setSuggesting] = useState(false);
   const [suggestError, setSuggestError] = useState('');
   const [suggestion, setSuggestion] = useState<CounsellorSuggestion | null>(null);
-  const issueRef = useRef<HTMLTextAreaElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
+  const [finderOpen, setFinderOpen] = useState(false);
+  const finderIssueRef = useRef<HTMLTextAreaElement>(null);
 
   // Counsellor cards opened with "Read more"
   const [openProfiles, setOpenProfiles] = useState<Set<string>>(() => new Set());
@@ -210,7 +210,7 @@ export function CounsellingPage() {
     if (text.length < 3) {
       // Nothing typed yet: point to the box and the examples instead of doing nothing.
       setSuggestError(t('counselFindEmpty'));
-      issueRef.current?.focus();
+      finderIssueRef.current?.focus();
       return;
     }
     setSuggesting(true);
@@ -222,13 +222,6 @@ export function CounsellingPage() {
         setSuggestError(t('counselNoMatch'));
       } else {
         setSuggestion(result);
-        // On phones the results are below the fold: bring them into view.
-        window.requestAnimationFrame(() =>
-          resultsRef.current?.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-            block: 'start'
-          })
-        );
       }
     } catch (suggestFailure) {
       setSuggestion(null);
@@ -238,8 +231,15 @@ export function CounsellingPage() {
     }
   };
 
+  /** "Not sure who to choose?": the same search, in a popup, with the suggestions shown inside it. */
+  const openFinder = () => {
+    setSuggestError('');
+    setFinderOpen(true);
+  };
+
   /** Open the writing box; what the person already typed in "find a counsellor" becomes the start of the message. */
   const openRequest = (counselor: Counselor | null, prefill = '') => {
+    setFinderOpen(false);
     if (prefill.trim()) setMessage((current) => (current.trim() ? current : prefill.trim()));
     setSelected(counselor);
     setSent(null);
@@ -315,225 +315,221 @@ export function CounsellingPage() {
 
   const sentIsUrgent = sent && (sent.risk.level === 'high' || sent.risk.level === 'crisis');
 
+  // ---- "Find a counsellor" pieces, shared by the start box and the popup ----
+
+  /** Search-style box: the button sits inside, so the next step is obvious. */
+  const renderSearchBox = (id: string, ref: React.RefObject<HTMLTextAreaElement>, autoFocus = false) => (
+    <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-md ring-gold-300/70 transition focus-within:ring-4 sm:flex-row sm:items-end">
+      <label htmlFor={id} className="sr-only">
+        {t('counselFindTitle')}
+      </label>
+      <textarea
+        ref={ref}
+        id={id}
+        autoFocus={autoFocus}
+        className="block min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-base text-navy-900 placeholder:text-navy-400 focus:outline-none focus:ring-0"
+        rows={2}
+        maxLength={1000}
+        value={issue}
+        onChange={(event) => {
+          setIssue(event.target.value);
+          if (suggestError) setSuggestError('');
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        placeholder={t('counselFindPlaceholder')}
+      />
+      <button
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-sm font-bold text-navy-900 shadow-sm transition hover:bg-gold-300 focus-ring disabled:cursor-wait sm:text-base"
+        disabled={suggesting}
+      >
+        <Sparkles className={`h-4 w-4 ${suggesting ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
+        {suggesting ? t('counselFinding') : t('counselFindButton')}
+        {!suggesting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+      </button>
+    </div>
+  );
+
+  /** Example requests: one tap fills the box. */
+  const renderStarters = (controls: string, ref: React.RefObject<HTMLTextAreaElement>, className = '') => (
+    <div className={`flex flex-wrap items-center gap-1 ${className}`}>
+      <span className="mr-0.5 text-xs font-semibold text-blue-100">{t('counselTry')}</span>
+      {STARTERS.map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-controls={controls}
+          className={`rounded-full border px-2.5 py-1 text-xs font-medium transition focus-ring ${
+            issue === t(key) ? 'border-gold-300 bg-gold-400 text-navy-900' : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+          }`}
+          onClick={() => {
+            setIssue(t(key));
+            setSuggestError('');
+            ref.current?.focus();
+          }}
+        >
+          {t(key)}
+        </button>
+      ))}
+    </div>
+  );
+
+  /** Crisis help first when needed, then the suggested counsellors with their reasons. */
+  const renderSuggestions = (result: CounsellorSuggestion, inPopup: boolean) => (
+    <>
+      {(result.risk.level === 'high' || result.risk.level === 'crisis') && (
+        <div className="mb-4 space-y-3">
+          <Alert tone="danger" title={t('safetyNote')}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p>{result.risk.level === 'crisis' ? t('riskBannerCrisis') : t('riskBannerHigh')}</p>
+              <button type="button" className="btn-danger shrink-0" onClick={openCrisis}>
+                <LifeBuoy className="h-4 w-4" aria-hidden="true" />
+                {t('showCrisisContacts')}
+              </button>
+            </div>
+          </Alert>
+          {result.crisisContacts.length > 0 && <CrisisContactCards contacts={result.crisisContacts} compact />}
+        </div>
+      )}
+
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-navy-900">
+            <Sparkles className="h-5 w-5 text-gold-500" aria-hidden="true" />
+            {t('counselSuggestedTitle')}
+          </h2>
+          <p className="mt-0.5 text-sm text-navy-600">
+            {result.topics.length > 0
+              ? `${t('counselSuggestedFor')}: ${result.topics.map((topic) => t(TOPIC_LABEL[topic])).join(', ')}`
+              : t('counselSuggestedGeneral')}
+          </p>
+        </div>
+        {!inPopup && (
+          <button
+            type="button"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-navy-500 transition hover:bg-blue-50 focus-ring"
+            onClick={() => setSuggestion(null)}
+            aria-label={t('close')}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      <ul className="mt-3 space-y-2">
+        {result.suggestions.map((item, index) => {
+          const counselor = counselors.find((entry) => entry.id === item.counselorId);
+          if (!counselor) return null;
+          return (
+            <li
+              key={item.counselorId}
+              className={`flex flex-col gap-2.5 rounded-xl border p-3 motion-safe:animate-fade-up sm:flex-row sm:items-center ${
+                index === 0 ? 'border-blue-300 bg-blue-50/60' : 'border-blue-100 bg-white'
+              }`}
+              style={{ animationDelay: `${index * 80}ms` }}
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                <Avatar name={counselor.displayName} size="sm" />
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy-900">
+                    {counselor.displayName}
+                    <BadgeCheck className="h-3.5 w-3.5 text-green-600" aria-label={t('verified')} />
+                    {index === 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-bold text-white">{t('counselBestMatch')}</span>}
+                    {counselor.title && <span className="font-normal text-navy-600">· {counselor.title}</span>}
+                  </p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {item.topics.map((topic) => (
+                      <span key={topic} className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-800">
+                        <Check className="mr-0.5 inline h-3 w-3" aria-hidden="true" />
+                        {t(TOPIC_LABEL[topic])}
+                      </span>
+                    ))}
+                    {item.speaksLanguage && (
+                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">
+                        {language === 'rw' ? t('counselSpeaksKinyarwanda') : t('counselSpeaksEnglish')}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-xs text-navy-600">
+                      <Clock className="h-3 w-3" aria-hidden="true" />~{counselor.responseTimeHours}h
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={`${index === 0 ? 'btn-primary' : 'btn-secondary'} shrink-0 justify-center py-2 text-sm`}
+                aria-haspopup="dialog"
+                onClick={() => openRequest(counselor, issue)}
+              >
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                {t('counselWriteTo').replace('{name}', counselor.displayName)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-xs text-navy-600">{t('counselSuggestNote')}</p>
+    </>
+  );
+
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader eyebrow={t('navCounselling')} title={t('counsellingTitle')} subtitle={t('counselShortSubtitle')} action={<SaveHistoryButton />} />
 
-      {/* Start: short steps, one question, a search-style box, and the privacy promise.
-          Starts at blue-700, not blue-600: white and light-blue text on blue-600 is below the 4.5:1 contrast for small text. */}
-      <section aria-labelledby="counsel-start" className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-navy-800 text-white shadow-lg shadow-blue-900/20">
-        {/* Phones: one column (question, box, examples). Wide screens: question and examples left, box right. */}
-        <div className="grid gap-3 p-4 sm:p-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-6 lg:gap-y-2.5">
-          <div className="lg:col-start-1 lg:row-start-1">
-            {/* Where the person is in the process. */}
-            <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold" aria-label={t('counselStepsLabel')}>
-              {[t('counselStep1'), t('counselStep2'), t('counselStep3')].map((step, index) => {
-                const current = (suggestion ? 1 : 0) === index;
-                return (
-                  <li key={step} className="flex items-center gap-1.5 whitespace-nowrap" aria-current={current ? 'step' : undefined}>
-                    {index > 0 && <span aria-hidden="true" className="h-px w-3 bg-white/30 sm:w-4" />}
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
-                        current ? 'bg-gold-400 text-navy-900' : 'bg-white/15 text-white'
-                      }`}
-                    >
-                      {index + 1}
-                    </span>
-                    <span className={current ? 'text-white' : 'text-blue-100'}>{step}</span>
-                  </li>
-                );
-              })}
-            </ol>
-
-            <h2 id="counsel-start" className="mt-2.5 font-display text-lg font-semibold leading-tight sm:text-xl">
-              {t('counselFindTitle')}
-            </h2>
-            <p className="mt-0.5 text-sm text-white/90">{t('counselFindLabel')}</p>
+      {/* Start: one slim strip. "Find my counsellor" opens the search popup; "Pick for me" writes straight away.
+          Starts at blue-700, not blue-600: white text on blue-600 is below the 4.5:1 contrast for small text. */}
+      <section aria-labelledby="counsel-start" className="overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 to-navy-800 text-white shadow-lg shadow-blue-900/20">
+        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10">
+              <Sparkles className="h-5 w-5 text-gold-300" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="counsel-start" className="font-semibold leading-tight">
+                {t('counselMatchTitle')}
+              </h2>
+              <p className="mt-0.5 text-sm text-white/85">{available || loading ? t('counselMatchTextShort') : t('counselNoneAvailable')}</p>
+            </div>
           </div>
-
-          {loading ? null : available ? (
-            // Describe the issue, get counsellors suggested for it.
-            <form className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" onSubmit={(event) => void suggest(event)}>
-              {/* Search-style box: the button sits inside, so the next step is obvious. */}
-              <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-md ring-gold-300/70 transition focus-within:ring-4 sm:flex-row sm:items-end">
-                <label htmlFor="counsel-issue" className="sr-only">
-                  {t('counselFindTitle')}
-                </label>
-                <textarea
-                  ref={issueRef}
-                  id="counsel-issue"
-                  className="block min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-base text-navy-900 placeholder:text-navy-400 focus:outline-none focus:ring-0"
-                  rows={2}
-                  maxLength={1000}
-                  value={issue}
-                  onChange={(event) => {
-                    setIssue(event.target.value);
-                    if (suggestError) setSuggestError('');
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
-                      event.preventDefault();
-                      event.currentTarget.form?.requestSubmit();
-                    }
-                  }}
-                  placeholder={t('counselFindPlaceholder')}
-                />
-                <button
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gold-400 px-4 text-sm font-bold text-navy-900 shadow-sm transition hover:bg-gold-300 focus-ring disabled:cursor-wait sm:text-base"
-                  disabled={suggesting}
-                >
-                  <Sparkles className={`h-4 w-4 ${suggesting ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  {suggesting ? t('counselFinding') : t('counselFindButton')}
-                  {!suggesting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-                </button>
-              </div>
-
+          {!loading && available && (
+            <div className="flex shrink-0 gap-2">
               <button
                 type="button"
-                className="mt-2 inline-flex items-center gap-1.5 rounded py-1 text-xs font-semibold text-white underline decoration-white/50 underline-offset-4 transition hover:decoration-white focus-ring"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-gold-400 px-4 text-sm font-bold text-navy-900 shadow-sm transition hover:bg-gold-300 focus-ring sm:flex-none"
                 aria-haspopup="dialog"
-                onClick={() => openRequest(null, issue)}
+                onClick={openFinder}
               >
-                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('counselWriteWithoutChoosing')}
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                {t('counselFindButton')}
               </button>
-            </form>
-          ) : (
-            <p className="rounded-xl bg-white/10 px-4 py-3 text-sm leading-relaxed text-white lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-              {t('counselNoneAvailable')}
-            </p>
-          )}
-
-          {/* One tap fills the box: helps people who do not know how to start. */}
-          {!loading && available && (
-            <div className="flex flex-wrap items-center gap-1 lg:col-start-1 lg:row-start-2">
-              <span className="mr-0.5 text-xs font-semibold text-blue-100">{t('counselTry')}</span>
-              {STARTERS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-controls="counsel-issue"
-                  className={`rounded-full border px-2.5 py-1 text-xs font-medium transition focus-ring ${
-                    issue === t(key) ? 'border-gold-300 bg-gold-400 text-navy-900' : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                  onClick={() => {
-                    setIssue(t(key));
-                    setSuggestError('');
-                    issueRef.current?.focus();
-                  }}
-                >
-                  {t(key)}
-                </button>
-              ))}
+              <button
+                type="button"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/30 px-4 text-sm font-semibold text-white transition hover:bg-white/10 focus-ring sm:flex-none"
+                aria-haspopup="dialog"
+                onClick={() => openRequest(null)}
+              >
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                {t('counselPickForMe')}
+              </button>
             </div>
           )}
         </div>
-        <p className="flex items-center gap-2 border-t border-white/15 bg-navy-900/40 px-4 py-2 text-xs font-medium text-white sm:px-5 sm:text-sm">
-          <Lock className="h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
+        <p className="flex items-center gap-2 border-t border-white/15 bg-navy-900/40 px-4 py-2 text-xs font-medium text-white sm:px-5">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-gold-300" aria-hidden="true" />
           {t('counselPrivateShort')}
         </p>
       </section>
 
-      {/* Suggested counsellors for what the person described. */}
-      <div aria-live="polite" ref={resultsRef} className="scroll-mt-20">
-        {suggestError && (
-          <div className="mt-4">
-            <Alert tone={suggestError === t('counselFindEmpty') ? 'info' : 'danger'}>{suggestError}</Alert>
-          </div>
-        )}
-        {suggestion && (
-          <section aria-labelledby="counsel-suggested" className="mt-4 rounded-2xl border border-blue-200 bg-white p-3 shadow-sm sm:p-4">
-            {(suggestion.risk.level === 'high' || suggestion.risk.level === 'crisis') && (
-              <div className="mb-4 space-y-3">
-                <Alert tone="danger" title={t('safetyNote')}>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p>{suggestion.risk.level === 'crisis' ? t('riskBannerCrisis') : t('riskBannerHigh')}</p>
-                    <button type="button" className="btn-danger shrink-0" onClick={openCrisis}>
-                      <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-                      {t('showCrisisContacts')}
-                    </button>
-                  </div>
-                </Alert>
-                {suggestion.crisisContacts.length > 0 && <CrisisContactCards contacts={suggestion.crisisContacts} compact />}
-              </div>
-            )}
-
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 id="counsel-suggested" className="flex items-center gap-2 font-display text-lg font-semibold text-navy-900">
-                  <Sparkles className="h-5 w-5 text-gold-500" aria-hidden="true" />
-                  {t('counselSuggestedTitle')}
-                </h2>
-                <p className="mt-0.5 text-sm text-navy-600">
-                  {suggestion.topics.length > 0
-                    ? `${t('counselSuggestedFor')}: ${suggestion.topics.map((topic) => t(TOPIC_LABEL[topic])).join(', ')}`
-                    : t('counselSuggestedGeneral')}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-navy-500 transition hover:bg-blue-50 focus-ring"
-                onClick={() => setSuggestion(null)}
-                aria-label={t('close')}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <ul className="mt-3 space-y-2">
-              {suggestion.suggestions.map((item, index) => {
-                const counselor = counselors.find((entry) => entry.id === item.counselorId);
-                if (!counselor) return null;
-                return (
-                  <li
-                    key={item.counselorId}
-                    className={`flex flex-col gap-2.5 rounded-xl border p-3 sm:flex-row sm:items-center ${index === 0 ? 'border-blue-300 bg-blue-50/60' : 'border-blue-100'}`}
-                  >
-                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                      <Avatar name={counselor.displayName} size="sm" />
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy-900">
-                          {counselor.displayName}
-                          <BadgeCheck className="h-3.5 w-3.5 text-green-600" aria-label={t('verified')} />
-                          {index === 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-bold text-white">{t('counselBestMatch')}</span>}
-                          {counselor.title && <span className="font-normal text-navy-600">· {counselor.title}</span>}
-                        </p>
-                        <div className="mt-1 flex flex-wrap gap-1">
-                          {item.topics.map((topic) => (
-                            <span key={topic} className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-800">
-                              <Check className="mr-0.5 inline h-3 w-3" aria-hidden="true" />
-                              {t(TOPIC_LABEL[topic])}
-                            </span>
-                          ))}
-                          {item.speaksLanguage && (
-                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">
-                              {language === 'rw' ? t('counselSpeaksKinyarwanda') : t('counselSpeaksEnglish')}
-                            </span>
-                          )}
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5 text-xs text-navy-600">
-                            <Clock className="h-3 w-3" aria-hidden="true" />~{counselor.responseTimeHours}h
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`${index === 0 ? 'btn-primary' : 'btn-secondary'} shrink-0 justify-center py-2 text-sm`}
-                      aria-haspopup="dialog"
-                      onClick={() => openRequest(counselor, issue)}
-                    >
-                      <PenLine className="h-4 w-4" aria-hidden="true" />
-                      {t('counselWriteTo').replace('{name}', counselor.displayName)}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-3 text-xs text-navy-600">{t('counselSuggestNote')}</p>
-          </section>
-        )}
-      </div>
-
+      {/* After the popup closes, its suggestions stay here so the person can come back to them. */}
+      {!finderOpen && suggestion && (
+        <section aria-label={t('counselSuggestedTitle')} className="mt-4 rounded-2xl border border-blue-200 bg-white p-3 shadow-sm sm:p-4">
+          {renderSuggestions(suggestion, false)}
+        </section>
+      )}
       {loading ? (
         <div className="mt-6">
           <LoadingCards count={3} label={t('loading')} />
@@ -720,80 +716,166 @@ export function CounsellingPage() {
               </h2>
               <p className="mt-1 text-sm text-navy-600">{t('counselChooseText')}</p>
 
-              <ul className="mt-4 grid gap-3 md:grid-cols-2">
-                {counselors.map((counselor) => (
-                  <li key={counselor.id} className="flex flex-col rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
-                    <div className="flex items-start gap-3">
-                      <Avatar name={counselor.displayName} size="lg" />
-                      <div className="min-w-0 flex-1">
-                        <h3 className="flex items-center gap-1.5 font-semibold text-navy-900">
-                          <span className="truncate">{counselor.displayName}</span>
-                          <BadgeCheck className="h-4 w-4 shrink-0 text-green-600" aria-label={t('verified')} />
-                        </h3>
-                        {counselor.title && <p className="text-sm text-navy-600">{counselor.title}</p>}
-                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-navy-600">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />~{counselor.responseTimeHours}h
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            {counselor.languages.map((code) => (
-                              <span key={code} title={code === 'rw' ? t('kinyarwanda') : t('english')}>
-                                <Flag code={code} className="h-4 w-4" />
-                                <span className="sr-only">{code === 'rw' ? t('kinyarwanda') : t('english')}</span>
-                              </span>
-                            ))}
-                          </span>
-                        </p>
-                      </div>
-                    </div>
-                    {(() => {
-                      // Long bios and long topic lists are cut short; "Read more" shows the rest.
-                      const fullOpen = openProfiles.has(counselor.id);
-                      const hasMore = (counselor.bio?.length || 0) > BIO_PREVIEW_CHARS || counselor.specialties.length > SPECIALTIES_SHOWN;
-                      const specialties = fullOpen ? counselor.specialties : counselor.specialties.slice(0, SPECIALTIES_SHOWN);
-                      return (
-                        <div id={`counsellor-profile-${counselor.id}`}>
-                          {counselor.bio && (
-                            <p className={`mt-3 whitespace-pre-line text-sm leading-relaxed text-navy-700 ${fullOpen ? '' : 'line-clamp-2'}`}>{counselor.bio}</p>
-                          )}
-                          {specialties.length > 0 && (
-                            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t('counselSpecialties')}>
-                              {specialties.map((specialty) => (
-                                <li key={specialty} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">
-                                  {specialty}
-                                </li>
-                              ))}
-                              {!fullOpen && counselor.specialties.length > SPECIALTIES_SHOWN && (
-                                <li className="px-1 py-1 text-xs text-navy-600">+{counselor.specialties.length - SPECIALTIES_SHOWN}</li>
-                              )}
-                            </ul>
-                          )}
-                          {hasMore && (
-                            <button
-                              type="button"
-                              className="mt-2 inline-flex items-center gap-1 rounded text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline focus-ring"
-                              aria-expanded={fullOpen}
-                              aria-controls={`counsellor-profile-${counselor.id}`}
-                              onClick={() => toggleProfile(counselor.id)}
-                            >
-                              {fullOpen ? t('readLess') : t('readMore')}
-                              <ChevronDown className={`h-4 w-4 transition-transform ${fullOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                            </button>
-                          )}
+
+              <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+                {counselors.map((counselor) => {
+                  // Long bios and long topic lists are cut short; "Read more" shows the rest.
+                  const fullOpen = openProfiles.has(counselor.id);
+                  const hasMore = (counselor.bio?.length || 0) > BIO_PREVIEW_CHARS || counselor.specialties.length > SPECIALTIES_SHOWN;
+                  const specialties = fullOpen ? counselor.specialties : counselor.specialties.slice(0, SPECIALTIES_SHOWN);
+                  return (
+                    <li key={counselor.id} className="flex flex-col rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
+                      <div className="flex items-center gap-3">
+                        <Avatar name={counselor.displayName} size="lg" />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="flex items-center gap-1.5 font-semibold text-navy-900">
+                            <span className="truncate">{counselor.displayName}</span>
+                            <BadgeCheck className="h-4 w-4 shrink-0 text-green-600" aria-label={t('verified')} />
+                          </h3>
+                          {counselor.title && <p className="truncate text-sm text-navy-600">{counselor.title}</p>}
                         </div>
-                      );
-                    })()}
-                    <button type="button" className="btn-secondary mt-4 justify-center" aria-haspopup="dialog" onClick={() => openRequest(counselor)}>
-                      <PenLine className="h-4 w-4" aria-hidden="true" />
-                      {t('counselWriteTo').replace('{name}', counselor.displayName)}
-                    </button>
-                  </li>
-                ))}
+                      </div>
+
+                      <div id={`counsellor-profile-${counselor.id}`} className="flex flex-1 flex-col">
+                        {counselor.bio && (
+                          <p className={`mt-3 whitespace-pre-line text-sm leading-relaxed text-navy-700 ${fullOpen ? '' : 'line-clamp-3'}`}>{counselor.bio}</p>
+                        )}
+
+                        {/* Reply time and languages as two small tiles. */}
+                        <dl className="mt-3 grid grid-cols-2 gap-2">
+                          <div className="rounded-xl bg-blue-50/70 px-3 py-2">
+                            <dt className="flex items-center gap-1 text-xs text-navy-600">
+                              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              {t('counselRepliesIn')}
+                            </dt>
+                            <dd className="mt-0.5 text-base font-bold text-navy-900">~{counselor.responseTimeHours}h</dd>
+                          </div>
+                          <div className="rounded-xl bg-blue-50/70 px-3 py-2">
+                            <dt className="text-xs text-navy-600">{t('counselSpeaks')}</dt>
+                            <dd className="mt-1 flex items-center gap-1.5">
+                              {counselor.languages.map((code) => (
+                                <span key={code} title={code === 'rw' ? t('kinyarwanda') : t('english')}>
+                                  <Flag code={code} className="h-5 w-5" />
+                                  <span className="sr-only">{code === 'rw' ? t('kinyarwanda') : t('english')}</span>
+                                </span>
+                              ))}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        {specialties.length > 0 && (
+                          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t('counselSpecialties')}>
+                            {specialties.map((specialty) => (
+                              <li key={specialty} className="rounded-full border border-blue-100 bg-white px-2.5 py-1 text-xs font-medium text-blue-800">
+                                {specialty}
+                              </li>
+                            ))}
+                            {!fullOpen && counselor.specialties.length > SPECIALTIES_SHOWN && (
+                              <li className="px-1 py-1 text-xs font-medium text-navy-600">+{counselor.specialties.length - SPECIALTIES_SHOWN}</li>
+                            )}
+                          </ul>
+                        )}
+
+                        {hasMore && (
+                          <button
+                            type="button"
+                            className="mt-2 inline-flex items-center gap-1 self-start rounded text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline focus-ring"
+                            aria-expanded={fullOpen}
+                            aria-controls={`counsellor-profile-${counselor.id}`}
+                            onClick={() => toggleProfile(counselor.id)}
+                          >
+                            {fullOpen ? t('readLess') : t('readMore')}
+                            <ChevronDown className={`h-4 w-4 transition-transform ${fullOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Bottom-aligned, so buttons line up across a row of cards. */}
+                      <button
+                        type="button"
+                        className="btn-primary mt-4 w-full justify-center"
+                        aria-haspopup="dialog"
+                        aria-label={t('counselWriteTo').replace('{name}', counselor.displayName)}
+                        onClick={() => openRequest(counselor)}
+                      >
+                        <PenLine className="h-4 w-4" aria-hidden="true" />
+                        {t('requestSession')}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
         </>
       )}
+
+      {/* "Find my counsellor" popup: describe the issue, see the best matches right here. */}
+      <Modal open={finderOpen} onClose={() => setFinderOpen(false)} title={t('counselFinderTitle')} wide>
+        {finderOpen && (
+          <div className="space-y-4">
+            <form
+              className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 to-navy-800 p-4 text-white shadow-md sm:p-5"
+              onSubmit={(event) => void suggest(event)}
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-400 text-navy-900 shadow-sm">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-display text-lg font-semibold leading-tight">{t('counselFindTitle')}</p>
+                  <p className="mt-0.5 text-sm text-white/90">{t('counselFindLabel')}</p>
+                </div>
+              </div>
+              <div className="mt-4">{renderSearchBox('finder-issue', finderIssueRef, true)}</div>
+              {renderStarters('finder-issue', finderIssueRef, 'mt-3')}
+            </form>
+
+            <div aria-live="polite" className="space-y-3">
+              {suggesting && (
+                // While matching: three placeholder rows, so the wait feels short and the layout does not jump.
+                <ul className="space-y-2" aria-label={t('counselFinding')}>
+                  {[0, 1, 2].map((row) => (
+                    <li key={row} className="flex items-center gap-3 rounded-xl border border-blue-100 p-3">
+                      <span className="h-10 w-10 shrink-0 rounded-full bg-blue-100 motion-safe:animate-pulse" />
+                      <span className="flex-1 space-y-2">
+                        <span className="block h-3 w-1/2 rounded bg-blue-100 motion-safe:animate-pulse" />
+                        <span className="block h-3 w-3/4 rounded bg-blue-50 motion-safe:animate-pulse" />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!suggesting && suggestError && (
+                <Alert tone={suggestError === t('counselFindEmpty') ? 'info' : 'danger'}>{suggestError}</Alert>
+              )}
+              {!suggesting && suggestion && <div>{renderSuggestions(suggestion, true)}</div>}
+              {!suggesting && !suggestion && !suggestError && (
+                <p className="flex items-center justify-center gap-2 rounded-xl bg-blue-50/60 px-3 py-4 text-center text-sm text-navy-600">
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
+                  {t('counselFinderEmptyState').replace('{count}', String(counselors.length))}
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-blue-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-1.5 text-xs text-navy-600">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden="true" />
+                {t('counselPrivateShort')}
+              </p>
+              <button
+                type="button"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus-ring"
+                onClick={() => openRequest(null, issue)}
+              >
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                {t('counselPickForMe')}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={requestOpen} onClose={closeModal} title={sent ? t('counselSentTitle') : t('counselWriteButton')} wide>
         {requestOpen &&
