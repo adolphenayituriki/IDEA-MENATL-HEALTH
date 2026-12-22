@@ -137,10 +137,23 @@ export function HomePage() {
                 <MessageCircleHeart className="h-5 w-5 animate-bounce-subtle" />
                 <span>{t('homePrimaryCta')}</span>
               </Link>
-              <Link to="#quick-actions" className="btn-secondary px-6 py-3 text-base">
+              {/* A router link to "#..." does not scroll, so this scrolls to the section itself. */}
+              <a
+                href="#quick-actions"
+                className="btn-secondary px-6 py-3 text-base"
+                onClick={(event) => {
+                  event.preventDefault();
+                  const section = document.getElementById('quick-actions');
+                  if (!section) return;
+                  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                  section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                  // Move keyboard and screen reader focus there too.
+                  section.focus({ preventScroll: true });
+                }}
+              >
                 {t('homeSecondaryCta')}
                 <ArrowRight className="h-4 w-4 animate-slide-right" />
-              </Link>
+              </a>
             </div>
             <p className="mt-4 text-sm text-navy-700">
               {t('heroPreferPerson')}{' '}
@@ -169,7 +182,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section id="quick-actions" className="relative isolate scroll-mt-28">
+      <section id="quick-actions" tabIndex={-1} className="relative isolate scroll-mt-28 outline-none">
         <div className="mx-auto mb-10 max-w-2xl text-center animate-fade-up">
           <span className="inline-flex items-center gap-2 px-4 py-2 mb-4 text-sm font-semibold text-blue-700">
             <Sparkles className="h-4 w-4 text-blue-600 animate-spin-slow" />

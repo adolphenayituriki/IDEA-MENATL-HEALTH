@@ -348,7 +348,7 @@ export function Layout() {
                 title={t('breatheShort')}
               >
                 <Wind className={`h-4 w-4 transition-transform duration-300 group-hover:rotate-12 ${breatheOpen ? 'animate-pulse-slow' : ''}`} />
-                <span className="hidden 2xl:inline">{t('breatheShort')}</span>
+                <span className="hidden lg:inline">{t('breatheShort')}</span>
               </button>
 
               {breatheOpen && (
@@ -414,33 +414,7 @@ export function Layout() {
               <LanguageToggle variant="compact" />
             </div>
 
-            {!isStaff && (
-              <Link
-                to="/counselling"
-                className={`hidden h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-ring 2xl:inline-flex ${
-                  isActive('/counselling') ? 'bg-violet-100 text-violet-800' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'
-                }`}
-              >
-                <HeartHandshake className="h-4 w-4" aria-hidden="true" />
-                {t('talkToCounsellor')}
-              </Link>
-            )}
-
             <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-blue-100 sm:block" />
-
-            {/* Staff sign in, always one click away; once signed in it opens the desk. */}
-            <Link
-              to="/dashboard"
-              title={isStaff ? t('navDashboard') : t('counsellorSignIn')}
-              aria-label={isStaff ? t('navDashboard') : t('counsellorSignIn')}
-              className={`hidden h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition focus-ring md:inline-flex xl:px-4 ${
-                isActive('/dashboard') ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-white text-blue-700 hover:bg-blue-50'
-              }`}
-            >
-              {isStaff ? <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> : <LogIn className="h-4 w-4" aria-hidden="true" />}
-              {/* Icon only between lg and xl, where the full navigation needs the room. */}
-              <span className="whitespace-nowrap lg:hidden xl:inline">{isStaff ? t('deskShort') : t('signInShort')}</span>
-            </Link>
 
             {/* Crisis help lives in Support → Crisis help, the mobile menu and the footer, not in this bar. */}
             <div className="relative">
@@ -486,6 +460,19 @@ export function Layout() {
                         <p className="mt-1 text-xs leading-snug text-dusk">{t('anonymousSessionNote')}</p>
                       </div>
                     </div>
+                    {/* The two things people most often come here for: a counsellor, or the counsellor sign-in. */}
+                    {!isStaff && (
+                      <div className="space-y-2 border-b border-blue-100 p-3">
+                        <Link to="/counselling" onClick={() => setOpenMenu(null)} className="btn-primary w-full justify-center">
+                          <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                          {t('talkToCounsellor')}
+                        </Link>
+                        <Link to={staffSignIn.to} onClick={() => setOpenMenu(null)} className="btn-secondary w-full justify-center">
+                          <LogIn className="h-4 w-4" aria-hidden="true" />
+                          {staffSignIn.label}
+                        </Link>
+                      </div>
+                    )}
                     <div className="p-2">
                       {user?.pinEnabled && !user.locked && (
                         <button
@@ -514,19 +501,6 @@ export function Layout() {
                         </NavLink>
                       ))}
                     </div>
-                    {!isStaff && (
-                      <div className="border-t border-blue-100 bg-blue-50/40 p-2">
-                        <p className="px-3 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-dusk">{t('forStaff')}</p>
-                        <NavLink
-                          to={staffSignIn.to}
-                          onClick={() => setOpenMenu(null)}
-                          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-ring ${navIdle}`}
-                        >
-                          <LogIn className="h-4 w-4 text-blue-600" aria-hidden="true" />
-                          {staffSignIn.label}
-                        </NavLink>
-                      </div>
-                    )}
                   </div>
                 </div>
               )}
