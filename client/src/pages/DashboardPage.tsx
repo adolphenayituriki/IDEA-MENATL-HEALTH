@@ -95,6 +95,7 @@ function RequestRow({ request, selected, onSelect }: { request: CounselingReques
           aria-hidden="true"
           className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${waitingOnYou ? 'bg-blue-600' : 'bg-transparent ring-1 ring-blue-200'}`}
         />
+        {waitingOnYou && <span className="sr-only">{t('awaitingYou')}: </span>}
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -170,33 +171,65 @@ function RequestDetail({
   ];
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-blue-100 px-4 py-3">
-        <button type="button" className="btn-ghost -ml-2 mb-1 px-2 lg:hidden" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('backToList')}
-        </button>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <RiskBadge level={request.risk.level} />
-          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">
-            {t('urgencyLabel')}: {t(urgencyKeys[request.urgency] ?? 'urgencyMedium')}
-          </span>
-          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">{t(statusKeys[request.status])}</span>
-          <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">
-            {request.language === 'rw' ? t('kinyarwanda') : t('english')}
-          </span>
+    <div className="flex h-full min-h-0 flex-col">
+      {/* On a phone this view fills the screen like a chat app: back arrow, messages, reply box. */}
+      <div className="shrink-0 border-b border-blue-100 bg-white px-3 py-2 sm:px-4 sm:py-3">
+        <div className="flex items-start gap-2">
+          <button
+            type="button"
+            className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-navy-800 transition hover:bg-blue-50 focus-ring lg:hidden"
+            onClick={onBack}
+            aria-label={t('backToList')}
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1 pt-1 lg:pt-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <RiskBadge level={request.risk.level} />
+              <span
+                className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
+                  request.urgency === 'high' ? 'bg-rose-100 text-rose-800' : 'border border-blue-100 bg-white text-navy-700'
+                }`}
+              >
+                {t('urgencyLabel')}: {t(urgencyKeys[request.urgency] ?? 'urgencyMedium')}
+              </span>
+              <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold text-navy-700">{t(statusKeys[request.status])}</span>
+              <span className="rounded border border-blue-100 bg-white px-1.5 py-0.5 text-xs font-semibold uppercase text-navy-700" title={request.language === 'rw' ? t('kinyarwanda') : t('english')}>
+                {request.language}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-navy-600">
+              {t('conversationStarted')} {fullTime(request.createdAt)}
+              {open && request.awaitingReplyFrom && (
+                <span className={`font-semibold ${request.awaitingReplyFrom === 'counsellor' ? 'text-blue-700' : 'text-navy-600'}`}>
+                  {' · '}
+                  {request.awaitingReplyFrom === 'counsellor' ? t('awaitingYou') : t('awaitingUser')}
+                </span>
+              )}
+            </p>
+          </div>
         </div>
-        <p className="mt-1.5 text-xs text-navy-600">
-          {t('conversationStarted')} {fullTime(request.createdAt)}
-          {open && request.awaitingReplyFrom && (
-            <span className={`ml-2 font-semibold ${request.awaitingReplyFrom === 'counsellor' ? 'text-blue-700' : 'text-navy-600'}`}>
-              · {request.awaitingReplyFrom === 'counsellor' ? t('awaitingYou') : t('awaitingUser')}
-            </span>
-          )}
-        </p>
+        {open && (
+          <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label={t('moreRequestActions')}>
+            {request.status === 'pending' && (
+              <button className="btn-primary min-h-[36px] shrink-0 px-3 py-1.5 text-xs" disabled={busy} onClick={() => void respond('accepted')}>
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('accept')}
+              </button>
+            )}
+            <button className="btn-secondary min-h-[36px] shrink-0 px-3 py-1.5 text-xs" disabled={busy} onClick={() => void respond('completed')}>
+              {t('markCompleted')}
+            </button>
+            {request.status === 'pending' && (
+              <button className="btn-ghost min-h-[36px] shrink-0 px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50" disabled={busy} onClick={() => void respond('declined')}>
+                {t('decline')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <div ref={threadRef} className="max-h-[55vh] flex-1 space-y-3 overflow-y-auto bg-blue-50/40 px-4 py-4 lg:max-h-[52vh]">
+      <div ref={threadRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-blue-50/40 px-3 py-4 sm:px-4 lg:max-h-[52vh]">
         {messages.map((item) => {
           const mine = item.author === 'counsellor';
           return (
@@ -217,44 +250,34 @@ function RequestDetail({
       </div>
 
       {open ? (
-        <div className="border-t border-blue-100 bg-white px-4 py-3">
-          <label className="sr-only" htmlFor={`reply-${request.id}`}>{t('responsePlaceholder')}</label>
-          <textarea
-            id={`reply-${request.id}`}
-            className="input min-h-[88px] resize-y"
-            placeholder={t('responsePlaceholder')}
-            maxLength={5000}
-            value={reply}
-            onChange={(event) => setReply(event.target.value)}
-            onKeyDown={onKeyDown}
-          />
-          {error && <p className="mt-2 text-sm font-medium text-rose-700">{error}</p>}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button className="btn-primary flex-1 sm:flex-none" disabled={busy || !reply.trim()} onClick={() => void respond()}>
+        <div className="shrink-0 border-t border-blue-100 bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-4 sm:py-3">
+          {error && <p className="mb-2 text-sm font-medium text-rose-700">{error}</p>}
+          <div className="flex items-end gap-2">
+            <label className="sr-only" htmlFor={`reply-${request.id}`}>{t('responsePlaceholder')}</label>
+            <textarea
+              id={`reply-${request.id}`}
+              className="input max-h-40 min-h-[48px] flex-1 resize-none sm:min-h-[88px] sm:resize-y"
+              rows={2}
+              placeholder={t('responsePlaceholder')}
+              maxLength={5000}
+              value={reply}
+              onChange={(event) => setReply(event.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            <button
+              className="btn-primary h-12 w-12 shrink-0 p-0 sm:h-auto sm:w-auto sm:px-4 sm:py-2.5"
+              disabled={busy || !reply.trim()}
+              onClick={() => void respond()}
+              aria-label={t('sendReply')}
+            >
               <Send className="h-4 w-4" aria-hidden="true" />
-              {t('sendReply')}
+              <span className="hidden sm:inline">{t('sendReply')}</span>
             </button>
-            <span className="hidden text-xs text-navy-600 sm:inline">{t('sendShortcut')}</span>
-            <span className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-              {request.status === 'pending' && (
-                <button className="btn-secondary flex-1 sm:flex-none" disabled={busy} onClick={() => void respond('accepted')}>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  {t('accept')}
-                </button>
-              )}
-              <button className="btn-secondary flex-1 sm:flex-none" disabled={busy} onClick={() => void respond('completed')}>
-                {t('markCompleted')}
-              </button>
-              {request.status === 'pending' && (
-                <button className="btn-ghost flex-1 text-rose-700 hover:bg-rose-50 sm:flex-none" disabled={busy} onClick={() => void respond('declined')}>
-                  {t('decline')}
-                </button>
-              )}
-            </span>
           </div>
+          <p className="mt-1.5 hidden text-xs text-navy-600 lg:block">{t('sendShortcut')}</p>
         </div>
       ) : (
-        <p className="border-t border-blue-100 px-4 py-3 text-sm text-navy-600">{t(statusKeys[request.status])}</p>
+        <p className="shrink-0 border-t border-blue-100 px-4 py-3 text-sm text-navy-600">{t(statusKeys[request.status])}</p>
       )}
     </div>
   );
@@ -276,12 +299,26 @@ function RequestsPanel({
   const { t } = useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetail, setMobileDetail] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
 
-  // On a phone, opening a conversation brings it to the top of the screen (below the header).
+  // On a phone an open conversation covers the screen. The page behind must not scroll, and the
+  // phone's back button returns to the list instead of leaving the desk.
   useEffect(() => {
-    if (mobileDetail) panelRef.current?.scrollIntoView({ block: 'start' });
-  }, [mobileDetail, selectedId]);
+    if (!mobileDetail) return;
+    document.body.style.overflow = 'hidden';
+    window.history.pushState({ deskConversation: true }, '');
+    const onPop = () => setMobileDetail(false);
+    window.addEventListener('popstate', onPop);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('popstate', onPop);
+    };
+  }, [mobileDetail]);
+
+  // Closing with the on-screen arrow also removes the history entry added on opening.
+  const closeMobileDetail = () => {
+    if (window.history.state?.deskConversation) window.history.back();
+    else setMobileDetail(false);
+  };
 
   const counts: Record<Filter, number> = {
     needsReply: requests.filter(needsReply).length,
@@ -302,6 +339,12 @@ function RequestsPanel({
   // On a wide screen, show the first conversation straight away.
   const shown = selected ?? (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches ? visible[0] ?? null : null);
 
+  // A conversation that leaves this list (closed, or moved to another filter) closes its full-screen view.
+  const shownId = shown?.id;
+  useEffect(() => {
+    if (mobileDetail && !shownId) closeMobileDetail();
+  }, [mobileDetail, shownId]);
+
   const filters: Array<[Filter, string]> = [
     ['needsReply', t('filterNeedsReply')],
     ['waiting', t('filterWaiting')],
@@ -316,10 +359,7 @@ function RequestsPanel({
           <button
             key={key}
             type="button"
-            onClick={() => {
-              onFilter(key);
-              setMobileDetail(false);
-            }}
+            onClick={() => onFilter(key)}
             aria-pressed={filter === key}
             className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition focus-ring ${
               filter === key ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-white text-navy-700 hover:bg-blue-50'
@@ -333,8 +373,8 @@ function RequestsPanel({
         ))}
       </div>
 
-      <div ref={panelRef} className="panel scroll-mt-24 overflow-hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className={`border-blue-100 lg:max-h-[72vh] lg:overflow-y-auto lg:border-r ${mobileDetail && shown ? 'hidden lg:block' : ''}`}>
+      <div className="panel overflow-hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="border-blue-100 lg:max-h-[72vh] lg:overflow-y-auto lg:border-r">
           {loadingClosed ? (
             <Spinner />
           ) : visible.length === 0 ? (
@@ -358,9 +398,15 @@ function RequestsPanel({
             </ul>
           )}
         </div>
-        <div className={`${mobileDetail && shown ? '' : 'hidden lg:block'}`}>
+        <div
+          className={
+            mobileDetail && shown
+              ? 'fixed inset-0 z-50 flex h-[100dvh] flex-col bg-white lg:static lg:z-auto lg:block lg:h-auto'
+              : 'hidden lg:block'
+          }
+        >
           {shown ? (
-            <RequestDetail request={shown} onUpdated={onUpdated} onBack={() => setMobileDetail(false)} />
+            <RequestDetail request={shown} onUpdated={onUpdated} onBack={closeMobileDetail} />
           ) : (
             <p className="hidden h-full items-center justify-center px-6 py-16 text-center text-sm text-navy-600 lg:flex">{t('selectRequest')}</p>
           )}
@@ -669,26 +715,39 @@ export function DashboardPage() {
 
   return (
     <div className="-mt-2 sm:-mt-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* On a phone: one short line with the title and the tools, so conversations start near the top. */}
+      <div className="flex items-center justify-between gap-3 sm:items-end">
         <div className="min-w-0">
-          <p className="eyebrow">{t('navDashboard')}</p>
-          <h1 className="mt-1 font-display text-2xl text-navy-900 sm:text-3xl">{t('dashboardTitle')}</h1>
-          <p className="mt-1 text-sm text-navy-600">{t('deskSubtitleShort')}</p>
-        </div>
-        <div className="flex items-center gap-2">
+          <p className="eyebrow hidden sm:block">{t('navDashboard')}</p>
+          <h1 className="font-display text-xl text-navy-900 sm:mt-1 sm:text-3xl">{t('dashboardTitle')}</h1>
+          <p className="mt-1 hidden text-sm text-navy-600 sm:block">{t('deskSubtitleShort')}</p>
           {updatedAt && (
-            <span className="text-xs text-navy-600">
+            <p className="text-xs text-navy-600 sm:hidden">
+              {t('updatedAt')} {updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {updatedAt && (
+            <span className="hidden text-xs text-navy-600 sm:inline">
               {t('updatedAt')} {updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
-          <button type="button" className="btn-secondary px-3" onClick={() => void load(true)} disabled={refreshing || loading}>
+          <button
+            type="button"
+            className="btn-secondary px-3"
+            onClick={() => void load(true)}
+            disabled={refreshing || loading}
+            aria-label={t('refresh')}
+            title={t('refresh')}
+          >
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
-            {t('refresh')}
+            <span className="hidden sm:inline">{t('refresh')}</span>
           </button>
           {user?.role === 'admin' && (
-            <Link to="/admin" className="btn-ghost px-3">
+            <Link to="/admin" className="btn-ghost px-3" aria-label={t('navAdmin')} title={t('navAdmin')}>
               <Users className="h-4 w-4" aria-hidden="true" />
-              {t('navAdmin')}
+              <span className="hidden sm:inline">{t('navAdmin')}</span>
             </Link>
           )}
         </div>
@@ -704,7 +763,8 @@ export function DashboardPage() {
         <Spinner label={t('loading')} />
       ) : (
         <>
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          {/* The tabs below already show these counts, so on a phone the tiles are left out to save room. */}
+          <div className="mt-5 hidden grid-cols-2 gap-3 sm:grid lg:grid-cols-4">
             {stats.map((item) => {
               const Icon = item.icon;
               return (
@@ -728,7 +788,7 @@ export function DashboardPage() {
             })}
           </div>
 
-          <div className="mt-6 border-b border-blue-100" role="tablist" aria-label={t('dashboardTitle')}>
+          <div className="mt-3 border-b border-blue-100 sm:mt-6" role="tablist" aria-label={t('dashboardTitle')}>
             <div className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               {tabs.map((item) => {
                 const Icon = item.icon;
@@ -756,7 +816,7 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div id={`desk-${tab}`} role="tabpanel" className="mt-4">
+          <div id={`desk-${tab}`} role="tabpanel" className="mt-3 sm:mt-4">
             {tab === 'requests' && (
               <RequestsPanel requests={requests} filter={filter} onFilter={(next) => void chooseFilter(next)} onUpdated={onRequestUpdated} loadingClosed={loadingClosed} />
             )}

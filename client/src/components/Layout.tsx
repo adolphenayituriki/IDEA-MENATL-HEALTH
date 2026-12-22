@@ -345,7 +345,7 @@ export function Layout() {
                 title={t('breatheShort')}
               >
                 <Wind className={`h-4 w-4 transition-transform duration-300 group-hover:rotate-12 ${breatheOpen ? 'animate-pulse-slow' : ''}`} />
-                <span className="hidden lg:inline">{t('breatheShort')}</span>
+                <span className="hidden 2xl:inline">{t('breatheShort')}</span>
               </button>
 
               {breatheOpen && (
@@ -414,7 +414,7 @@ export function Layout() {
             {!isStaff && (
               <Link
                 to="/counselling"
-                className={`hidden h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-ring xl:inline-flex ${
+                className={`hidden h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-ring 2xl:inline-flex ${
                   isActive('/counselling') ? 'bg-violet-100 text-violet-800' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'
                 }`}
               >
@@ -424,6 +424,20 @@ export function Layout() {
             )}
 
             <span aria-hidden="true" className="mx-1 hidden h-6 w-px bg-blue-100 sm:block" />
+
+            {/* Staff sign in, always one click away; once signed in it opens the desk. */}
+            <Link
+              to="/dashboard"
+              title={isStaff ? t('navDashboard') : t('counsellorSignIn')}
+              aria-label={isStaff ? t('navDashboard') : t('counsellorSignIn')}
+              className={`hidden h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition focus-ring md:inline-flex xl:px-4 ${
+                isActive('/dashboard') ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-200 bg-white text-blue-700 hover:bg-blue-50'
+              }`}
+            >
+              {isStaff ? <LayoutDashboard className="h-4 w-4" aria-hidden="true" /> : <LogIn className="h-4 w-4" aria-hidden="true" />}
+              {/* Icon only between lg and xl, where the full navigation needs the room. */}
+              <span className="whitespace-nowrap lg:hidden xl:inline">{isStaff ? t('deskShort') : t('signInShort')}</span>
+            </Link>
 
             {/* Crisis help lives in Support → Crisis help, the mobile menu and the footer, not in this bar. */}
             <div className="relative">
@@ -535,12 +549,25 @@ export function Layout() {
         {mobileOpen && (
           <div id="mobile-menu" className="max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-blue-100 bg-white lg:hidden">
             <div className="page-shell py-4">
-              {!isStaff && (
-                <Link to="/counselling" className="btn-primary mb-3 w-full justify-center py-3">
-                  <HeartHandshake className="h-5 w-5" aria-hidden="true" />
-                  {t('talkToCounsellor')}
-                </Link>
-              )}
+              <div className="mb-3 grid grid-cols-2 gap-2">
+                {isStaff ? (
+                  <Link to="/dashboard" className="btn-primary col-span-2 justify-center py-3">
+                    <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+                    {t('navDashboard')}
+                  </Link>
+                ) : (
+                  <>
+                    <Link to="/counselling" className="btn-primary justify-center px-2 py-3 text-sm">
+                      <HeartHandshake className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      {t('talkToCounsellor')}
+                    </Link>
+                    <Link to="/dashboard" className="btn-secondary justify-center px-2 py-3 text-sm">
+                      <LogIn className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      {t('counsellorSignIn')}
+                    </Link>
+                  </>
+                )}
+              </div>
               <NavLink
                 to="/"
                 end
@@ -603,19 +630,6 @@ export function Layout() {
                     ))}
                   </div>
                 </div>
-
-                {!isStaff && (
-                  <div>
-                    <p className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-dusk">{t('forStaff')}</p>
-                    <NavLink
-                      to={staffSignIn.to}
-                      className={`mt-1 flex items-center gap-3 rounded-xl border border-blue-100 px-3 py-2.5 text-sm font-semibold transition ${navIdle}`}
-                    >
-                      <LogIn className="h-5 w-5 text-blue-600" aria-hidden="true" />
-                      {staffSignIn.label}
-                    </NavLink>
-                  </div>
-                )}
               </div>
 
               <div className="mt-4 flex flex-col gap-2 border-t border-blue-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
