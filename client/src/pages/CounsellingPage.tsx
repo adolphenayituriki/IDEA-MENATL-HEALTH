@@ -140,6 +140,9 @@ export function CounsellingPage() {
   const [finderOpen, setFinderOpen] = useState(false);
   const finderIssueRef = useRef<HTMLTextAreaElement>(null);
 
+  // With a conversation going, the other counsellors are folded away until asked for.
+  const [showOthers, setShowOthers] = useState(false);
+
   // Counsellor cards opened with "Read more"
   const [openProfiles, setOpenProfiles] = useState<Set<string>>(() => new Set());
   const toggleProfile = (id: string) =>
@@ -725,15 +728,58 @@ export function CounsellingPage() {
             </div>
           )}
 
-          {/* Counsellors: for people who want to choose. */}
-          {available && (
-            <section aria-labelledby="counsel-list" className="mt-10">
-              <h2 id="counsel-list" className="flex items-center gap-2 font-display text-xl font-semibold text-navy-900">
-                {t('counselChoose')}
-                <BadgeCheck className="h-5 w-5 text-green-600" aria-hidden="true" />
-              </h2>
-              <p className="mt-1 text-sm text-navy-600">{t('counselChooseText')}</p>
+          {/* Counsellors: for people who want to choose. Once a conversation has started, the list
+              folds away behind one button, so the conversation stays the focus of the page. */}
+          {available && requests.length > 0 && !showOthers && (
+            <button
+              type="button"
+              className="mt-6 flex w-full items-center gap-3 rounded-2xl border border-blue-100 bg-white p-3 text-left shadow-sm transition hover:border-blue-200 hover:bg-blue-50/40 focus-ring sm:p-4"
+              aria-expanded={false}
+              aria-controls="counsel-list-section"
+              onClick={() => setShowOthers(true)}
+            >
+              {/* A few faces, so it is clear what is behind the button. */}
+              <span className="flex shrink-0 -space-x-3">
+                {counselors.slice(0, 3).map((counselor) => (
+                  <span key={counselor.id} className="rounded-full ring-2 ring-white">
+                    <Avatar name={counselor.displayName} size="sm" photoUrl={counselor.photoUrl} />
+                  </span>
+                ))}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-navy-900">
+                  {t('counselViewOthers')}
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
+                </span>
+                <span className="block text-xs text-navy-600">{t('counselViewOthersText').replace('{count}', String(counselors.length))}</span>
+              </span>
+              <ChevronDown className="h-5 w-5 shrink-0 text-navy-500" aria-hidden="true" />
+            </button>
+          )}
 
+          {available && (requests.length === 0 || showOthers) && (
+            <section id="counsel-list-section" aria-labelledby="counsel-list" className={requests.length > 0 ? 'mt-6' : 'mt-10'}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="counsel-list" className="flex items-center gap-2 font-display text-xl font-semibold text-navy-900">
+                    {t('counselChoose')}
+                    <BadgeCheck className="h-5 w-5 text-green-600" aria-hidden="true" />
+                  </h2>
+                  <p className="mt-1 text-sm text-navy-600">{t('counselChooseText')}</p>
+                </div>
+                {requests.length > 0 && (
+                  <button
+                    type="button"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus-ring"
+                    aria-expanded
+                    aria-controls="counsel-list-section"
+                    onClick={() => setShowOthers(false)}
+                  >
+                    {t('counselHideOthers')}
+                    <ChevronDown className="h-4 w-4 rotate-180" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
 
               <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
