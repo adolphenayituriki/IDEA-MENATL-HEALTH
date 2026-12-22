@@ -7,6 +7,7 @@ import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk, explainRisk } from '../services/riskService.js';
 import { detectTopics, rankCounsellors } from '../services/counsellorMatch.js';
+import { photoUrl } from '../services/profilePhoto.js';
 import { decryptEmail, sendInBackground, sendNewCounselingRequestEmail } from '../services/mailService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
@@ -117,9 +118,34 @@ counselingRouter.get(
         bio: counselor.bio?.[language] || counselor.bio?.en || '',
         languages: counselor.languages,
         specialties: counselor.specialties,
-        responseTimeHours: counselor.responseTimeHours
+        responseTimeHours: counselor.responseTimeHours,
+        photoUrl: photoUrl(counselor._id, counselor.photoUpdatedAt)
       }))
     );
+  })
+);
+
+/**
+ * An approved counsellor's profile photo. The address carries a version (?v=), so the picture
+ * can be cached for a long time and a new photo still shows at once.
+ */
+counselingRouter.get(
+  '/counselors/:id/photo',
+  asyncHandler(async (req, res) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new ApiError(404, 'Photo not found', 'not_found');
+    const counselor = await Counselor.findOne({ _id: req.params.id, verified: true })
+      .select('+photo.data +photo.contentType')
+      .lean();
+    const data = counselor?.photo?.data;
+    const contentType = counselor?.photo?.contentType;
+    if (!data || !contentType) throw new ApiError(404, 'Photo not found', 'not_found');
+    res.set({
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=604800, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'"
+    });
+    res.send(Buffer.from(data.buffer ?? data));
   })
 );
 
@@ -365,6 +391,39 @@ counselingRouter.delete(
     const result = await CounselingRequest.deleteOne({ _id: req.params.id, ownerId: req.ownerId });
     if (result.deletedCount === 0) throw new ApiError(404, 'Request not found', 'not_found');
     res.json({ ok: true });
+  })
+);
+
+/**
+ * How many conversations are waiting for this person, for the badge in the header. Only a number:
+ * no message text, no names. Counsellors (and admins, who see the whole desk): open conversations
+ * that need their reply, the same rule as the desk's "Needs reply". Everyone else: their own open
+ * conversations where the counsellor wrote last.
+ */
+counselingRouter.get(
+  '/unread',
+  asyncHandler(async (req, res) => {
+    if (req.userRole === 'counsellor' || req.userRole === 'admin') {
+      let scope: Record<string, unknown>;
+      try {
+        scope = await counsellorScope(req);
+      } catch {
+        // A counsellor account without a profile yet has nothing waiting.
+        res.json({ role: 'staff', count: 0 });
+        return;
+      }
+      const count = await CounselingRequest.countDocuments({
+        ...scope,
+        status: { $in: OPEN_STATUSES },
+        awaitingReplyFrom: { $ne: 'user' }
+      });
+      res.json({ role: 'staff', count });
+      return;
+    }
+    const count = req.ownerId
+      ? await CounselingRequest.countDocuments({ ownerId: req.ownerId, status: { $in: OPEN_STATUSES }, awaitingReplyFrom: 'user' })
+      : 0;
+    res.json({ role: 'user', count });
   })
 );
 

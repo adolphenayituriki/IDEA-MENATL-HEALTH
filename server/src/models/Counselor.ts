@@ -14,7 +14,14 @@ const counselorSchema = new Schema(
     specialties: [String],
     verified: { type: Boolean, default: false },
     acceptingRequests: { type: Boolean, default: true },
-    responseTimeHours: { type: Number, default: 48 }
+    responseTimeHours: { type: Number, default: 48 },
+    // Profile photo, a small square made on the counsellor's device. Not loaded with the profile:
+    // it is served on its own address, and photoUpdatedAt changes that address when it changes.
+    photo: {
+      data: { type: Buffer, select: false },
+      contentType: { type: String, select: false }
+    },
+    photoUpdatedAt: { type: Date, default: null }
   },
   { timestamps: true }
 );

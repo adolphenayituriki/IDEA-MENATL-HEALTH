@@ -141,6 +141,8 @@ export interface StaffProfile {
   verified: boolean;
   acceptingRequests: boolean;
   responseTimeHours: number;
+  /** Address of the profile photo, or null when there is none. */
+  photoUrl?: string | null;
 }
 
 export interface StaffMember {
@@ -223,6 +225,8 @@ export interface Counselor {
   languages: Language[];
   specialties: string[];
   responseTimeHours: number;
+  /** Address of the profile photo, or null when there is none. */
+  photoUrl?: string | null;
 }
 
 export interface CounselingRequest {

@@ -31,7 +31,9 @@ import type {
 } from '../types';
 import type { TranslationKey } from '../i18n/translations';
 import { Alert, RiskBadge, Spinner } from '../components/ui';
+import { NEW_MESSAGE_EVENT } from '../hooks/useUnreadMessages';
 import { StaffSignIn } from '../components/StaffSignIn';
+import { MyProfileButton } from '../components/MyCounsellorProfile';
 
 const emptyQueue: ModerationQueue = { posts: [], safetyEvents: [] };
 const riskLevels: RiskLevel[] = ['low', 'moderate', 'high', 'crisis'];
@@ -626,10 +628,14 @@ export function DashboardPage() {
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load(true);
     };
+    // The header noticed a new message: show it now instead of at the next minute.
+    const onNewMessage = () => void load(true);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener(NEW_MESSAGE_EVENT, onNewMessage);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(NEW_MESSAGE_EVENT, onNewMessage);
     };
   }, [authorized, load]);
 
@@ -744,6 +750,7 @@ export function DashboardPage() {
             <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`} aria-hidden="true" />
             <span className="hidden sm:inline">{t('refresh')}</span>
           </button>
+          {user?.role === 'counsellor' && <MyProfileButton />}
           {user?.role === 'admin' && (
             <Link to="/admin" className="btn-ghost px-3" aria-label={t('navAdmin')} title={t('navAdmin')}>
               <Users className="h-4 w-4" aria-hidden="true" />

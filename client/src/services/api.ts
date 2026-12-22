@@ -126,7 +126,15 @@ export const api = {
         specialties?: string[];
         responseTimeHours?: number;
       }
-    ) => http.post<{ ok: true; role: string }>(`/staff/links/${token}/accept`, payload).then((response) => response.data)
+    ) => http.post<{ ok: true; role: string }>(`/staff/links/${token}/accept`, payload).then((response) => response.data),
+    /** The signed-in counsellor's own profile: what people see before they write. */
+    myProfile: () => http.get<StaffProfile>('/staff/me/profile').then((response) => response.data),
+    updateMyProfile: (
+      payload: Partial<Pick<StaffProfile, 'displayName' | 'title' | 'bio' | 'languages' | 'specialties' | 'responseTimeHours' | 'acceptingRequests'>>
+    ) => http.patch<StaffProfile>('/staff/me/profile', payload).then((response) => response.data),
+    /** A small square picture as a data URL (see utils/resizeImage). */
+    uploadMyPhoto: (image: string) => http.put<StaffProfile>('/staff/me/photo', { image }).then((response) => response.data),
+    removeMyPhoto: () => http.delete<StaffProfile>('/staff/me/photo').then((response) => response.data)
   },
   auth: {
     me: () => http.get<AuthUser>('/auth/me').then((response) => response.data),
@@ -242,6 +250,8 @@ export const api = {
         )
         .then((response) => response.data),
     remove: (id: string) => http.delete(`/counseling/requests/${id}`).then((response) => response.data),
+    /** Only a number for the header badge: conversations waiting for this person. */
+    unread: () => http.get<{ role: 'staff' | 'user'; count: number }>('/counseling/unread').then((response) => response.data),
     inbox: (status?: 'all') =>
       http.get<CounselingRequest[]>('/counseling/inbox', { params: { status } }).then((response) => response.data),
     respond: (id: string, payload: { status?: 'accepted' | 'declined' | 'completed'; response?: string }) =>

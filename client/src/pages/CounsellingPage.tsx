@@ -25,6 +25,7 @@ import { RiskReason } from '../components/RiskReason';
 import { CrisisContactCards } from '../components/CrisisContactCards';
 import { Flag } from '../components/LanguageToggle';
 import { SaveHistoryButton, useSaveHistory } from '../context/SaveHistoryContext';
+import { NEW_MESSAGE_EVENT } from '../hooks/useUnreadMessages';
 
 type Urgency = 'low' | 'medium' | 'high';
 
@@ -83,8 +84,21 @@ function toneFor(name: string) {
   return AVATAR_TONES[sum % AVATAR_TONES.length];
 }
 
-function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+/** The counsellor's photo when they added one; otherwise their initials on a calm colour. */
+function Avatar({ name, size = 'md', photoUrl }: { name: string; size?: 'sm' | 'md' | 'lg'; photoUrl?: string | null }) {
   const box = size === 'lg' ? 'h-14 w-14 text-lg' : size === 'sm' ? 'h-10 w-10 text-sm' : 'h-12 w-12 text-base';
+  const [broken, setBroken] = useState(false);
+  if (photoUrl && !broken) {
+    return (
+      <img
+        src={photoUrl}
+        alt=""
+        loading="lazy"
+        onError={() => setBroken(true)}
+        className={`shrink-0 rounded-full object-cover shadow-sm ring-2 ring-white ${box}`}
+      />
+    );
+  }
   return (
     <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-sm ${box} ${toneFor(name)}`}>
       {initials(name) || '•'}
@@ -173,10 +187,14 @@ export function CounsellingPage() {
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load(true);
     };
+    // The header noticed a new reply: show it now instead of at the next minute.
+    const onNewMessage = () => void load(true);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener(NEW_MESSAGE_EVENT, onNewMessage);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(NEW_MESSAGE_EVENT, onNewMessage);
     };
   }, [load]);
 
@@ -433,7 +451,7 @@ export function CounsellingPage() {
               style={{ animationDelay: `${index * 80}ms` }}
             >
               <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                <Avatar name={counselor.displayName} size="sm" />
+                <Avatar name={counselor.displayName} size="sm" photoUrl={counselor.photoUrl} />
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-navy-900">
                     {counselor.displayName}
@@ -596,7 +614,7 @@ export function CounsellingPage() {
                         aria-controls={`conversation-${request.id}`}
                         onClick={() => setExpanded(isExpanded ? null : request.id)}
                       >
-                        <Avatar name={name} size="sm" />
+                        <Avatar name={name} size="sm" photoUrl={counselors.find((item) => item.id === request.counselorId)?.photoUrl} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate font-semibold text-navy-900">{name}</span>
@@ -727,7 +745,7 @@ export function CounsellingPage() {
                   return (
                     <li key={counselor.id} className="flex flex-col rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
                       <div className="flex items-center gap-3">
-                        <Avatar name={counselor.displayName} size="lg" />
+                        <Avatar name={counselor.displayName} size="lg" photoUrl={counselor.photoUrl} />
                         <div className="min-w-0 flex-1">
                           <h3 className="flex items-center gap-1.5 font-semibold text-navy-900">
                             <span className="truncate">{counselor.displayName}</span>
@@ -911,7 +929,7 @@ export function CounsellingPage() {
               {/* Who the message goes to, as one slim row. */}
               <div className="flex items-center gap-2.5 rounded-xl bg-blue-50/70 px-3 py-2">
                 {selected ? (
-                  <Avatar name={selected.displayName} size="sm" />
+                  <Avatar name={selected.displayName} size="sm" photoUrl={selected.photoUrl} />
                 ) : (
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-700 to-navy-800 text-gold-300">
                     <Sparkles className="h-4 w-4" aria-hidden="true" />

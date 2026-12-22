@@ -38,6 +38,8 @@ import { LockScreen } from './PrivateKey';
 import { LanguageToggle } from './LanguageToggle';
 import { InstallApp, OfflineBanner, WakingBanner } from './PwaBits';
 import { PageErrorBoundary } from './PageErrorBoundary';
+import { NewMessageToast } from './NewMessageToast';
+import { useTitleCount, useUnreadMessages } from '../hooks/useUnreadMessages';
 
 interface NavItem {
   to: string;
@@ -66,10 +68,36 @@ const navActive = 'bg-blue-50 text-blue-700';
 const navTopActive =
   "bg-blue-50 font-bold text-blue-700 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-blue-600 after:content-['']";
 
+/** Small red number next to a menu item: how many conversations are waiting. */
+function CountPill({ count, label }: { count: number; label: string }) {
+  return (
+    <span className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">
+      {count > 9 ? '9+' : count}
+      <span className="sr-only"> · {label.replace('{count}', String(count))}</span>
+    </span>
+  );
+}
+
 export function Layout() {
   const { t } = useLanguage();
   const { user, lock } = useAuth();
   const location = useLocation();
+
+  // Messages waiting for this person: a badge on the account button, a number in the tab title,
+  // and a short note when a new one arrives. Not checked while the device is locked.
+  const inbox = useUnreadMessages(Boolean(user && !user.locked));
+  useTitleCount(inbox.count);
+  const inboxPath = inbox.role === 'staff' ? '/dashboard' : '/counselling';
+  const { refresh: refreshInbox, fresh: inboxFresh, dismiss: dismissInbox } = inbox;
+  // Moving between pages (for example after answering) updates the badge straight away.
+  useEffect(() => {
+    void refreshInbox();
+  }, [location.pathname, refreshInbox]);
+  // Already looking at the conversations: that page reloads itself, so no note is needed.
+  const onInboxPage = location.pathname === inboxPath;
+  useEffect(() => {
+    if (inboxFresh && onInboxPage) dismissInbox();
+  }, [inboxFresh, onInboxPage, dismissInbox]);
   const headerRef = useRef<HTMLElement>(null);
   const hoverOpenedAt = useRef(0);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -420,13 +448,13 @@ export function Layout() {
             <div className="relative">
               <button
                 type="button"
-                className={`flex h-10 w-10 items-center justify-center rounded-full border text-sm font-bold text-blue-700 transition focus-ring ${
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full border text-sm font-bold text-blue-700 transition focus-ring ${
                   openMenu === 'user' || accountLinks.some((item) => isActive(item.to))
                     ? 'border-blue-200 bg-blue-50'
                     : 'border-blue-100 bg-white hover:bg-blue-50'
                 }`}
                 onClick={() => toggleMenu('user')}
-                aria-label={t('navAccount')}
+                aria-label={inbox.count > 0 ? `${t('navAccount')} · ${t('unreadCount').replace('{count}', String(inbox.count))}` : t('navAccount')}
                 aria-expanded={openMenu === 'user'}
                 aria-controls="nav-menu-user"
               >
@@ -434,6 +462,14 @@ export function Layout() {
                   <KeyRound className="h-5 w-5" aria-hidden="true" />
                 ) : (
                   <UserRound className="h-5 w-5" aria-hidden="true" />
+                )}
+                {inbox.count > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white ring-2 ring-white"
+                  >
+                    {inbox.count > 9 ? '9+' : inbox.count}
+                  </span>
                 )}
               </button>
 
@@ -466,6 +502,7 @@ export function Layout() {
                         <Link to="/counselling" onClick={() => setOpenMenu(null)} className="btn-primary w-full justify-center">
                           <HeartHandshake className="h-4 w-4" aria-hidden="true" />
                           {t('talkToCounsellor')}
+                          {inbox.count > 0 && <CountPill count={inbox.count} label={t('unreadCount')} />}
                         </Link>
                         <Link to={staffSignIn.to} onClick={() => setOpenMenu(null)} className="btn-secondary w-full justify-center">
                           <LogIn className="h-4 w-4" aria-hidden="true" />
@@ -498,6 +535,7 @@ export function Layout() {
                         >
                           <item.icon className="h-4 w-4 text-blue-600" aria-hidden="true" />
                           {item.label}
+                          {item.to === '/dashboard' && inbox.count > 0 && <CountPill count={inbox.count} label={t('unreadCount')} />}
                         </NavLink>
                       ))}
                     </div>
@@ -531,12 +569,14 @@ export function Layout() {
                   <Link to="/dashboard" className="btn-primary col-span-2 justify-center py-3">
                     <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
                     {t('navDashboard')}
+                    {inbox.count > 0 && <CountPill count={inbox.count} label={t('unreadCount')} />}
                   </Link>
                 ) : (
                   <>
                     <Link to="/counselling" className="btn-primary justify-center px-2 py-3 text-sm">
                       <HeartHandshake className="h-5 w-5 shrink-0" aria-hidden="true" />
                       {t('talkToCounsellor')}
+                      {inbox.count > 0 && <CountPill count={inbox.count} label={t('unreadCount')} />}
                     </Link>
                     <Link to="/dashboard" className="btn-secondary justify-center px-2 py-3 text-sm">
                       <LogIn className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -758,6 +798,7 @@ export function Layout() {
       )}
 
       <CrisisDialog open={crisisOpen} onClose={() => setCrisisOpen(false)} />
+      {inboxFresh && !onInboxPage && <NewMessageToast role={inbox.role} onClose={dismissInbox} />}
     </div>
   );
 }

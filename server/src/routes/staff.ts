@@ -30,6 +30,7 @@ import {
   staffPasswordProblems
 } from '../services/staffService.js';
 import { encrypt, hashEmail, randomId } from '../utils/crypto.js';
+import { parsePhotoDataUrl, photoUrl } from '../services/profilePhoto.js';
 
 /** The admin's tools: invite counsellors, approve them, edit their profiles, pause access. */
 export const adminRouter = Router();
@@ -97,6 +98,33 @@ function serializeInvite(invite: {
   };
 }
 
+/** A counsellor's profile as the admin page and the counsellor's own profile form see it. */
+function serializeProfile(profile: {
+  _id: unknown;
+  displayName: string;
+  title: string;
+  bio?: { en?: string | null; rw?: string | null } | null;
+  languages: string[];
+  specialties: string[];
+  verified: boolean;
+  acceptingRequests: boolean;
+  responseTimeHours: number;
+  photoUpdatedAt?: Date | null;
+}) {
+  return {
+    id: String(profile._id),
+    displayName: profile.displayName,
+    title: profile.title,
+    bio: { en: profile.bio?.en ?? '', rw: profile.bio?.rw ?? '' },
+    languages: profile.languages,
+    specialties: profile.specialties,
+    verified: profile.verified,
+    acceptingRequests: profile.acceptingRequests,
+    responseTimeHours: profile.responseTimeHours,
+    photoUrl: photoUrl(profile._id, profile.photoUpdatedAt)
+  };
+}
+
 /** A counsellor account by its public id; admins are never changed here. */
 async function findCounsellor(userId: string) {
   const user = await User.findOne({ publicId: userId, deletedAt: null });
@@ -130,19 +158,7 @@ adminRouter.get(
           createdAt: user.createdAt,
           lastSeenAt: user.lastSeenAt,
           openRequests: profile ? (openByProfile.get(String(profile._id)) ?? 0) : 0,
-          profile: profile
-            ? {
-                id: String(profile._id),
-                displayName: profile.displayName,
-                title: profile.title,
-                bio: { en: profile.bio?.en ?? '', rw: profile.bio?.rw ?? '' },
-                languages: profile.languages,
-                specialties: profile.specialties,
-                verified: profile.verified,
-                acceptingRequests: profile.acceptingRequests,
-                responseTimeHours: profile.responseTimeHours
-              }
-            : null
+          profile: profile ? serializeProfile(profile) : null
         };
       }),
       invites: invites.map(serializeInvite)
@@ -286,6 +302,79 @@ adminRouter.post(
       emailConfigured: mailConfigured(),
       emailReason: mail.sent ? undefined : mail.reason
     });
+  })
+);
+
+// ---- A counsellor's own profile: what people see before they write to them ----
+
+/**
+ * What a counsellor may change about themselves. Approval ("verified") stays with the admin,
+ * so a counsellor can never make themselves visible without being checked.
+ */
+const ownProfileSchema = z.object({ ...profileFields, acceptingRequests: z.boolean() }).partial();
+const photoSchema = z.object({ image: z.string().min(20).max(100_000) });
+
+/** The signed-in counsellor's profile document. */
+async function ownProfile(req: { userId?: string }) {
+  const user = req.userId ? await User.findOne({ publicId: req.userId, deletedAt: null, disabledAt: null }) : null;
+  const profile = user ? await Counselor.findOne({ userId: user._id }) : null;
+  if (!profile) throw new ApiError(404, 'No counsellor profile is linked to this account.', 'no_profile');
+  return profile;
+}
+
+staffRouter.get(
+  '/me/profile',
+  requireRole('counsellor'),
+  asyncHandler(async (req, res) => {
+    res.json(serializeProfile(await ownProfile(req)));
+  })
+);
+
+staffRouter.patch(
+  '/me/profile',
+  requireRole('counsellor'),
+  validateBody(ownProfileSchema),
+  asyncHandler(async (req, res) => {
+    const update = req.body as z.infer<typeof ownProfileSchema>;
+    if (Object.keys(update).length === 0) throw new ApiError(400, 'Nothing to change.', 'empty_update');
+    const profile = await ownProfile(req);
+    // An approved counsellor is shown to people, so the bio cannot be emptied in both languages.
+    const nextBio = update.bio ?? { en: profile.bio?.en ?? '', rw: profile.bio?.rw ?? '' };
+    if (profile.verified && !(nextBio.en.trim() || nextBio.rw.trim())) {
+      throw new ApiError(400, 'Keep a short bio, so people know who they are writing to.', 'bio_required');
+    }
+    profile.set(update);
+    await profile.save();
+    res.json(serializeProfile(profile));
+  })
+);
+
+staffRouter.put(
+  '/me/photo',
+  requireRole('counsellor'),
+  validateBody(photoSchema),
+  asyncHandler(async (req, res) => {
+    const parsed = parsePhotoDataUrl((req.body as z.infer<typeof photoSchema>).image);
+    if ('problem' in parsed) {
+      throw parsed.problem === 'too_large'
+        ? new ApiError(413, 'This picture is too large. Please choose a smaller one.', 'photo_too_large')
+        : new ApiError(400, 'Please choose a JPEG, PNG or WebP picture.', 'photo_invalid');
+    }
+    const profile = await ownProfile(req);
+    profile.set({ photo: { data: parsed.data, contentType: parsed.contentType }, photoUpdatedAt: new Date() });
+    await profile.save();
+    res.json(serializeProfile(profile));
+  })
+);
+
+staffRouter.delete(
+  '/me/photo',
+  requireRole('counsellor'),
+  asyncHandler(async (req, res) => {
+    const profile = await ownProfile(req);
+    profile.set({ photo: { data: undefined, contentType: undefined }, photoUpdatedAt: null });
+    await profile.save();
+    res.json(serializeProfile(profile));
   })
 );
 
