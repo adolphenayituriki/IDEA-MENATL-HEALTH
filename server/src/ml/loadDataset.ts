@@ -15,6 +15,8 @@ import { riskLevels } from './model.js';
  *
  * Never point this at real user conversations or journal entries without
  * authorisation and ethical approval (see the project's data-scope section).
+ * The only route for real messages is "Help Urumuri learn": people opt in, the text is
+ * de-identified, and `npm run export-learning` writes the counsellor-reviewed ones.
  */
 export function loadDataset(options: { externalPath?: string; externalOnly?: boolean } = {}): {
   examples: TrainingExample[];

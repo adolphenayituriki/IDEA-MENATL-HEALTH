@@ -11,6 +11,7 @@ import type {
   ChatSession,
   Community,
   CommunityPost,
+  AdminReports,
   Consent,
   CounselingRequest,
   Counselor,
@@ -111,7 +112,9 @@ export const api = {
     updateCommunity: (id: string, payload: Partial<CommunityInput>) =>
       http.patch<AdminCommunity>(`/admin/communities/${id}`, payload).then((response) => response.data),
     deleteCommunity: (id: string) =>
-      http.delete<{ ok: true; deletedPosts: number }>(`/admin/communities/${id}`).then((response) => response.data)
+      http.delete<{ ok: true; deletedPosts: number }>(`/admin/communities/${id}`).then((response) => response.data),
+    /** Counts only: usage, counselling, safety, AI quality and the learning dataset. */
+    reports: (days: number) => http.get<AdminReports>('/admin/reports', { params: { days } }).then((response) => response.data)
   },
   staff: {
     link: (token: string) => http.get<StaffLink>(`/staff/links/${token}`).then((response) => response.data),
@@ -168,7 +171,10 @@ export const api = {
           sessionTitle?: string;
         }>(`/chat/sessions/${id}/messages`, payload)
         .then((response) => response.data),
-    remove: (id: string) => http.delete(`/chat/sessions/${id}`).then((response) => response.data)
+    remove: (id: string) => http.delete(`/chat/sessions/${id}`).then((response) => response.data),
+    /** "Did this reply help?" on a companion reply; null clears the answer. */
+    rateReply: (messageId: string, helpful: boolean | null) =>
+      http.patch<{ id: string; helpful: boolean | null }>(`/chat/messages/${messageId}/feedback`, { helpful }).then((response) => response.data)
   },
   journal: {
     prompts: (language: Language) =>
@@ -255,7 +261,10 @@ export const api = {
     inbox: (status?: 'all') =>
       http.get<CounselingRequest[]>('/counseling/inbox', { params: { status } }).then((response) => response.data),
     respond: (id: string, payload: { status?: 'accepted' | 'declined' | 'completed'; response?: string }) =>
-      http.patch<CounselingRequest>(`/counseling/requests/${id}/respond`, payload).then((response) => response.data)
+      http.patch<CounselingRequest>(`/counseling/requests/${id}/respond`, payload).then((response) => response.data),
+    /** The counsellor's view of the AI's risk level for a conversation. */
+    riskReview: (id: string, level: RiskLevel) =>
+      http.patch<CounselingRequest>(`/counseling/requests/${id}/risk-review`, { level }).then((response) => response.data)
   },
   crisis: {
     // Crisis numbers must always show: with no signal or a sleeping server, use the built-in copy.
@@ -271,8 +280,8 @@ export const api = {
   },
   privacy: {
     consent: () => http.get<{ consent: Consent | null }>('/privacy/consent').then((response) => response.data),
-    saveConsent: (payload: { version: string; analyticsOptIn: boolean; emergencyUnderstanding: boolean }) =>
-      http.post<{ consent: Consent }>('/privacy/consent', payload).then((response) => response.data),
+    saveConsent: (payload: { version: string; analyticsOptIn: boolean; learningOptIn?: boolean; emergencyUnderstanding: boolean }) =>
+      http.post<{ consent: Consent; removedSamples?: number }>('/privacy/consent', payload).then((response) => response.data),
     exportData: async () => {
       const response = await http.get('/privacy/export', { responseType: 'blob' });
       const url = URL.createObjectURL(new Blob([response.data]));

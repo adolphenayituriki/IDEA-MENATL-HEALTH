@@ -52,6 +52,8 @@ export interface ChatMessage {
   provider?: 'local' | 'openai' | 'gemini';
   suggestions?: string[];
   safetyNotice?: string | null;
+  /** The person's answer to "Did this reply help?" (assistant messages only). */
+  helpful?: boolean | null;
 }
 
 export interface CrisisContact {
@@ -240,6 +242,8 @@ export interface CounselingRequest {
   thread: CounselingThreadMessage[];
   awaitingReplyFrom: 'user' | 'counsellor' | null;
   counselorId: string | null;
+  /** Desk only: the counsellor's view of the AI's risk level. */
+  riskReview?: { aiLevel: RiskLevel; level: RiskLevel; reviewedAt: string } | null;
   createdAt?: string;
   lastActivityAt?: string;
 }
@@ -257,6 +261,7 @@ export interface Consent {
   version: string;
   acceptedAt: string;
   analyticsOptIn: boolean;
+  learningOptIn?: boolean;
   emergencyUnderstanding: boolean;
 }
 
@@ -396,4 +401,69 @@ export interface Metrics {
   openSafetyReviews: number;
   feedbackResponses: number;
   averageSusScore: number | null;
+}
+
+type LevelCounts = Record<RiskLevel, number>;
+
+/** GET /api/admin/reports: numbers only, never anyone's words. */
+export interface AdminReports {
+  generatedAt: string;
+  days: number;
+  since: string;
+  usage: {
+    activePeople: number;
+    newConversations: number;
+    chatMessages: number;
+    counsellingRequests: number;
+    moodCheckIns: number;
+    journalEntries: number;
+    activity: Array<{ date: string; chatMessages: number; counsellingRequests: number; moodCheckIns: number }>;
+  };
+  counselling: {
+    byStatus: Record<'pending' | 'accepted' | 'declined' | 'completed', number>;
+    byUrgency: Record<'low' | 'medium' | 'high', number>;
+    byLanguage: Record<Language, number>;
+    byRisk: LevelCounts;
+    topics: Array<{ topic: string; count: number }>;
+    waitingForReplyNow: number;
+    replied: number;
+    medianFirstReplyHours: number | null;
+    repliedWithin24h: number;
+  };
+  safety: { chatRisk: LevelCounts; safetyEvents: LevelCounts };
+  ai: {
+    deployedModelVersion: string;
+    counsellorReview: {
+      reviewed: number;
+      agreed: number;
+      aiTooLow: number;
+      aiTooHigh: number;
+      agreementRate: number | null;
+      tooLowRate: number | null;
+      matrix: Record<RiskLevel, LevelCounts>;
+      agreementByLanguage: Record<Language, number | null>;
+    };
+    replyFeedback: { yes: number; no: number; byLanguage: Record<Language, { yes: number; no: number }> };
+    offlineEvaluation: {
+      generatedAt: string | null;
+      method: string | null;
+      examples: number | null;
+      byLanguage: Record<Language, number> | null;
+      accuracy: number | null;
+      macroF1: number | null;
+      crisisRecall: number | null;
+      highRecall: number | null;
+    } | null;
+  };
+  learning: {
+    consentGiven: number;
+    learningOptIn: number;
+    analyticsOptIn: number;
+    samples: number;
+    bySource: Record<'chat' | 'counselling', number>;
+    byLanguage: Record<Language, number>;
+    labelled: number;
+    labelledByLevel: LevelCounts;
+    withReplyRating: number;
+  };
 }

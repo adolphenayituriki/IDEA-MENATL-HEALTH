@@ -20,6 +20,14 @@ const counselingRequestSchema = new Schema(
       level: { type: String, enum: ['low', 'moderate', 'high', 'crisis'], default: 'low' },
       score: { type: Number, default: 0 }
     },
+    // Topic words found in the opening message (no text), for the admin's topic counts.
+    topics: { type: [String], default: [] },
+    // The counsellor's view of the AI's risk level for this conversation (feeds the model reports).
+    riskReview: {
+      aiLevel: { type: String, enum: ['low', 'moderate', 'high', 'crisis', null], default: null },
+      level: { type: String, enum: ['low', 'moderate', 'high', 'crisis', null], default: null },
+      reviewedAt: { type: Date, default: null }
+    },
     // Legacy single response (kept readable for requests created before threads existed).
     responseCiphertext: { type: Schema.Types.Mixed, default: null },
     // Asynchronous conversation after the opening message, encrypted per message.

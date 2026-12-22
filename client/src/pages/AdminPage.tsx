@@ -26,6 +26,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { api, getApiError } from '../services/api';
 import { CrisisContactsManager } from '../components/admin/CrisisContactsManager';
 import { CommunitiesManager } from '../components/admin/CommunitiesManager';
+import { AdminReportsPanel } from '../components/admin/AdminReportsPanel';
 import { LanguageChoice, ProfileFields, splitTopics, toProfileForm, type ProfileForm } from '../components/StaffProfileFields';
 import type { Language, StaffInvite, StaffMember } from '../types';
 
@@ -35,8 +36,8 @@ export function staffLinkUrl(token: string, language: Language): string {
 }
 
 type Status = 'admin' | 'paused' | 'waiting' | 'active' | 'notTaking';
-type Tab = 'counsellors' | 'contacts' | 'groups';
-const TABS: Tab[] = ['counsellors', 'contacts', 'groups'];
+type Tab = 'counsellors' | 'reports' | 'contacts' | 'groups';
+const TABS: Tab[] = ['counsellors', 'reports', 'contacts', 'groups'];
 
 interface Removal {
   member: StaffMember;
@@ -325,7 +326,8 @@ export function AdminPage() {
       <div className="-mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <div className="flex min-w-max gap-1 border-b border-blue-100" role="tablist" aria-label={t('navAdmin')}>
           {TABS.map((key) => {
-            const label = key === 'counsellors' ? t('counsellorsTitle') : key === 'contacts' ? t('adminTabContacts') : t('adminTabGroups');
+            const label =
+              key === 'counsellors' ? t('counsellorsTitle') : key === 'reports' ? t('adminTabReports') : key === 'contacts' ? t('adminTabContacts') : t('adminTabGroups');
             const selected = tab === key;
             return (
               <button
@@ -348,7 +350,9 @@ export function AdminPage() {
       </div>
 
       <div id="admin-tab-panel" role="tabpanel" aria-labelledby={`admin-tab-${tab}`}>
-      {tab === 'contacts' ? (
+      {tab === 'reports' ? (
+        <AdminReportsPanel />
+      ) : tab === 'contacts' ? (
         <CrisisContactsManager />
       ) : tab === 'groups' ? (
         <CommunitiesManager />

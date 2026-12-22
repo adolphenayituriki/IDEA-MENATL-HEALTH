@@ -23,6 +23,7 @@ export function ConsentGate() {
   const [loaded, setLoaded] = useState(false);
   const [emergency, setEmergency] = useState(false);
   const [analytics, setAnalytics] = useState(false);
+  const [learning, setLearning] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -47,6 +48,7 @@ export function ConsentGate() {
         if (consent) {
           setEmergency(consent.emergencyUnderstanding);
           setAnalytics(consent.analyticsOptIn);
+          setLearning(Boolean(consent.learningOptIn));
           setPrivacy(true);
         }
       })
@@ -83,9 +85,10 @@ export function ConsentGate() {
       await api.privacy.saveConsent({
         version: '2026-12-04',
         analyticsOptIn: analytics,
+        learningOptIn: learning,
         emergencyUnderstanding: emergency
       });
-      await api.research.track({ event: 'consent_given', language, meta: { analytics } });
+      await api.research.track({ event: 'consent_given', language, meta: { analytics, learning } });
       setAccepted(true);
     } catch {
       setError(t('errorGeneric'));
@@ -117,6 +120,15 @@ export function ConsentGate() {
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-white p-3 text-sm leading-relaxed">
           <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={analytics} onChange={(event) => setAnalytics(event.target.checked)} />
           <span>{t('consentAnalytics')}</span>
+        </label>
+
+        {/* Optional and off unless chosen: helping the AI learn is never a condition for help. */}
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-100 bg-white p-3 text-sm leading-relaxed">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={learning} onChange={(event) => setLearning(event.target.checked)} />
+          <span>
+            <span className="block font-medium text-ink">{t('learningOptIn')}</span>
+            <span className="mt-0.5 block text-xs text-dusk">{t('learningOptInShort')}</span>
+          </span>
         </label>
 
         {error && <p className="text-sm font-medium text-clay-700">{error}</p>}

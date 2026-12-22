@@ -8,6 +8,7 @@ import { Post } from '../models/Post.js';
 import { ResearchEvent } from '../models/ResearchEvent.js';
 import { SafetyEvent } from '../models/SafetyEvent.js';
 import { Feedback } from '../models/Feedback.js';
+import { moveDonations, withdrawLearning } from './learningService.js';
 
 type OneEachModel = typeof Consent | typeof Feedback | typeof MoodEntry;
 
@@ -38,6 +39,7 @@ export async function migrateOwnerData(fromOwnerId: string, toOwnerId: string): 
   await Post.updateMany({ reportedBy: fromOwnerId }, { $addToSet: { reportedBy: toOwnerId } });
   await Post.updateMany({ reportedBy: fromOwnerId }, { $pull: { reportedBy: fromOwnerId } });
   await Promise.all([
+    moveDonations(fromOwnerId, toOwnerId),
     ChatSession.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
     Message.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
     JournalEntry.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
@@ -56,6 +58,7 @@ export async function deleteOwnerData(ownerId: string): Promise<void> {
   await Post.updateMany({ reactedBy: ownerId }, { $pull: { reactedBy: ownerId }, $inc: { reactions: -1 } });
   await Post.updateMany({ reportedBy: ownerId }, { $pull: { reportedBy: ownerId } });
   await Promise.all([
+    withdrawLearning(ownerId),
     ChatSession.deleteMany({ ownerId }),
     Message.deleteMany({ ownerId }),
     JournalEntry.deleteMany({ ownerId }),

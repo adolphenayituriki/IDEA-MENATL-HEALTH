@@ -6,6 +6,8 @@ const consentSchema = new Schema(
     version: { type: String, required: true },
     acceptedAt: { type: Date, required: true },
     analyticsOptIn: { type: Boolean, default: false },
+    // "Help Urumuri learn": donate de-identified messages to improve the AI. Off unless chosen.
+    learningOptIn: { type: Boolean, default: false },
     emergencyUnderstanding: { type: Boolean, default: true }
   },
   { timestamps: true }

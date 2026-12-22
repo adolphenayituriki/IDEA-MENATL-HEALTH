@@ -79,6 +79,84 @@ function latestText(request: CounselingRequest): { author: 'user' | 'counsellor'
 
 // ---------- counselling requests ----------
 
+/**
+ * "The AI rated this X. Is that right?" One tap. The answer measures the AI against counsellors
+ * (admin reports) and, only if the person chose "Help Urumuri learn", labels their donated message.
+ */
+function RiskReview({ request, onUpdated }: { request: CounselingRequest; onUpdated: (next: CounselingRequest) => void }) {
+  const { t } = useLanguage();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const aiLevel = request.risk.level;
+  // A later message can change the AI's level; then the earlier review no longer answers it.
+  const review = request.riskReview && request.riskReview.aiLevel === aiLevel ? request.riskReview : null;
+
+  useEffect(() => setChanging(false), [request.id]);
+
+  const save = async (level: RiskLevel) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      onUpdated(await api.counseling.riskReview(request.id, level));
+      setChanging(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-lg bg-blue-50/70 px-2 py-1.5 text-xs text-navy-700">
+      <span className="font-semibold">{t('riskReviewAi')}</span>
+      <RiskBadge level={aiLevel} />
+      {review && !changing ? (
+        <>
+          <span className="inline-flex items-center gap-1 font-semibold text-navy-800">
+            <Check className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
+            {review.level === aiLevel ? t('riskReviewAgreed') : `${t('riskReviewYours')}: ${t(riskKeys[review.level])}`}
+          </span>
+          <button type="button" className="rounded px-1.5 py-1 font-semibold text-blue-700 underline-offset-2 hover:underline focus-ring" onClick={() => setChanging(true)}>
+            {t('riskReviewChange')}
+          </button>
+        </>
+      ) : (
+        <>
+          <span>{t('riskReviewQuestion')}</span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void save(aiLevel)}
+            className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-blue-200 bg-white px-2.5 font-semibold text-blue-700 transition hover:bg-blue-50 focus-ring disabled:opacity-50"
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('riskReviewRight')}
+          </button>
+          <label className="sr-only" htmlFor={`risk-review-${request.id}`}>{t('riskReviewOther')}</label>
+          <select
+            id={`risk-review-${request.id}`}
+            disabled={busy}
+            value=""
+            onChange={(event) => event.target.value && void save(event.target.value as RiskLevel)}
+            className="min-h-[32px] rounded-full border border-blue-200 bg-white px-2 font-semibold text-navy-800 focus-ring disabled:opacity-50"
+          >
+            <option value="">{t('riskReviewOther')}</option>
+            {riskLevels
+              .filter((level) => level !== aiLevel)
+              .map((level) => (
+                <option key={level} value={level}>
+                  {t(riskKeys[level])}
+                </option>
+              ))}
+          </select>
+        </>
+      )}
+      {failed && <span className="font-semibold text-rose-700">{t('errorGeneric')}</span>}
+    </div>
+  );
+}
+
 function RequestRow({ request, selected, onSelect }: { request: CounselingRequest; selected: boolean; onSelect: () => void }) {
   const { t } = useLanguage();
   const latest = latestText(request);
@@ -187,7 +265,7 @@ function RequestDetail({
           </button>
           <div className="min-w-0 flex-1 pt-1 lg:pt-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <RiskBadge level={request.risk.level} />
+              {/* The risk level shows below, labelled as the AI's, with the counsellor's review. */}
               <span
                 className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                   request.urgency === 'high' ? 'bg-rose-100 text-rose-800' : 'border border-blue-100 bg-white text-navy-700'
@@ -211,6 +289,7 @@ function RequestDetail({
             </p>
           </div>
         </div>
+        <RiskReview request={request} onUpdated={onUpdated} />
         {open && (
           <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label={t('moreRequestActions')}>
             {request.status === 'pending' && (

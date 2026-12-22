@@ -6,8 +6,9 @@ import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk, explainRisk } from '../services/riskService.js';
-import { detectTopics, rankCounsellors } from '../services/counsellorMatch.js';
+import { detectTopics, rankCounsellors, topicsFromText } from '../services/counsellorMatch.js';
 import { photoUrl } from '../services/profilePhoto.js';
+import { donateSample, labelConversation } from '../services/learningService.js';
 import { decryptEmail, sendInBackground, sendNewCounselingRequestEmail } from '../services/mailService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
@@ -63,7 +64,7 @@ function notifyCounsellor(counselorId: unknown, urgency: 'low' | 'medium' | 'hig
   });
 }
 
-function serializeRequest(request: any) {
+function serializeRequest(request: any, options: { staff?: boolean } = {}) {
   const thread: Array<{ id: string; author: 'user' | 'counsellor'; text: string; createdAt: Date }> = [];
   if (request.responseCiphertext) {
     thread.push({
@@ -88,6 +89,10 @@ function serializeRequest(request: any) {
     thread,
     awaitingReplyFrom: request.awaitingReplyFrom ?? null,
     counselorId: request.counselorId ? String(request.counselorId) : null,
+    // Only the counselling desk sees the counsellor's view of the risk level.
+    riskReview: options.staff && request.riskReview?.reviewedAt
+      ? { aiLevel: request.riskReview.aiLevel, level: request.riskReview.level, reviewedAt: request.riskReview.reviewedAt }
+      : null,
     createdAt: request.createdAt,
     lastActivityAt: request.lastActivityAt || request.updatedAt,
     resolvedAt: request.resolvedAt
@@ -260,7 +265,17 @@ counselingRouter.post(
       urgency: assessment.level === 'crisis' || assessment.level === 'high' ? 'high' : req.body.urgency,
       ciphertext: encrypt(req.body.message),
       contactPreference: 'in_app',
-      risk: { level: assessment.level, score: assessment.score }
+      risk: { level: assessment.level, score: assessment.score },
+      topics: topicsFromText(req.body.message)
+    });
+
+    await donateSample({
+      ownerId: req.ownerId,
+      text: req.body.message,
+      language: req.body.language,
+      source: 'counselling',
+      conversationId: String(request._id),
+      risk: assessment
     });
 
     if (assessment.level !== 'low') {
@@ -312,7 +327,7 @@ counselingRouter.get(
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();
-    res.json(requests.map(serializeRequest));
+    res.json(requests.map((request) => serializeRequest(request)));
   })
 );
 
@@ -342,6 +357,15 @@ counselingRouter.post(
       }
     }
     await request.save();
+
+    await donateSample({
+      ownerId: req.ownerId,
+      text: req.body.text,
+      language: request.language,
+      source: 'counselling',
+      conversationId: String(request._id),
+      risk: assessment
+    });
 
     if (assessment.level !== 'low') {
       await SafetyEvent.create({
@@ -443,7 +467,7 @@ counselingRouter.get(
         (urgencyRank[first.urgency] ?? 3) - (urgencyRank[second.urgency] ?? 3) ||
         Number(second.awaitingReplyFrom === 'counsellor') - Number(first.awaitingReplyFrom === 'counsellor')
     );
-    res.json(requests.map(serializeRequest));
+    res.json(requests.map((request) => serializeRequest(request, { staff: true })));
   })
 );
 
@@ -471,6 +495,29 @@ counselingRouter.patch(
     }
     request.lastActivityAt = now;
     await request.save();
-    res.json(serializeRequest(request));
+    res.json(serializeRequest(request, { staff: true }));
+  })
+);
+
+const riskReviewSchema = z.object({ level: z.enum(['low', 'moderate', 'high', 'crisis']) });
+
+/**
+ * The counsellor says whether the AI's risk level for this conversation was right. Their answer
+ * is kept on the conversation (for the agreement report) and, if the person opted in to
+ * "Help Urumuri learn", becomes the label of the matching de-identified sample.
+ */
+counselingRouter.patch(
+  '/requests/:id/risk-review',
+  requireRole('counsellor', 'admin'),
+  validateBody(riskReviewSchema),
+  asyncHandler(async (req, res) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new ApiError(404, 'Request not found', 'not_found');
+    const request = await CounselingRequest.findOne({ _id: req.params.id, ...(await counsellorScope(req)) });
+    if (!request) throw new ApiError(404, 'Request not found', 'not_found');
+    const aiLevel = (request.risk?.level || 'low') as 'low' | 'moderate' | 'high' | 'crisis';
+    request.set('riskReview', { aiLevel, level: req.body.level, reviewedAt: new Date() });
+    await request.save();
+    await labelConversation(String(request._id), aiLevel, req.body.level);
+    res.json(serializeRequest(request, { staff: true }));
   })
 );

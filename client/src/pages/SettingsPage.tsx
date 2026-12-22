@@ -13,6 +13,7 @@ export function SettingsPage() {
   const [consent, setConsent] = useState<Consent | null>(null);
   const [consentLoading, setConsentLoading] = useState(true);
   const [analytics, setAnalytics] = useState(false);
+  const [learning, setLearning] = useState(false);
   const [savingConsent, setSavingConsent] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
@@ -31,6 +32,7 @@ export function SettingsPage() {
         if (!active) return;
         setConsent(consent);
         setAnalytics(consent?.analyticsOptIn || false);
+        setLearning(Boolean(consent?.learningOptIn));
       })
       .catch(() => {
         if (active) setError(t('errorGeneric'));
@@ -48,13 +50,14 @@ export function SettingsPage() {
     setError('');
     setNotice('');
     try {
-      const { consent: savedConsent } = await api.privacy.saveConsent({
+      const { consent: savedConsent, removedSamples } = await api.privacy.saveConsent({
         version: consent?.version || '2026-12-04',
         analyticsOptIn: analytics,
+        learningOptIn: learning,
         emergencyUnderstanding: consent?.emergencyUnderstanding ?? true
       });
       setConsent(savedConsent);
-      setNotice(t('consentAccepted'));
+      setNotice(removedSamples ? t('learningRemoved').replace('{count}', String(removedSamples)) : t('consentAccepted'));
     } catch {
       setError(t('errorGeneric'));
     } finally {
@@ -97,6 +100,7 @@ export function SettingsPage() {
       await api.privacy.deleteAll();
       setConsent(null);
       setAnalytics(false);
+      setLearning(false);
       setShowDelete(false);
       setNotice(t('deleteSuccess'));
       await refresh();
@@ -147,6 +151,24 @@ export function SettingsPage() {
               <span>
                 <span className="block font-medium text-ink">{t('analyticsOptIn')}</span>
                 <span className="mt-1 block text-xs text-dusk">{t('analyticsText')}</span>
+              </span>
+            </label>
+
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-lg border border-sage-100 bg-white p-4 text-sm leading-relaxed">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-sage-700"
+                checked={learning}
+                onChange={(event) => setLearning(event.target.checked)}
+              />
+              <span>
+                <span className="block font-medium text-ink">{t('learningOptIn')}</span>
+                <span className="mt-1 block text-xs text-dusk">{t('learningOptInText')}</span>
+                <ul className="mt-2 space-y-1 text-xs text-dusk">
+                  <li>✓ {t('learningKept')}</li>
+                  <li>✓ {t('learningNotKept')}</li>
+                  <li>✓ {t('learningWithdraw')}</li>
+                </ul>
               </span>
             </label>
 

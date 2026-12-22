@@ -16,6 +16,8 @@ import {
   ShieldAlert,
   Sparkles,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   Trophy,
   UserRound,
@@ -280,8 +282,21 @@ export function ChatPage() {
     }
   };
 
-  const sendMessage = async (text: string) => {
-    const clean = text.trim();
+  /** "Did this help?" Tapping the same answer again clears it. Never blocks the conversation. */
+  const rateReply = async (message: ChatMessage, helpful: boolean) => {
+    const next = message.helpful === helpful ? null : helpful;
+    const previous = message.helpful ?? null;
+    const setHelpful = (value: boolean | null) =>
+      setMessages((current) => current.map((item) => (item.id === message.id ? { ...item, helpful: value } : item)));
+    setHelpful(next);
+    try {
+      await api.chat.rateReply(message.id, next);
+    } catch {
+      setHelpful(previous);
+    }
+  };
+
+  const sendMessage = async (text: string) => {    const clean = text.trim();
     if (!clean || sending) return;
     // "Save my history" and "Open my history" are handled here and never sent to the companion.
     if (SAVE_COMMAND.test(clean) || OPEN_COMMAND.test(clean)) {
@@ -657,7 +672,7 @@ export function ChatPage() {
                         </div>
                         {mine
                           ? endsRun && <span className="mt-1 px-1 text-xs text-dusk">{formatTime(message.createdAt)}</span>
-                          : (endsRun || speaker.supported) && (
+                          : (
                               <div className="mt-0.5 flex items-center gap-1">
                                 {speaker.supported && (
                                   <button
@@ -680,7 +695,33 @@ export function ChatPage() {
                                   </button>
                                 )}
                                 {endsRun && <span className="px-1 text-xs text-dusk">{formatTime(message.createdAt)}</span>}
-                              </div>
+                                {/^[a-f\d]{24}$/i.test(message.id) && (
+                                  <div className="ml-1 flex items-center" role="group" aria-label={t('replyHelpfulQuestion')}>
+                                    {([true, false] as const).map((value) => {
+                                      const Icon = value ? ThumbsUp : ThumbsDown;
+                                      const chosen = message.helpful === value;
+                                      const label = value ? t('replyHelpfulYes') : t('replyHelpfulNo');
+                                      return (
+                                        <button
+                                          key={String(value)}
+                                          type="button"
+                                          onClick={() => void rateReply(message, value)}
+                                          aria-pressed={chosen}
+                                          aria-label={label}
+                                          title={label}
+                                          className={`flex h-9 w-9 items-center justify-center rounded-full transition focus-ring ${
+                                            chosen ? 'bg-blue-100 text-blue-700' : 'text-dusk hover:bg-blue-50 hover:text-blue-700'
+                                          }`}
+                                        >
+                                          <Icon className={`h-4 w-4 ${chosen ? 'fill-current' : ''}`} aria-hidden="true" />
+                                        </button>
+                                      );
+                                    })}
+                                    {message.helpful != null && message.id === lastAssistantId && (
+                                      <span className="px-1 text-xs text-dusk" role="status">{t('replyHelpfulThanks')}</span>
+                                    )}
+                                  </div>
+                                )}                              </div>
                             )}
                         {/* Quick replies belong to the latest answer only; older ones would be out of context. */}
                         {!mine && message.id === lastAssistantId && message.suggestions && message.suggestions.length > 0 && (

@@ -15,6 +15,7 @@
     "seed:prod": "node dist/scripts/seed.js",
     "train": "tsx src/ml/train.ts",
     "labels": "tsx src/ml/labelling.ts",
+    "export-learning": "tsx src/ml/exportLearning.ts",
     "safety": "tsx src/safety/runSafety.ts",
     "emails:preview": "tsx src/scripts/previewEmails.ts"
   },

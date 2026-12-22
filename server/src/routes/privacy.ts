@@ -15,6 +15,8 @@ import { validateBody } from '../middleware/validation.js';
 import { clearSession } from '../middleware/auth.js';
 import { decrypt } from '../utils/crypto.js';
 import { deleteOwnerData } from '../services/accountService.js';
+import { donorHash, withdrawLearning } from '../services/learningService.js';
+import { LearningSample } from '../models/LearningSample.js';
 import { readFactors } from './mood.js';
 
 export const privacyRouter = Router();
@@ -22,6 +24,8 @@ export const privacyRouter = Router();
 const consentSchema = z.object({
   version: z.string().min(1).max(32),
   analyticsOptIn: z.boolean().default(false),
+  // Left out by older versions of the app: then the current choice stays as it is.
+  learningOptIn: z.boolean().optional(),
   emergencyUnderstanding: z.boolean().default(true)
 });
 
@@ -43,19 +47,22 @@ privacyRouter.post(
         $set: {
           acceptedAt: new Date(),
           analyticsOptIn: req.body.analyticsOptIn,
-          emergencyUnderstanding: req.body.emergencyUnderstanding
+          emergencyUnderstanding: req.body.emergencyUnderstanding,
+          ...(req.body.learningOptIn === undefined ? {} : { learningOptIn: req.body.learningOptIn })
         }
       },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
-    res.status(201).json({ consent });
+    // Saying no later removes what was already given, not only what comes next.
+    const removedSamples = consent?.learningOptIn ? 0 : await withdrawLearning(req.ownerId);
+    res.status(201).json({ consent, removedSamples });
   })
 );
 
 privacyRouter.get(
   '/export',
   asyncHandler(async (req, res) => {
-    const [sessions, messages, journal, mood, posts, counseling, consent, research, user, feedback] = await Promise.all([
+    const [sessions, messages, journal, mood, posts, counseling, consent, research, user, feedback, donated] = await Promise.all([
       ChatSession.find({ ownerId: req.ownerId }).lean(),
       Message.find({ ownerId: req.ownerId }).lean(),
       JournalEntry.find({ ownerId: req.ownerId }).lean(),
@@ -65,7 +72,8 @@ privacyRouter.get(
       Consent.find({ ownerId: req.ownerId }).lean(),
       ResearchEvent.find({ ownerId: req.ownerId }).lean(),
       User.findOne({ publicId: req.ownerId, deletedAt: null }).lean(),
-      Feedback.find({ ownerId: req.ownerId }).lean()
+      Feedback.find({ ownerId: req.ownerId }).lean(),
+      LearningSample.find({ donorHash: donorHash(req.ownerId) }).lean()
     ]);
 
     res.setHeader('Content-Disposition', 'attachment; filename="urumuri-data-export.json"');
@@ -114,6 +122,17 @@ privacyRouter.get(
         ...item,
         commentCiphertext: undefined,
         comment: item.commentCiphertext ? decrypt(item.commentCiphertext as never) : null
+      })),
+      // What was kept for "Help Urumuri learn", exactly as stored (personal details removed).
+      learningSamples: donated.map((sample) => ({
+        source: sample.source,
+        language: sample.language,
+        text: decrypt(sample.ciphertext as never),
+        aiRiskLevel: sample.modelRisk?.level,
+        counsellorRiskLevel: sample.humanLabel,
+        replyHelpful: sample.replyHelpful,
+        createdAt: sample.createdAt,
+        expiresAt: sample.expiresAt
       }))
     });
   })

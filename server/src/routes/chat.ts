@@ -9,6 +9,7 @@ import { generateCompanionReply } from '../services/companionService.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody, languageSchema } from '../middleware/validation.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
+import { donateSample, rateDonatedReply } from '../services/learningService.js';
 
 export const chatRouter = Router();
 
@@ -31,7 +32,8 @@ function serializeMessage(message: any) {
     createdAt: message.createdAt,
     // Kept on reload too, so quick replies and safety notes do not disappear.
     suggestions: message.meta?.suggestions ?? [],
-    safetyNotice: message.meta?.safetyNotice ?? null
+    safetyNotice: message.meta?.safetyNotice ?? null,
+    helpful: typeof message.meta?.helpful === 'boolean' ? message.meta.helpful : null
   };
 }
 
@@ -175,10 +177,22 @@ chatRouter.post(
         modelVersion: assessment.modelVersion
       },
       meta: {
+        replyTo: String(userMessage._id),
         provider: reply.provider,
         suggestions: reply.suggestions,
         safetyNotice: reply.safetyNotice
       }
+    });
+
+    // Only if the person switched on "Help Urumuri learn"; de-identified, see learningService.
+    await donateSample({
+      ownerId: req.ownerId,
+      text: req.body.text,
+      language,
+      source: 'chat',
+      conversationId: String(session._id),
+      itemId: String(userMessage._id),
+      risk: assessment
     });
 
     session.lastRiskLevel = assessment.level;
@@ -224,6 +238,27 @@ chatRouter.post(
       crisisContacts: contacts,
       sessionTitle: sessionTitle(session)
     });
+  })
+);
+
+const replyFeedbackSchema = z.object({ helpful: z.boolean().nullable() });
+
+/**
+ * "Did this reply help?" on one of the companion's replies. Kept on the person's own message;
+ * reports only ever count these. Tapping the same answer again clears it (helpful: null).
+ */
+chatRouter.patch(
+  '/messages/:id/feedback',
+  validateBody(replyFeedbackSchema),
+  asyncHandler(async (req, res) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new ApiError(404, 'Message not found', 'not_found');
+    const message = await Message.findOne({ _id: req.params.id, ownerId: req.ownerId, role: 'assistant' });
+    if (!message) throw new ApiError(404, 'Message not found', 'not_found');
+    message.set('meta', { ...(message.meta || {}), helpful: req.body.helpful });
+    await message.save();
+    const replyTo = (message.meta as { replyTo?: string } | undefined)?.replyTo;
+    if (replyTo) await rateDonatedReply(replyTo, req.body.helpful);
+    res.json({ id: String(message._id), helpful: req.body.helpful });
   })
 );
 
