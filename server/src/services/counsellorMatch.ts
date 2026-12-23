@@ -87,6 +87,61 @@ export async function detectTopics(text: string): Promise<{ topics: MatchTopic[]
   return { topics: [...new Set([...fromAi, ...fromWords])].slice(0, 4), method: 'ai' };
 }
 
+/** Edit distance between two short words (insert, delete, change one letter). */
+function editDistance(first: string, second: string): number {
+  const row = Array.from({ length: second.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= first.length; i += 1) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= second.length; j += 1) {
+      const current = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (first[i - 1] === second[j - 1] ? 0 : 1));
+      previous = current;
+    }
+  }
+  return row[second.length];
+}
+
+/**
+ * Topics from short search words, forgiving small typing mistakes ("guhangayka", "anxeity",
+ * "depresion"). Only single words of 5+ letters from the list are compared, so short words
+ * cannot match by accident: up to 1 mistake for 5–7 letters, up to 2 for longer words.
+ */
+export function topicsFromLooseText(text: string): MatchTopic[] {
+  const exact = topicsFromText(text);
+  const tokens = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const found = new Set<MatchTopic>(exact);
+  for (const topic of MATCH_TOPICS) {
+    if (found.has(topic)) continue;
+    const words = TOPIC_WORDS[topic].filter((word) => word.length >= 5 && /^\p{L}+$/u.test(word));
+    const hit = tokens.some((token) =>
+      token.length >= 4 &&
+      words.some((word) => {
+        const allowed = word.length >= 8 ? 2 : 1;
+        // Compare the whole token and the token cut to the word's length (word starts, like "depress").
+        return editDistance(token, word) <= allowed || (token.length > word.length && editDistance(token.slice(0, word.length), word) <= allowed);
+      })
+    );
+    if (hit) found.add(topic);
+  }
+  return MATCH_TOPICS.filter((topic) => found.has(topic));
+}
+
+/** Topics for a short search: the AI when configured, joined with the typo-tolerant word check. */
+export async function searchTopics(text: string): Promise<{ topics: MatchTopic[]; method: 'ai' | 'keywords' }> {
+  const fromWords = topicsFromLooseText(text);
+  const ai = await generateAiText({ purpose: 'counsellor-search', system: AI_SYSTEM, messages: [{ role: 'user', text }] });
+  const fromAi = parseAiTopics(ai?.text);
+  if (fromAi.length === 0) return { topics: fromWords.slice(0, 4), method: 'keywords' };
+  return { topics: [...new Set([...fromAi, ...fromWords])].slice(0, 4), method: 'ai' };
+}
+
+/** Counsellors who list at least one of these topics, best match first (see rankCounsellors). */
+export function counsellorsForTopics(topics: MatchTopic[], language: string, candidates: MatchCandidate[]): MatchSuggestion[] {
+  if (topics.length === 0) return [];
+  return rankCounsellors(topics, language, candidates, candidates.length).filter((suggestion) => suggestion.topics.length > 0);
+}
+
 export interface MatchCandidate {
   id: string;
   languages: string[];

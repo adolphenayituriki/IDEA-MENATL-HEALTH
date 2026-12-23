@@ -4,6 +4,9 @@ import {
   BookOpenCheck,
   Compass,
   EyeOff,
+  HandHeart,
+  HeartPulse,
+  Sun,
   HeartHandshake,
   KeyRound,
   Languages,
@@ -12,14 +15,11 @@ import {
   MapPin,
   MessageCircleHeart,
   MessageSquareText,
-  NotebookPen,
   Search,
   ShieldAlert,
   ShieldCheck,
-  Smile,
   Sprout,
   UserCheck,
-  Users,
   type LucideIcon
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -44,8 +44,6 @@ type Copy = {
   aims: Array<{ to: string; icon: LucideIcon; text: string }>;
   stats: Array<{ value: string; label: string }>;
   statsSource: string;
-  featuresTitle: string;
-  features: Array<{ to: string; icon: LucideIcon; title: string; text: string }>;
   howTitle: string;
   steps: Array<{ icon: LucideIcon; title: string; text: string }>;
   safetyTitle: string;
@@ -72,7 +70,7 @@ const COPY: Record<'en' | 'rw', Copy> = {
     missionText: 'Four kinds of help that are often hard to find, in one safe place.',
     pillars: [
       { to: '/learn', icon: BookOpenCheck, title: 'Mental health information', text: 'Clear, reliable guides on stress, anxiety, low mood, trauma and more, based on World Health Organization information.' },
-      { to: '/counselling', icon: HeartHandshake, title: 'Psychosocial support', text: 'Someone to talk to: the AI companion, moderated peer groups and written counselling with approved counsellors.' },
+      { to: '/counselling', icon: HeartHandshake, title: 'Psychosocial support', text: 'Someone to talk to: moderated peer groups, written counselling with approved counsellors, and an AI companion for general support (it is not a therapist).' },
       { to: '/crisis', icon: ShieldCheck, title: 'Protection resources', text: 'Verified Rwandan contacts for emergencies, child protection and gender-based violence, available even offline.' },
       { to: '/career', icon: Sprout, title: 'Empowerment opportunities', text: 'Tools to build your own strength: journaling, mood tracking and exploring studies and career paths.' }
     ],
@@ -97,16 +95,6 @@ const COPY: Record<'en' | 'rw', Copy> = {
       { value: '9.2%', label: 'of adolescents with a mental health condition sought professional help' }
     ],
     statsSource: 'Source: Rwanda 2023 National Mental Health Survey, as reported by UNICEF (2025).',
-    featuresTitle: 'What you can do here',
-    features: [
-      { to: '/chat', icon: MessageCircleHeart, title: 'AI companion', text: 'Talk things through in Kinyarwanda or English. It listens, reflects and shares general information. It is not a therapist.' },
-      { to: '/journal', icon: NotebookPen, title: 'Private journal', text: 'Write freely with gentle prompts, and look back on what you wrote.' },
-      { to: '/mood', icon: Smile, title: 'Mood tracker', text: 'Record how you feel each day and see patterns over weeks.' },
-      { to: '/community', icon: Users, title: 'Peer groups', text: 'Share and read experiences in moderated groups with clear rules.' },
-      { to: '/counselling', icon: HeartHandshake, title: 'Written counselling', text: 'Send a message to a counsellor and get a written reply when one is available.' },
-      { to: '/crisis', icon: LifeBuoy, title: 'Crisis contacts', text: 'Verified Rwandan contacts, including 112 and 114, always one tap away.' },
-      { to: '/career', icon: Compass, title: 'Future paths', text: 'An optional extra: explore interests, studies and career ideas when the future feels heavy.' }
-    ],
     howTitle: 'How it works',
     steps: [
       { icon: EyeOff, title: 'Start anonymously', text: 'No name, email or phone number needed. Just open a tool and begin.' },
@@ -124,15 +112,16 @@ const COPY: Record<'en' | 'rw', Copy> = {
     notTitle: 'What Nzigira is not',
     notItems: [
       'It does not diagnose any condition or prescribe treatment.',
-      'It does not replace counsellors, doctors or school support.',
+      'It does not replace counsellors, doctors, social workers or the police.',
+      'It is not a channel for reporting violence or abuse. To report, call 3512 for gender-based violence, 116 for a child, or the police on 112.',
       'It is not an emergency service, and counsellors may not reply right away.'
     ],
     emergency: 'In danger now? Call 112. For health call 114, for a child 116, for gender-based violence 3512.',
     projectTitle: 'The project',
     projectText:
-      'Nzigira is being developed and evaluated as a Bachelor of Information Technology final-year research project. The evaluation looks at how well the platform works, how easy it is to use, how acceptable it is to young people, how safe it is, and how accurately it spots signs of distress in Kinyarwanda and English.',
+      'Nzigira is being developed and evaluated as a Bachelor of Information Technology final-year research project. The evaluation looks at how well the platform works, how easy it is to use, how acceptable it is to the people it serves, how safe it is, and how accurately it spots signs of distress in Kinyarwanda and English.',
     nextTitle: 'What comes next',
-    nextText: 'A dedicated mobile app and USSD access for basic phones are being considered for the future, so more young people can be reached.',
+    nextText: 'A dedicated mobile app and USSD access for basic phones are being considered for the future, so more people can be reached, including those without a smartphone or internet.',
     ctaChat: 'Talk to Nzigira',
     ctaFeedback: 'Share your feedback'
   },
@@ -146,7 +135,7 @@ const COPY: Record<'en' | 'rw', Copy> = {
     missionText: 'Ubwoko bune bw’ubufasha bukunze kugorana kubona, ahantu hamwe hizewe.',
     pillars: [
       { to: '/learn', icon: BookOpenCheck, title: 'Amakuru ku buzima bwo mu mutwe', text: 'Inyigisho zisobanutse kandi zizewe ku munaniro, impungenge, agahinda, ihungabana n’ibindi, zishingiye ku makuru ya OMS (WHO).' },
-      { to: '/counselling', icon: HeartHandshake, title: 'Ubufasha mu mitekerereze n’imibanire', text: 'Ufite uwo uganiriza: umugenzi wa AI, amatsinda agenzurwa n’ubujyanama bwanditse bw’abajyanama bemejwe.' },
+      { to: '/counselling', icon: HeartHandshake, title: 'Ubufasha mu mitekerereze n’imibanire', text: 'Ufite uwo uganiriza: amatsinda agenzurwa, ubujyanama bwanditse bw’abajyanama bemejwe, n’umugenzi wa AI utanga ubufasha rusange (si umuvuzi).' },
       { to: '/crisis', icon: ShieldCheck, title: 'Uburyo bwo kurindwa', text: 'Imirongo yizewe yo mu Rwanda y’ubutabazi, iyo kurengera abana n’iyo kurwanya ihohoterwa rishingiye ku gitsina, iboneka no nta interineti.' },
       { to: '/career', icon: Sprout, title: 'Amahirwe yo kwiteza imbere', text: 'Ibikoresho bigufasha kwiyubaka: kwandika, gukurikirana ibyiyumvo no gutekereza ku masomo n’akazi.' }
     ],
@@ -171,16 +160,6 @@ const COPY: Record<'en' | 'rw', Copy> = {
       { value: '9.2%', label: 'gusa by’abafite ikibazo cy’ubuzima bwo mu mutwe ni bo basabye ubufasha bw’inzobere' }
     ],
     statsSource: 'Inkomoko: Ubushakashatsi bw’igihugu ku buzima bwo mu mutwe bwo mu 2023, nk’uko UNICEF (2025) ibivuga.',
-    featuresTitle: 'Ibyo ushobora gukora hano',
-    features: [
-      { to: '/chat', icon: MessageCircleHeart, title: 'Umugenzi wa AI', text: 'Ganira mu Kinyarwanda cyangwa mu Cyongereza. Arakumva, agufasha gutekereza kandi agatanga amakuru rusange. Si umuvuzi.' },
-      { to: '/journal', icon: NotebookPen, title: 'Kwandika wiherereye', text: 'Andika ubwisanzure ufashijwe n’ibibazo byoroheje, kandi usubire ku byo wanditse.' },
-      { to: '/mood', icon: Smile, title: 'Gukurikirana ibyiyumvo', text: 'Andika uko wiyumva buri munsi urebe uko bihinduka mu byumweru.' },
-      { to: '/community', icon: Users, title: 'Amatsinda y’urungano', text: 'Sangiza kandi usome ubunararibonye mu matsinda agenzurwa afite amategeko asobanutse.' },
-      { to: '/counselling', icon: HeartHandshake, title: 'Ubujyanama bwanditse', text: 'Oherereza umujyanama ubutumwa, akusubize mu nyandiko igihe abonetse.' },
-      { to: '/crisis', icon: LifeBuoy, title: 'Imirongo y’ubutabazi', text: 'Imirongo yizewe yo mu Rwanda, irimo 112 na 114, iri hafi buri gihe.' },
-      { to: '/career', icon: Compass, title: 'Inzira z’ejo hazaza', text: 'Igice cy’inyongera: tekereza ku byo ukunda, amasomo n’akazi igihe ejo hazaza hakuremereye.' }
-    ],
     howTitle: 'Uko bikora',
     steps: [
       { icon: EyeOff, title: 'Tangira utazwi', text: 'Nta zina, imeyili cyangwa nimero ya telefoni bisabwa. Fungura igikoresho utangire.' },
@@ -197,20 +176,24 @@ const COPY: Record<'en' | 'rw', Copy> = {
     ],
     notTitle: 'Icyo Nzigira itari cyo',
     notItems: [
-      'Ntirusuzuma indwara kandi ntirutanga imiti.',
-      'Ntirusimbura abajyanama, abaganga cyangwa ubufasha bwo ku ishuri.',
+      'Ntisuzuma indwara kandi ntitanga imiti.',
+      'Ntisimbura abajyanama, abaganga, abakozi bashinzwe imibereho myiza cyangwa polisi.',
+      'Si uburyo bwo gutanga ikirego ku ihohoterwa. Kugira ngo utange amakuru, hamagara 3512 ku ihohoterwa rishingiye ku gitsina, 116 ku mwana, cyangwa polisi kuri 112.',
       'Si serivisi y’ubutabazi bwihutirwa, kandi abajyanama bashobora kudasubiza ako kanya.'
     ],
     emergency: 'Uri mu kaga ubu? Hamagara 112. Ku buzima hamagara 114, ku mwana 116, ku ihohoterwa rishingiye ku gitsina 3512.',
     projectTitle: 'Umushinga',
     projectText:
-      'Nzigira irimo gukorwa no gusuzumwa nk’umushinga w’ubushakashatsi wo gusoza amasomo ya Bachelor mu ikoranabuhanga (Information Technology). Isuzuma rireba uko urubuga rukora, uko byoroshye kurukoresha, uko urubyiruko rurwakira, umutekano warwo, n’uko rumenya neza ibimenyetso by’agahinda mu Kinyarwanda no mu Cyongereza.',
+      'Nzigira irimo gukorwa no gusuzumwa nk’umushinga w’ubushakashatsi wo gusoza amasomo ya Bachelor mu ikoranabuhanga (Information Technology). Isuzuma rireba uko urubuga rukora, uko byoroshye kurukoresha, uko abo rugenewe barwakira, umutekano warwo, n’uko rumenya neza ibimenyetso by’agahinda mu Kinyarwanda no mu Cyongereza.',
     nextTitle: 'Ibizakurikiraho',
-    nextText: 'Porogaramu ya telefoni na serivisi ya USSD ku materefoni asanzwe biratekerezwa mu gihe kizaza, kugira ngo urubyiruko rwinshi rugerweho.',
+    nextText: 'Porogaramu ya telefoni na serivisi ya USSD ku materefoni asanzwe biratekerezwa mu gihe kizaza, kugira ngo abantu benshi bagerweho, harimo n’abadafite telefoni zigezweho cyangwa interineti.',
     ctaChat: 'Ganira na Nzigira',
     ctaFeedback: 'Duhe ibitekerezo'
   }
 };
+
+/** One icon per value, in the order of `values`: healing, resilience, safety, dignity, wellbeing. */
+const VALUE_ICONS: LucideIcon[] = [HeartPulse, Sprout, ShieldCheck, HandHeart, Sun];
 
 function SectionTitle({ children }: { children: string }) {
   return (
@@ -322,60 +305,45 @@ export function AboutPage() {
       </section>
 
       {/* Our goal and the safe space we aim for */}
-      <section className="grid gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 to-navy-900 p-6 text-white shadow-xl shadow-blue-900/15 sm:p-10 lg:grid-cols-[1fr_1fr] lg:gap-10">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-100">{c.goalTitle}</p>
-          <p className="mt-3 font-display text-2xl font-semibold leading-snug sm:text-3xl">{c.goalText}</p>
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {c.values.map((value) => (
-              <li key={value} className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-semibold ring-1 ring-white/25">
-                {value}
-              </li>
-            ))}
+      <section className="relative grid overflow-hidden border-t-4 border-gold-400 bg-gradient-to-br from-blue-700 via-blue-800 to-navy-900 text-white shadow-xl shadow-blue-900/15 lg:grid-cols-[1.1fr_1fr]">
+        {/* Soft light behind the goal, echoing the lightbulb in the logo. */}
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 bg-gold-300/20 blur-3xl" />
+        <div className="relative flex flex-col justify-between gap-8 p-6 sm:p-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold-300">{c.goalTitle}</p>
+            <p className="mt-3 font-display text-2xl font-semibold leading-snug sm:text-3xl">{c.goalText}</p>
+          </div>
+          <ul className="grid grid-cols-2 gap-px bg-white/15 sm:grid-cols-5">
+            {c.values.map((value, index) => {
+              const Icon = VALUE_ICONS[index % VALUE_ICONS.length];
+              return (
+                <li key={value} className="flex flex-col items-start gap-2 bg-blue-900/60 px-3 py-4 last:col-span-2 sm:last:col-span-1">
+                  <Icon className="h-5 w-5 text-gold-300" aria-hidden="true" />
+                  <span className="text-sm font-semibold leading-tight">{value}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
-        <div className="rounded-2xl bg-white p-5 text-navy-900 sm:p-6">
-          <h2 className="font-display text-xl font-semibold">{c.aimTitle}</h2>
+        <div className="relative bg-white p-6 text-navy-900 sm:p-10">
+          <h2 className="font-display text-xl font-semibold sm:text-2xl">{c.aimTitle}</h2>
           <p className="mt-1 text-sm text-dusk">{c.aimText}</p>
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-5 divide-y divide-blue-100 border-y border-blue-100">
             {c.aims.map((aim) => (
               <li key={aim.to}>
-                <Link to={aim.to} className="group flex items-center gap-3 rounded-xl border border-blue-100 px-3 py-2.5 text-sm font-semibold transition hover:border-blue-200 hover:bg-blue-50 focus-ring">
-                  <aim.icon className="h-5 w-5 shrink-0 text-blue-600" aria-hidden="true" />
+                <Link
+                  to={aim.to}
+                  className="group flex items-center gap-4 border-l-4 border-transparent py-3.5 pl-3 pr-2 text-sm font-semibold transition hover:border-blue-600 hover:bg-blue-50 focus-ring sm:text-base"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-blue-50 text-blue-600 transition group-hover:bg-blue-600 group-hover:text-white">
+                    <aim.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <span className="min-w-0 flex-1">{aim.text}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-blue-400 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-blue-400 transition group-hover:translate-x-1 group-hover:text-blue-600" aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section>
-        <SectionTitle>{c.featuresTitle}</SectionTitle>
-        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {c.features.map((feature) => (
-            <Link
-              key={feature.to}
-              to={feature.to}
-              className={`group flex gap-4 rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-ring ${
-                feature.to === '/crisis' ? 'border-rose-100 hover:border-rose-200' : 'border-blue-100 hover:border-blue-200'
-              }`}
-            >
-              <feature.icon
-                className={`mt-0.5 h-6 w-6 shrink-0 ${feature.to === '/crisis' ? 'text-rose-600' : 'text-blue-600'}`}
-                aria-hidden="true"
-              />
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 font-semibold text-navy-900">
-                  {feature.title}
-                  <ArrowRight className="h-3.5 w-3.5 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
-                </span>
-                <span className="mt-1 block text-sm leading-relaxed text-dusk">{feature.text}</span>
-              </span>
-            </Link>
-          ))}
         </div>
       </section>
 

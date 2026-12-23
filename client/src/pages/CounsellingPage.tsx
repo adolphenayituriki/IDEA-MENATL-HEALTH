@@ -11,6 +11,7 @@ import {
   Lock,
   PenLine,
   RefreshCw,
+  Search,
   Send,
   Sparkles,
   Trash2,
@@ -139,6 +140,99 @@ export function CounsellingPage() {
   const [suggestion, setSuggestion] = useState<CounsellorSuggestion | null>(null);
   const [finderOpen, setFinderOpen] = useState(false);
   const finderIssueRef = useRef<HTMLTextAreaElement>(null);
+
+  // Filter for the counsellor list: name or topic search, one topic, one language.
+  const [counselQuery, setCounselQuery] = useState('');
+  const [counselTopic, setCounselTopic] = useState<string | null>(null);
+  const [counselLang, setCounselLang] = useState<'en' | 'rw' | null>(null);
+  const counselTopics = useMemo(() => {
+    // Topics come from what counsellors wrote; the same topic in different case counts once.
+    const seen = new Map<string, { label: string; count: number }>();
+    for (const counselor of counselors) {
+      for (const specialty of counselor.specialties) {
+        const key = specialty.trim().toLowerCase();
+        if (!key) continue;
+        const entry = seen.get(key);
+        if (entry) entry.count += 1;
+        else seen.set(key, { label: specialty.trim(), count: 1 });
+      }
+    }
+    return [...seen.entries()]
+      .sort((first, second) => second[1].count - first[1].count || first[1].label.localeCompare(second[1].label))
+      .slice(0, 12)
+      .map(([key, value]) => ({ key, label: value.label }));
+  }, [counselors]);
+  // Smart search: when the typed words match nothing directly, the server reads their meaning
+  // (Kinyarwanda, English, typing mistakes) and says which counsellors cover it.
+  type SmartResult = { topics: MatchTopic[]; ids: string[]; urgent: boolean };
+  const [smart, setSmart] = useState<{ query: string; result: SmartResult } | null>(null);
+  const [smartLoading, setSmartLoading] = useState(false);
+  const smartCache = useRef(new Map<string, SmartResult>());
+  const queryKey = counselQuery.trim().toLowerCase();
+  const plainMatches = useMemo(() => {
+    if (!queryKey) return counselors;
+    return counselors.filter(
+      (counselor) =>
+        counselor.displayName.toLowerCase().includes(queryKey) ||
+        (counselor.title ?? '').toLowerCase().includes(queryKey) ||
+        counselor.specialties.some((specialty) => specialty.toLowerCase().includes(queryKey))
+    );
+  }, [counselors, queryKey]);
+  const needsSmart = queryKey.length >= 3 && plainMatches.length === 0;
+  useEffect(() => {
+    if (!needsSmart) {
+      setSmartLoading(false);
+      return;
+    }
+    const cacheKey = `${language}:${queryKey}`;
+    const cached = smartCache.current.get(cacheKey);
+    if (cached) {
+      setSmart({ query: queryKey, result: cached });
+      return;
+    }
+    let cancelled = false;
+    setSmartLoading(true);
+    // Wait until typing pauses, so the AI is asked once per search, not per letter.
+    const timer = window.setTimeout(() => {
+      api.counseling
+        .search({ text: queryKey, language })
+        .then((data) => {
+          const result = { topics: data.topics, ids: data.counselorIds, urgent: data.urgent };
+          smartCache.current.set(cacheKey, result);
+          if (!cancelled) setSmart({ query: queryKey, result });
+        })
+        .catch(() => {
+          if (!cancelled) setSmart({ query: queryKey, result: { topics: [], ids: [], urgent: false } });
+        })
+        .finally(() => {
+          if (!cancelled) setSmartLoading(false);
+        });
+    }, 650);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [needsSmart, queryKey, language]);
+  const smartResult = needsSmart && smart?.query === queryKey ? smart.result : null;
+
+  const filteredCounselors = useMemo(() => {
+    const smartIds = smartResult ? new Map(smartResult.ids.map((id, index) => [id, index])) : null;
+    const base = smartIds
+      ? counselors.filter((counselor) => smartIds.has(counselor.id)).sort((first, second) => smartIds.get(first.id)! - smartIds.get(second.id)!)
+      : plainMatches;
+    return base.filter((counselor) => {
+      const topics = counselor.specialties.map((specialty) => specialty.trim().toLowerCase());
+      if (counselTopic && !topics.includes(counselTopic)) return false;
+      if (counselLang && !counselor.languages.includes(counselLang)) return false;
+      return true;
+    });
+  }, [counselors, plainMatches, smartResult, counselTopic, counselLang]);
+  const counselFiltered = Boolean(counselQuery.trim() || counselTopic || counselLang);
+  const clearCounselFilters = () => {
+    setCounselQuery('');
+    setCounselTopic(null);
+    setCounselLang(null);
+  };
 
   // With a conversation going, the other counsellors are folded away until asked for.
   const [showOthers, setShowOthers] = useState(false);
@@ -781,9 +875,118 @@ export function CounsellingPage() {
                 )}
               </div>
 
+              {counselors.length > 1 && (
+                <div className="mt-4 space-y-3 border border-blue-100 bg-white p-3 sm:p-4" role="search" aria-label={t('counselFilterSearch')}>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <label className="relative block flex-1">
+                      <span className="sr-only">{t('counselFilterSearch')}</span>
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-navy-500" aria-hidden="true" />
+                      <input
+                        type="search"
+                        value={counselQuery}
+                        onChange={(event) => setCounselQuery(event.target.value)}
+                        placeholder={t('counselFilterSearch')}
+                        className="input h-11 w-full pl-9"
+                      />
+                    </label>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1" role="group" aria-label={t('counselFilterLanguage')}>
+                      {([null, 'rw', 'en'] as const).map((code) => (
+                        <button
+                          key={code ?? 'any'}
+                          type="button"
+                          aria-pressed={counselLang === code}
+                          onClick={() => setCounselLang(code)}
+                          className={`inline-flex h-11 items-center gap-1.5 border px-3 text-sm font-semibold transition focus-ring ${
+                            counselLang === code ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-100 bg-white text-navy-800 hover:bg-blue-50'
+                          }`}
+                        >
+                          {code ? <Flag code={code} className="h-4 w-4" /> : null}
+                          {code === null ? t('counselFilterAnyLanguage') : code === 'rw' ? t('kinyarwanda') : t('english')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {counselTopics.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('counselFilterTopics')}>
+                      <span className="mr-1 text-xs font-bold uppercase tracking-wide text-navy-500">{t('counselFilterTopics')}</span>
+                      <button
+                        type="button"
+                        aria-pressed={counselTopic === null}
+                        onClick={() => setCounselTopic(null)}
+                        className={`border px-2.5 py-1 text-xs font-semibold transition focus-ring ${
+                          counselTopic === null ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-100 bg-blue-50/60 text-blue-800 hover:border-blue-300'
+                        }`}
+                      >
+                        {t('filterAll')}
+                      </button>
+                      {counselTopics.map((topic) => (
+                        <button
+                          key={topic.key}
+                          type="button"
+                          aria-pressed={counselTopic === topic.key}
+                          onClick={() => setCounselTopic((current) => (current === topic.key ? null : topic.key))}
+                          className={`border px-2.5 py-1 text-xs font-semibold transition focus-ring ${
+                            counselTopic === topic.key ? 'border-blue-600 bg-blue-600 text-white' : 'border-blue-100 bg-blue-50/60 text-blue-800 hover:border-blue-300'
+                          }`}
+                        >
+                          {topic.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {needsSmart && (smartLoading || smartResult) && (
+                    <p className="flex flex-wrap items-center gap-1.5 border-l-4 border-blue-600 bg-blue-50 px-3 py-2 text-sm text-navy-800" aria-live="polite">
+                      <Sparkles className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                      {smartLoading && !smartResult ? (
+                        t('counselSmartLooking')
+                      ) : smartResult && smartResult.topics.length > 0 ? (
+                        <>
+                          {t('counselSmartFor')}
+                          {smartResult.topics.map((topic) => (
+                            <strong key={topic} className="bg-white px-2 py-0.5 text-xs font-bold text-blue-800">
+                              {t(TOPIC_LABEL[topic])}
+                            </strong>
+                          ))}
+                        </>
+                      ) : (
+                        t('counselSmartNothing')
+                      )}
+                    </p>
+                  )}
+                  {smartResult?.urgent && (
+                    <p className="border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-900">
+                      {t('counselSmartUrgent')}{' '}
+                      <Link to="/crisis" className="underline">
+                        {t('counselSmartCrisisLink')}
+                      </Link>
+                    </p>
+                  )}
+                  {counselFiltered && (
+                    <div className="flex items-center justify-between gap-3 text-xs text-navy-600" aria-live="polite">
+                      <span>
+                        {t('counselShowing').replace('{shown}', String(filteredCounselors.length)).replace('{total}', String(counselors.length))}
+                      </span>
+                      <button type="button" onClick={clearCounselFilters} className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline focus-ring">
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('counselClearFilters')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {filteredCounselors.length === 0 && counselFiltered && !smartLoading && (
+                <div className="mt-4 border border-dashed border-blue-200 bg-blue-50/40 p-6 text-center">
+                  <p className="text-sm font-semibold text-navy-800">{t('counselFilterNoMatch')}</p>
+                  <button type="button" onClick={clearCounselFilters} className="btn-secondary mt-3">
+                    {t('counselClearFilters')}
+                  </button>
+                </div>
+              )}
+
               <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-                {counselors.map((counselor) => {
+                {filteredCounselors.map((counselor) => {
                   // Long bios and long topic lists are cut short; "Read more" shows the rest.
                   const fullOpen = openProfiles.has(counselor.id);
                   const hasMore = (counselor.bio?.length || 0) > BIO_PREVIEW_CHARS || counselor.specialties.length > SPECIALTIES_SHOWN;

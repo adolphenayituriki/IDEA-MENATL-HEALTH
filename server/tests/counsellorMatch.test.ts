@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseAiTopics, rankCounsellors, topicsFromText, type MatchCandidate } from '../src/services/counsellorMatch.js';
+import {
+  counsellorsForTopics,
+  parseAiTopics,
+  rankCounsellors,
+  topicsFromLooseText,
+  topicsFromText,
+  type MatchCandidate
+} from '../src/services/counsellorMatch.js';
 
 describe('topicsFromText', () => {
   it('finds topics in English', () => {
@@ -59,5 +66,40 @@ describe('rankCounsellors', () => {
   it('returns at most the limit', () => {
     expect(rankCounsellors(['stress'], 'en', [aline, ben, chloe], 2)).toHaveLength(2);
     expect(rankCounsellors(['stress'], 'en', [])).toEqual([]);
+  });
+});
+
+describe('topicsFromLooseText (counsellor search)', () => {
+  it('understands single search words in both languages', () => {
+    expect(topicsFromLooseText('guhangayika')).toEqual(['anxiety']);
+    expect(topicsFromLooseText('ihohoterwa')).toEqual(['abuse']);
+    expect(topicsFromLooseText('trauma')).toEqual(['trauma']);
+  });
+
+  it('forgives small typing mistakes', () => {
+    expect(topicsFromLooseText('guhangayka')).toEqual(['anxiety']);
+    expect(topicsFromLooseText('depresion')).toEqual(['depression']);
+    expect(topicsFromLooseText('ihohotera')).toEqual(['abuse']);
+  });
+
+  it('does not invent topics from short or unrelated words', () => {
+    expect(topicsFromLooseText('ok')).toEqual([]);
+    expect(topicsFromLooseText('hello there')).toEqual([]);
+  });
+});
+
+describe('counsellorsForTopics', () => {
+  const candidates: MatchCandidate[] = [
+    { id: 'a', languages: ['en'], specialties: ['anxiety', 'depression'], openRequests: 0 },
+    { id: 'b', languages: ['rw'], specialties: ['Grief'], openRequests: 0 },
+    { id: 'c', languages: ['rw', 'en'], specialties: ['Anxiety and panic'], openRequests: 0 }
+  ];
+
+  it('returns only counsellors who cover a topic, those speaking the language first', () => {
+    expect(counsellorsForTopics(['anxiety'], 'rw', candidates).map((match) => match.counselorId)).toEqual(['c', 'a']);
+  });
+
+  it('returns nothing without topics', () => {
+    expect(counsellorsForTopics([], 'en', candidates)).toEqual([]);
   });
 });

@@ -278,11 +278,15 @@ export function Layout() {
         {/* Layout: the logo and its name first, navigation next, then quiet tools and the account on the right. */}
         <div
           className={`page-shell relative flex items-center gap-3 transition-[height] duration-300 ${
-            scrolled ? 'h-[68px]' : 'h-[76px] sm:h-[88px]'
+            scrolled ? 'h-[76px]' : 'h-[84px] sm:h-[100px]'
           }`}
         >
-          <Link to="/" aria-label={`${t('brandName')} – ${t('navHome')}`} className="group flex shrink-0 items-center gap-3 rounded-2xl focus-ring">
-            <Logo size={scrolled ? 'lg' : '2xl'} className="group-hover:scale-[1.03]" />
+          <Link to="/" aria-label={`${t('brandName')} – ${t('navHome')}`} className="group flex shrink-0 items-center gap-4 rounded-2xl py-1.5 pr-1 focus-ring">
+            {/* A little smaller than the bar, so the logo has space above and below it. */}
+            <Logo
+              size={scrolled ? 'md' : 'xl'}
+              className={`group-hover:scale-[1.03] ${scrolled ? '!h-12' : '!h-12 sm:!h-[3.75rem]'}`}
+            />
             <span aria-hidden="true" className="hidden h-10 w-px bg-blue-100 sm:block" />
             <span className="hidden max-w-[9rem] text-xs font-semibold leading-snug text-blue-600 sm:block">{t('headerSubtitle')}</span>
           </Link>
@@ -779,21 +783,24 @@ export function Layout() {
                 </div>
               </div>
             </div>
+          </div>
 
-            <div className="mt-10 flex flex-col gap-3 border-t border-blue-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-navy-600">
+          {/* Bottom strip: a full-width brand band under the links. */}
+          <div className="relative border-t-2 border-gold-400 bg-gradient-to-r from-navy-900 via-blue-900 to-navy-900 text-white">
+            <div className="page-shell flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-white/80">
                 © {new Date().getFullYear()} Nzigira Wellness TrustPoint. {t('footerRights')}
                 <span aria-hidden="true"> · </span>
-                <Link to="/dashboard" className="font-semibold text-blue-700 underline-offset-2 hover:underline focus-ring">
+                <Link to="/dashboard" className="font-semibold text-gold-300 underline-offset-2 hover:text-gold-200 hover:underline focus-ring">
                   {t('forCounsellors')}
                 </Link>
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-green-300 ring-1 ring-white/20">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {t('footerPrivacyFirst')}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-gold-300 ring-1 ring-white/20">
                   <Languages className="h-3.5 w-3.5" />
                   {t('footerBilingual')}
                 </span>

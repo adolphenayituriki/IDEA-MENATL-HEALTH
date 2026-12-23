@@ -20,6 +20,7 @@ import {
   MessageCircleHeart,
   Palette,
   Pencil,
+  Plus,
   RotateCcw,
   Sparkles,
   Sprout,
@@ -88,6 +89,7 @@ export function CareerPage() {
   const [selected, setSelected] = useState<CareerInterest[]>([]);
   const [educationLevel, setEducationLevel] = useState<EducationLevel>('secondary');
   const [concern, setConcern] = useState('');
+  const [concernOpen, setConcernOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -167,6 +169,7 @@ export function CareerPage() {
     setSelected([]);
     setEducationLevel('secondary');
     setConcern('');
+    setConcernOpen(false);
   };
 
   const highRisk = risk?.level === 'high' || risk?.level === 'crisis';
@@ -358,68 +361,68 @@ export function CareerPage() {
           <p className="text-xs leading-relaxed text-dusk">{guidance.disclaimer}</p>
         </div>
       ) : (
-        <form className="space-y-5" onSubmit={submit} noValidate>
-          <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
-            <StepHeading
-              number={1}
-              title={t('careerStepInterests')}
-              aside={
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                    selected.length === MAX_INTERESTS ? 'bg-green-50 text-green-800' : 'bg-blue-50 text-blue-700'
-                  }`}
-                  aria-live="polite"
-                >
-                  {selected.length}/{MAX_INTERESTS} {t('careerChosen')}
-                </span>
-              }
-            />
-            <p className="mb-4 text-sm text-dusk">{t('careerInterestsLabel')}</p>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {interests.map((interest) => {
-                const active = selected.includes(interest.id);
-                const disabled = !active && selected.length >= MAX_INTERESTS;
-                const style = interestStyle[interest.id] ?? { icon: Compass, tone: 'blue' as const };
-                const tone = tones[style.tone];
-                return (
-                  <button
-                    key={interest.id}
-                    type="button"
-                    aria-pressed={active}
-                    disabled={disabled}
-                    onClick={() => toggle(interest.id)}
-                    className={`relative flex min-h-[5.5rem] flex-col items-start justify-between gap-2 rounded-xl border-2 p-3 text-left transition focus-ring sm:p-4 ${
-                      active
-                        ? tone.ring
-                        : 'border-blue-100 bg-white hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-sm disabled:translate-y-0 disabled:opacity-45 disabled:hover:border-blue-100 disabled:hover:shadow-none'
+        // One compact panel: the three steps sit together, the optional worry is folded away,
+        // and the button stays on screen at the bottom so it is always one tap away.
+        <form onSubmit={submit} noValidate>
+          <div className="divide-y divide-blue-100 rounded-2xl border border-blue-100 bg-white shadow-sm">
+            <section className="p-4 sm:p-5">
+              <StepHeading
+                number={1}
+                title={t('careerStepInterests')}
+                aside={
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+                      selected.length === MAX_INTERESTS ? 'bg-green-50 text-green-800' : 'bg-blue-50 text-blue-700'
                     }`}
+                    aria-live="polite"
                   >
-                    <style.icon className={`h-6 w-6 ${tone.icon}`} aria-hidden="true" />
-                    <span className="text-sm font-semibold leading-snug text-navy-900">{interest.label}</span>
-                    {active && (
-                      <span className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-navy-900 text-white">
-                        <Check className="h-3 w-3" aria-hidden="true" />
+                    {selected.length}/{MAX_INTERESTS}
+                  </span>
+                }
+              />
+              <p className="-mt-1 mb-3 text-sm text-dusk">{t('careerInterestsLabel')}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                {interests.map((interest) => {
+                  const active = selected.includes(interest.id);
+                  const disabled = !active && selected.length >= MAX_INTERESTS;
+                  const style = interestStyle[interest.id] ?? { icon: Compass, tone: 'blue' as const };
+                  const tone = tones[style.tone];
+                  return (
+                    <button
+                      key={interest.id}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={disabled}
+                      onClick={() => toggle(interest.id)}
+                      className={`flex min-h-[3.25rem] items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition focus-ring ${
+                        active ? tone.ring : 'border-blue-100 bg-white hover:border-blue-300 disabled:opacity-45 disabled:hover:border-blue-100'
+                      }`}
+                    >
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-white' : tone.soft}`}>
+                        {active ? (
+                          <Check className="h-4 w-4 text-navy-900" aria-hidden="true" />
+                        ) : (
+                          <style.icon className={`h-4 w-4 ${tone.icon}`} aria-hidden="true" />
+                        )}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+                      <span className="text-sm font-semibold leading-tight text-navy-900">{interest.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-          <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
-            <fieldset>
-              <legend className="w-full">
-                <StepHeading number={2} title={t('careerStepLevel')} />
-              </legend>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+            <fieldset className="p-4 sm:p-5">
+              <legend className="sr-only">{t('careerStepLevel')}</legend>
+              <StepHeading number={2} title={t('careerStepLevel')} />
+              <div className="flex flex-wrap gap-2">
                 {levels.map((level) => {
                   const option = educationOptions[level];
                   const active = educationLevel === level;
                   return (
                     <label
                       key={level}
-                      className={`flex cursor-pointer items-center gap-2.5 rounded-xl border-2 px-3 py-3 text-sm font-medium transition focus-within:ring-4 focus-within:ring-blue-100 ${
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-full border-2 px-3 py-1.5 text-sm font-medium transition focus-within:ring-4 focus-within:ring-blue-100 ${
                         active ? 'border-blue-500 bg-blue-50 text-navy-900' : 'border-blue-100 bg-white text-navy-700 hover:border-blue-300'
                       }`}
                     >
@@ -431,50 +434,83 @@ export function CareerPage() {
                         onChange={() => setEducationLevel(level)}
                         className="sr-only"
                       />
-                      <option.icon className={`h-5 w-5 shrink-0 ${active ? 'text-blue-600' : 'text-dusk'}`} aria-hidden="true" />
-                      <span className="leading-snug">{t(option.label)}</span>
+                      <option.icon className={`h-4 w-4 shrink-0 ${active ? 'text-blue-600' : 'text-dusk'}`} aria-hidden="true" />
+                      {t(option.label)}
                     </label>
                   );
                 })}
               </div>
             </fieldset>
-          </section>
 
-          <section className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
-            <StepHeading number={3} title={t('careerStepConcern')} aside={<span className="text-xs text-dusk">({t('optional')})</span>} />
-            <label htmlFor="career-concern" className="mb-2 block text-sm text-dusk">
-              {t('careerConcernLabel')}
-            </label>
-            <textarea
-              id="career-concern"
-              className="input min-h-28 resize-y"
-              maxLength={1000}
-              value={concern}
-              onChange={(event) => setConcern(event.target.value)}
-              placeholder={t('careerConcernPlaceholder')}
-            />
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-dusk">
-              <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t('careerConcernHint')}
-            </p>
-          </section>
+            <section className="p-4 sm:p-5">
+              {concernOpen ? (
+                <>
+                  <StepHeading number={3} title={t('careerStepConcern')} aside={<span className="text-xs text-dusk">({t('optional')})</span>} />
+                  <label htmlFor="career-concern" className="mb-2 block text-sm text-dusk">
+                    {t('careerConcernLabel')}
+                  </label>
+                  <textarea
+                    id="career-concern"
+                    className="input min-h-20 resize-y"
+                    maxLength={1000}
+                    value={concern}
+                    onChange={(event) => setConcern(event.target.value)}
+                    placeholder={t('careerConcernPlaceholder')}
+                    autoFocus
+                  />
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-dusk">
+                    <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {t('careerConcernHint')}
+                  </p>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConcernOpen(true)}
+                  className="flex w-full items-center gap-3 rounded-xl text-left focus-ring"
+                  aria-expanded={false}
+                >
+                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-900 text-xs font-bold text-white">
+                    3
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display text-lg text-navy-900">{t('careerStepConcern')}</span>
+                    <span className="block text-xs text-dusk">{t('optional')}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-blue-100 px-3 py-1.5 text-sm font-semibold text-blue-700">
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {t('careerAddConcern')}
+                  </span>
+                </button>
+              )}
+            </section>
+          </div>
 
           {error && (
-            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+            <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
               {error}
             </p>
           )}
 
-          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
-            {selected.length > 0 && (
-              <p className="text-sm text-dusk sm:mr-auto">
-                {selected.map(labelOf).join(' · ')} — {t(educationOptions[educationLevel].label)}
+          {/* Always within reach: stays at the bottom of the screen while scrolling the choices. */}
+          <div className="sticky bottom-3 z-10 mt-4 rounded-2xl border border-blue-100 bg-white/95 px-3 py-2.5 shadow-card backdrop-blur sm:px-4 sm:py-3">
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 truncate text-sm text-dusk">
+                {selected.length > 0 ? (
+                  <>
+                    <span className="font-semibold text-navy-900">{selected.map(labelOf).join(' · ')}</span>
+                    {' — '}
+                    {t(educationOptions[educationLevel].label)}
+                  </>
+                ) : (
+                  t('careerPickOne')
+                )}
               </p>
-            )}
-            <button className="btn-primary justify-center px-6 py-3" disabled={sending || selected.length === 0}>
-              <Compass className="h-4 w-4" aria-hidden="true" />
-              {sending ? t('loading') : t('careerSubmit')}
-            </button>
+              <button className="btn-primary shrink-0 justify-center px-5 py-2.5" disabled={sending || selected.length === 0}>
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                {sending ? t('loading') : t('careerSubmit')}
+              </button>
+            </div>
           </div>
         </form>
       )}

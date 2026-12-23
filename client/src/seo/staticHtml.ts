@@ -225,7 +225,8 @@ function navLinks(lang: SeoLanguage): string {
   ).join('\n          ');
 }
 
-const LOGO_SMALL_PATH = '/icon-192.png';
+/** The transparent wordmark, shown on the first-paint splash without a box. */
+const LOGO_SMALL_PATH = '/logo-nzigira.png';
 
 /**
  * First-paint splash shown before the app's JavaScript runs: logo plus the speaking companion.
@@ -235,7 +236,7 @@ const LOGO_SMALL_PATH = '/icon-192.png';
 export function splash(lang: SeoLanguage): string {
   const css = [
     '#us-splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#f5f9ff,#ffffff);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0b2a4d;animation:us-out .5s ease 7s forwards}',
-    '#us-splash img{width:64px;height:64px;object-fit:contain;border-radius:16px;box-shadow:0 6px 18px -10px rgba(11,63,134,.45)}',
+    '#us-splash img{width:auto;height:60px;max-width:72vw;object-fit:contain}',
     '#us-splash .us-face{position:relative;width:112px;height:112px}',
     '#us-splash .us-face:before{content:"";position:absolute;inset:-10px;border-radius:50%;background:rgba(29,116,216,.18);animation:us-halo 2.2s ease-out infinite}',
     '#us-splash svg{position:relative;width:112px;height:112px}',

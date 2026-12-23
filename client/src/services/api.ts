@@ -246,6 +246,14 @@ export const api = {
           crisisContacts: CrisisContact[];
         }>('/counseling/requests', payload)
         .then((response) => response.data),
+    /** Smart search for the counsellor list: topics understood from loose or mistyped words. Nothing is stored. */
+    search: (payload: { text: string; language: Language }) =>
+      http
+        .post<{ topics: MatchTopic[]; method: 'ai' | 'keywords'; counselorIds: string[]; urgent: boolean; crisisContacts: CrisisContact[] }>(
+          '/counseling/search',
+          payload
+        )
+        .then((response) => response.data),
     /** Suggested counsellors for what the person describes. Nothing is stored. */
     suggest: (payload: { text: string; language: Language }) =>
       http

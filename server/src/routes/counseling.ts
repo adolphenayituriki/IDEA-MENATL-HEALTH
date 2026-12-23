@@ -6,7 +6,7 @@ import { SafetyEvent } from '../models/SafetyEvent.js';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { User } from '../models/User.js';
 import { assessRisk, explainRisk } from '../services/riskService.js';
-import { detectTopics, rankCounsellors, topicsFromText } from '../services/counsellorMatch.js';
+import { counsellorsForTopics, detectTopics, rankCounsellors, searchTopics, topicsFromText } from '../services/counsellorMatch.js';
 import { photoUrl } from '../services/profilePhoto.js';
 import { donateSample, labelConversation } from '../services/learningService.js';
 import { unseenGroupReplies } from './communities.js';
@@ -152,6 +152,43 @@ counselingRouter.get(
       'Content-Security-Policy': "default-src 'none'"
     });
     res.send(Buffer.from(data.buffer ?? data));
+  })
+);
+
+const searchSchema = z.object({
+  text: z.string().trim().min(2).max(120),
+  language: languageSchema.default('en')
+});
+
+/**
+ * Smart search for the counsellor list: reads what the person typed (Kinyarwanda, English, a mix,
+ * or with typing mistakes), finds the topics and returns the counsellors who cover them.
+ * Nothing is stored or logged. Danger words still bring up crisis contacts.
+ */
+counselingRouter.post(
+  '/search',
+  validateBody(searchSchema),
+  asyncHandler(async (req, res) => {
+    const { text, language } = req.body as z.infer<typeof searchSchema>;
+    const assessment = assessRisk(text);
+    const urgent = assessment.level === 'high' || assessment.level === 'crisis';
+    const [counselors, { topics, method }, crisisContacts] = await Promise.all([
+      Counselor.find({ verified: true, acceptingRequests: true }).lean(),
+      searchTopics(text),
+      urgent ? CrisisContact.find({ active: true }).sort({ priority: 1 }).lean() : Promise.resolve([])
+    ]);
+    const matches = counsellorsForTopics(
+      topics,
+      language,
+      counselors.map((counselor) => ({
+        id: String(counselor._id),
+        languages: counselor.languages ?? [],
+        specialties: counselor.specialties ?? [],
+        title: counselor.title ?? '',
+        openRequests: 0
+      }))
+    );
+    res.json({ topics, method, counselorIds: matches.map((match) => match.counselorId), urgent, crisisContacts });
   })
 );
 

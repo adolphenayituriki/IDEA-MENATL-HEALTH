@@ -67,7 +67,7 @@ export function offlineHtml(): string {
   body{margin:0;font-family:Quicksand,'Segoe UI',system-ui,sans-serif;color:#101820;background:#f5f9fc;line-height:1.5}
   main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
   .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-  .brand img{width:40px;height:40px;border-radius:10px}
+  .brand img{width:auto;height:40px;object-fit:contain}
   .brand b{font-size:18px}
   .switch{margin-left:auto;display:flex;gap:6px}
   .switch button{min-height:40px;padding:0 14px;border:1px solid #a3d3ef;border-radius:999px;background:#fff;color:#055579;font:inherit;font-weight:700}
@@ -94,8 +94,7 @@ export function offlineHtml(): string {
 <body>
 <main>
   <div class="brand">
-    <img src="/icon-192.png" alt="" width="40" height="40" />
-    <b>Nzigira</b>
+    <img src="/logo-nzigira.png" alt="Nzigira Wellness TrustPoint" width="87" height="40" />
     <div class="switch" role="group" aria-label="Language / Ururimi">
       <button type="button" data-set="rw" aria-pressed="false">RW</button>
       <button type="button" data-set="en" aria-pressed="false">EN</button>

@@ -95,8 +95,17 @@ function offlineSupport(): Plugin {
     },
     closeBundle() {
       const precache = ['/', '/crisis', '/rw', '/rw/crisis', '/offline', '/site.webmanifest', '/icon-192.png', '/favicon-32.png', '/logo-nzigira.png', ...files];
-      const version = crypto.createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
       fs.writeFileSync(path.join(outDir, 'offline.html'), offlineHtml());
+      // The version follows the files' contents too, so a replaced image (same name, new picture)
+      // makes every phone fetch it again instead of showing the old one from its cache.
+      const hash = crypto.createHash('sha256').update(precache.join('\n'));
+      for (const entry of precache) {
+        const file = path.join(outDir, entry === '/' ? 'index.html' : entry.replace(/^\//, ''));
+        const candidates = [file, `${file}.html`];
+        const found = candidates.find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+        if (found) hash.update(fs.readFileSync(found));
+      }
+      const version = hash.digest('hex').slice(0, 12);
       fs.writeFileSync(path.join(outDir, 'sw.js'), serviceWorkerSource(version, precache));
     }
   };

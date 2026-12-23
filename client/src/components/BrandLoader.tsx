@@ -69,7 +69,7 @@ export function BrandLoader({ label, fullscreen = false }: { label?: string; ful
       aria-live="polite"
     >
       <span className="sr-only">{label || t('loading')}</span>
-      <img src="/icon-192.png" alt="" className="h-14 w-14 rounded-2xl object-contain shadow-md shadow-blue-900/15" draggable={false} />
+      <img src="/logo-nzigira.png" alt="" width={1200} height={552} className="h-14 w-auto object-contain sm:h-16" draggable={false} />
 
       <div className="relative flex flex-col items-center" aria-hidden="true">
         <div className="relative">
