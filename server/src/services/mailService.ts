@@ -417,7 +417,7 @@ export function sendCounsellorInviteEmail(input: {
           ],
           steps: [
             'Kanda kuri buto **Shyiraho konti yanjye** iri hasi.',
-            'Andika imeyili yanditse haruguru, maze uhitemo **ijambo ry’ibanga** (nibura inyuguti 12).',
+            'Andika imeyili yanditse haruguru, maze uhitemo **ijambo ry’ibanga** (nibura inyuguti 6).',
             'Ongeraho umutwe w’akazi kawe, indimi n’amagambo make akuranga.',
             'Umuyobozi yemeza umwirondoro wawe. Tuzakoherereza imeyili abantu nibatangira kukubona.'
           ],
@@ -441,7 +441,7 @@ export function sendCounsellorInviteEmail(input: {
           ],
           steps: [
             'Press **Set up my account** below.',
-            'Enter the email address shown above and choose a **password** (at least 12 characters).',
+            'Enter the email address shown above and choose a **password** (at least 6 characters).',
             'Add your professional title, your languages and a short bio.',
             'The administrator approves your profile. We will email you when people can find you.'
           ],
@@ -543,7 +543,8 @@ export function sendNewCounsellorJoinedEmail(input: {
 }): Promise<MailResult> {
   const rw = input.language === 'rw';
   const counsellor = cleanName(input.counsellorName, rw ? 'Umujyanama mushya' : 'A new counsellor');
-  const admin = siteUrl('/admin', input.language);
+  // Straight to the counsellors list, where the approval is.
+  const admin = siteUrl('/admin?tab=counsellors', input.language);
   return send(
     input.to,
     'admin-counsellor-joined',

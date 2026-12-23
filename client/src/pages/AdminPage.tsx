@@ -37,7 +37,8 @@ export function staffLinkUrl(token: string, language: Language): string {
 
 type Status = 'admin' | 'paused' | 'waiting' | 'active' | 'notTaking';
 type Tab = 'counsellors' | 'reports' | 'contacts' | 'groups';
-const TABS: Tab[] = ['counsellors', 'reports', 'contacts', 'groups'];
+// The overview opens first: how the service is doing, before managing it.
+const TABS: Tab[] = ['reports', 'counsellors', 'contacts', 'groups'];
 
 interface Removal {
   member: StaffMember;
@@ -118,11 +119,11 @@ export function AdminPage() {
   const [removing, setRemoving] = useState<Removal | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') as Tab | null;
-  const tab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'counsellors';
+  const tab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'reports';
   const chooseTab = (next: Tab) => {
     setError('');
     setNotice('');
-    setSearchParams(next === 'counsellors' ? {} : { tab: next }, { replace: true });
+    setSearchParams(next === 'reports' ? {} : { tab: next }, { replace: true });
   };
 
   const isAdmin = user?.role === 'admin';
@@ -327,7 +328,7 @@ export function AdminPage() {
         <div className="flex min-w-max gap-1 border-b border-blue-100" role="tablist" aria-label={t('navAdmin')}>
           {TABS.map((key) => {
             const label =
-              key === 'counsellors' ? t('counsellorsTitle') : key === 'reports' ? t('adminTabReports') : key === 'contacts' ? t('adminTabContacts') : t('adminTabGroups');
+              key === 'counsellors' ? t('counsellorsTitle') : key === 'reports' ? t('adminTabOverview') : key === 'contacts' ? t('adminTabContacts') : t('adminTabGroups');
             const selected = tab === key;
             return (
               <button

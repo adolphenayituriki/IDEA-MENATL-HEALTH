@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { HeartHandshake, LogIn } from 'lucide-react';
 import { Alert } from './ui';
+import { PasswordInput } from './PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getApiError } from '../services/api';
@@ -67,15 +68,7 @@ export function StaffSignIn({
           </div>
           <div>
             <label className="label" htmlFor="staff-signin-password">{t('password')}</label>
-            <input
-              id="staff-signin-password"
-              className="input"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
+            <PasswordInput id="staff-signin-password" autoComplete="current-password" value={password} onChange={setPassword} />
           </div>
           {error && <Alert tone="danger">{error}</Alert>}
           <button className="btn-primary w-full" disabled={busy}>

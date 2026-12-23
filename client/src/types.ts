@@ -445,7 +445,27 @@ export interface AdminReports {
     counsellingRequests: number;
     moodCheckIns: number;
     journalEntries: number;
-    activity: Array<{ date: string; chatMessages: number; counsellingRequests: number; moodCheckIns: number }>;
+    activity: Array<{
+      date: string;
+      activePeople: number;
+      chatMessages: number;
+      counsellingRequests: number;
+      moodCheckIns: number;
+      elevatedMessages: number;
+    }>;
+    previous: { activePeople: number; chatMessages: number; counsellingRequests: number; moodCheckIns: number };
+  };
+  platform: {
+    verifiedCounsellors: number;
+    acceptingCounsellors: number;
+    activeGroups: number;
+    postsInPeriod: number;
+    postsWaitingReview: number;
+  };
+  wellbeing: {
+    moodCounts: Record<'1' | '2' | '3' | '4' | '5', number>;
+    moodAverage: number | null;
+    sus: { responses: number; responsesInPeriod: number; average: number | null; median: number | null };
   };
   counselling: {
     byStatus: Record<'pending' | 'accepted' | 'declined' | 'completed', number>;
@@ -481,6 +501,14 @@ export interface AdminReports {
       macroF1: number | null;
       crisisRecall: number | null;
       highRecall: number | null;
+      byLabel?: LevelCounts | null;
+      perClass?: Record<RiskLevel, { precision: number | null; recall: number | null; f1: number | null; support: number | null }>;
+      /** Rows: the true level; columns: what the system said. */
+      confusion?: Record<RiskLevel, LevelCounts>;
+      accuracyByLanguage?: Record<Language, number | null>;
+      modelOnlyAccuracy?: number | null;
+      distressAccuracy?: number | null;
+      crisisIndicator?: { precision: number | null; recall: number | null; f1: number | null } | null;
     } | null;
   };
   learning: {

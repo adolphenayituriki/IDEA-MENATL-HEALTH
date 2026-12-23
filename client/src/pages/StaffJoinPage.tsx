@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, PageHeader, Spinner } from '../components/ui';
 import { ProfileFields, splitTopics, type ProfileForm } from '../components/StaffProfileFields';
+import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { api, getApiError } from '../services/api';
@@ -142,32 +143,12 @@ export function StaffJoinPage() {
       </div>
       <div>
         <label className="label" htmlFor="staff-password">{t('password')}</label>
-        <input
-          id="staff-password"
-          className="input"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
+        <PasswordInput id="staff-password" autoComplete="new-password" minLength={6} value={password} onChange={setPassword} />
         <p className="mt-1 text-xs text-navy-600">{t('passwordRules')}</p>
       </div>
       <div>
         <label className="label" htmlFor="staff-confirm">{t('confirmPassword')}</label>
-        <input
-          id="staff-confirm"
-          className="input"
-          type="password"
-          autoComplete="new-password"
-          minLength={12}
-          maxLength={128}
-          value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
-          required
-        />
+        <PasswordInput id="staff-confirm" autoComplete="new-password" minLength={6} value={confirm} onChange={setConfirm} />
       </div>
       {error && <Alert tone="danger">{error}</Alert>}
     </>

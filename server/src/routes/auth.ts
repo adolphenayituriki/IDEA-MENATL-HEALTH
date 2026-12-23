@@ -13,7 +13,7 @@ export const authRouter = Router();
 
 const loginSchema = z.object({
   email: z.string().email().max(254),
-  password: z.string().min(8).max(128)
+  password: z.string().min(6).max(128)
 });
 
 const pinField = z.string().regex(/^\d{4,6}$/, 'Your PIN must be 4 to 6 digits.');

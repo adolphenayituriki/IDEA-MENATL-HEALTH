@@ -19,8 +19,10 @@ describe('staffPasswordProblems', () => {
   });
 
   it('explains what to change without repeating the password', () => {
-    expect(staffPasswordProblems('aline@example.com', 'short')).toEqual(['Use at least 12 characters.']);
+    expect(staffPasswordProblems('aline@example.com', 'short')).toEqual(['Use at least 6 characters.']);
     expect(staffPasswordProblems('aline@example.com', 'Password1234')).toEqual(['This password is too common.']);
+    expect(staffPasswordProblems('aline@example.com', '123456')).toEqual(['This password is too common.']);
+    expect(staffPasswordProblems('aline@example.com', 'sun river')).toEqual([]);
     expect(staffPasswordProblems('aline@example.com', 'aline-kigali-2026')).toEqual(['Do not use your email name in the password.']);
     expect(staffPasswordProblems('aline@example.com', 'zzzzzzzzzzzzzz')).toEqual(['Do not repeat one character.']);
     for (const problem of staffPasswordProblems('aline@example.com', 'aline')) expect(problem).not.toContain('aline');

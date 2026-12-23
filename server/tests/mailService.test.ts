@@ -98,7 +98,7 @@ describe('sending', () => {
       expect(en.textContent).toContain('Languages you will counsel in: English and Kinyarwanda');
       expect(en.textContent).toContain('Link expires: 29 December 2026 (7 days)');
       expect(en.textContent).toMatch(/1\. Press Set up my account below\.[\s\S]*4\. The administrator approves/);
-      expect(en.textContent).toContain('at least 12 characters');
+      expect(en.textContent).toContain('at least 6 characters');
       expect(en.htmlContent.match(new RegExp(`href="${link.replace(/[.#/]/g, '\\$&')}"`, 'g'))).toHaveLength(2);
 
       await mail.sendCounsellorInviteEmail({ to: 'aline@example.com', displayName: 'Aline', link, expiresInDays: 7, languages: ['en', 'rw'], language: 'rw' });

@@ -10,6 +10,10 @@ import { Message } from '../models/Message.js';
 import { MoodEntry } from '../models/MoodEntry.js';
 import { JournalEntry } from '../models/JournalEntry.js';
 import { SafetyEvent } from '../models/SafetyEvent.js';
+import { Feedback } from '../models/Feedback.js';
+import { Post } from '../models/Post.js';
+import { Community } from '../models/Community.js';
+import { Counselor } from '../models/Counselor.js';
 import { asyncHandler } from '../middleware/errors.js';
 import { requireRole } from '../middleware/auth.js';
 import { loadRiskModel } from '../services/riskService.js';
@@ -78,15 +82,39 @@ function readOfflineEvaluation() {
     if (!chosen) return null;
     const report = JSON.parse(fs.readFileSync(chosen, 'utf8'));
     const fourLevel = report?.pipeline?.overall?.fourLevel;
+    const crisisIndicator = report?.pipeline?.overall?.crisisIndicator?.perClass?.crisis;
+    const perClass = Object.fromEntries(
+      LEVELS.map((level) => {
+        const row = fourLevel?.perClass?.[level];
+        return [level, { precision: row?.precision ?? null, recall: row?.recall ?? null, f1: row?.f1 ?? null, support: row?.support ?? null }];
+      })
+    );
+    // Rows: the true level; columns: what the system said.
+    const confusion = Object.fromEntries(
+      LEVELS.map((actual) => [actual, Object.fromEntries(LEVELS.map((predicted) => [predicted, Number(fourLevel?.confusion?.[actual]?.[predicted] ?? 0)]))])
+    );
     return {
       generatedAt: report.generatedAt ?? null,
       method: report.method ?? null,
       examples: report?.dataset?.n ?? null,
       byLanguage: report?.dataset?.byLanguage ?? null,
+      byLabel: report?.dataset?.byLabel ?? null,
       accuracy: fourLevel?.accuracy ?? null,
       macroF1: fourLevel?.macro?.f1 ?? null,
       crisisRecall: fourLevel?.perClass?.crisis?.recall ?? null,
-      highRecall: fourLevel?.perClass?.high?.recall ?? null
+      highRecall: fourLevel?.perClass?.high?.recall ?? null,
+      perClass,
+      confusion,
+      accuracyByLanguage: {
+        en: report?.pipeline?.byLanguage?.en?.fourLevel?.accuracy ?? null,
+        rw: report?.pipeline?.byLanguage?.rw?.fourLevel?.accuracy ?? null
+      },
+      // The full system (model + safety words) against the model alone.
+      modelOnlyAccuracy: report?.modelOnly?.overall?.fourLevel?.accuracy ?? null,
+      distressAccuracy: report?.pipeline?.overall?.distressIndicator?.accuracy ?? null,
+      crisisIndicator: crisisIndicator
+        ? { precision: crisisIndicator.precision ?? null, recall: crisisIndicator.recall ?? null, f1: crisisIndicator.f1 ?? null }
+        : null
     };
   } catch {
     return null;
@@ -195,15 +223,77 @@ reportsRouter.get(
       ])
     ]);
 
+    // The same length of time just before, so each total can show its change.
+    const previousRange = { createdAt: { $gte: new Date(since.getTime() - days * DAY_MS), $lt: since } };
+    const dayKey = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } };
+    const [
+      activeDays,
+      elevatedDays,
+      previousMessages,
+      previousPeople,
+      previousRequests,
+      previousMood,
+      moodScores,
+      feedbackAll,
+      feedbackInPeriod,
+      postsInPeriod,
+      postsWaiting,
+      activeGroups,
+      verifiedCounsellors,
+      acceptingCounsellors
+    ] = await Promise.all([
+      // People per day, counted once each day; no one is named.
+      Message.aggregate([
+        { $match: { role: 'user', ...inPeriod } },
+        { $group: { _id: { day: dayKey, owner: '$ownerId' } } },
+        { $group: { _id: '$_id.day', count: { $sum: 1 } } }
+      ]),
+      Message.aggregate([
+        { $match: { role: 'user', 'risk.level': { $in: ['high', 'crisis'] }, ...inPeriod } },
+        { $group: { _id: dayKey, count: { $sum: 1 } } }
+      ]),
+      Message.countDocuments({ role: 'user', ...previousRange }),
+      Message.distinct('ownerId', { role: 'user', ...previousRange }).then((ids) => ids.length),
+      CounselingRequest.countDocuments(previousRange),
+      MoodEntry.countDocuments(previousRange),
+      MoodEntry.aggregate([{ $match: inPeriod }, { $group: { _id: '$score', count: { $sum: 1 } } }]),
+      Feedback.aggregate([{ $group: { _id: null, responses: { $sum: 1 }, average: { $avg: '$susScore' }, scores: { $push: '$susScore' } } }]),
+      Feedback.countDocuments(inPeriod),
+      Post.countDocuments(inPeriod),
+      Post.countDocuments({ status: 'pending' }),
+      Community.countDocuments({ isActive: true }),
+      Counselor.countDocuments({ verified: true }),
+      Counselor.countDocuments({ verified: true, acceptingRequests: true })
+    ]);
+
     // One row per day, oldest first, with zeros for quiet days.
     const byDay = (rows: Array<{ _id: string; count: number }>) => new Map(rows.map((row) => [row._id, row.count]));
     const chatMap = byDay(chatDays);
     const requestMap = byDay(requestDays);
     const moodMap = byDay(moodDays);
+    const peopleMap = byDay(activeDays);
+    const elevatedMap = byDay(elevatedDays);
     const activity = Array.from({ length: days }, (_, index) => {
       const date = new Date(since.getTime() + index * DAY_MS).toISOString().slice(0, 10);
-      return { date, chatMessages: chatMap.get(date) ?? 0, counsellingRequests: requestMap.get(date) ?? 0, moodCheckIns: moodMap.get(date) ?? 0 };
+      return {
+        date,
+        activePeople: peopleMap.get(date) ?? 0,
+        chatMessages: chatMap.get(date) ?? 0,
+        counsellingRequests: requestMap.get(date) ?? 0,
+        moodCheckIns: moodMap.get(date) ?? 0,
+        elevatedMessages: elevatedMap.get(date) ?? 0
+      };
     });
+
+    const moodCounts = countsBy(
+      moodScores.map((row) => ({ _id: String(row._id), count: row.count })),
+      ['1', '2', '3', '4', '5'] as const
+    );
+    const moodTotal = Object.values(moodCounts).reduce((sum, count) => sum + count, 0);
+    const moodAverage = moodTotal
+      ? Number((Object.entries(moodCounts).reduce((sum, [score, count]) => sum + Number(score) * count, 0) / moodTotal).toFixed(2))
+      : null;
+    const feedback = feedbackAll[0] as { responses: number; average: number; scores: number[] } | undefined;
 
     const replyHours = firstReplies.map((row) => row.hours).filter((hours): hours is number => typeof hours === 'number' && hours >= 0);
     const medianHours = median(replyHours);
@@ -246,7 +336,31 @@ reportsRouter.get(
         counsellingRequests: requestDays.reduce((sum, row) => sum + row.count, 0),
         moodCheckIns: moodDays.reduce((sum, row) => sum + row.count, 0),
         journalEntries,
-        activity
+        activity,
+        previous: {
+          activePeople: previousPeople,
+          chatMessages: previousMessages,
+          counsellingRequests: previousRequests,
+          moodCheckIns: previousMood
+        }
+      },
+      platform: {
+        verifiedCounsellors,
+        acceptingCounsellors,
+        activeGroups,
+        postsInPeriod,
+        postsWaitingReview: postsWaiting
+      },
+      wellbeing: {
+        moodCounts,
+        moodAverage,
+        // System Usability Scale (0–100); 68 is the usual average.
+        sus: {
+          responses: feedback?.responses ?? 0,
+          responsesInPeriod: feedbackInPeriod,
+          average: feedback ? Number(feedback.average.toFixed(1)) : null,
+          median: feedback ? median(feedback.scores) : null
+        }
       },
       counselling: {
         byStatus: countsBy(requestStatus, ['pending', 'accepted', 'declined', 'completed'] as const),
