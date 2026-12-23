@@ -112,8 +112,28 @@ function standardNormal(length: number): Float32Array {
   return values;
 }
 
+/** On when the voice runs elsewhere (KINYARWANDA_TTS_URL + token) or here (KINYARWANDA_TTS=on). */
 export function kinyarwandaSpeechEnabled(): boolean {
-  return env.KINYARWANDA_TTS === 'on';
+  return Boolean(env.KINYARWANDA_TTS_URL && env.KINYARWANDA_TTS_TOKEN) || env.KINYARWANDA_TTS === 'on';
+}
+
+// A sleeping free Space can take a minute to wake; after that a reply takes a few seconds.
+const REMOTE_TIMEOUT_MS = 90_000;
+
+/** The voice service in tts-space/: only the companion's reply text is sent, with a secret. */
+async function synthesizeRemotely(text: string): Promise<Buffer> {
+  const url = `${env.KINYARWANDA_TTS_URL!.replace(/\/+$/, '')}/speak`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.KINYARWANDA_TTS_TOKEN}` },
+    body: JSON.stringify({ text: text.slice(0, MAX_SPEECH_CHARS) }),
+    signal: AbortSignal.timeout(REMOTE_TIMEOUT_MS)
+  });
+  if (response.status === 400) throw new Error('nothing_to_say');
+  if (!response.ok || !(response.headers.get('content-type') || '').startsWith('audio/')) {
+    throw new Error(`voice_service_${response.status}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
 }
 
 const modelPath = () => path.resolve(process.cwd(), env.KINYARWANDA_TTS_MODEL_PATH);
@@ -170,6 +190,8 @@ let queue: Promise<unknown> = Promise.resolve();
 
 /** Speaks Kinyarwanda text and returns a WAV file. */
 export function synthesizeKinyarwanda(text: string): Promise<Buffer> {
+  // The voice service queues its own work.
+  if (env.KINYARWANDA_TTS_URL && env.KINYARWANDA_TTS_TOKEN) return synthesizeRemotely(text);
   const job = queue.then(async () => {
     const chunks = splitForSpeech(text.slice(0, MAX_SPEECH_CHARS));
     if (chunks.length === 0) throw new Error('nothing_to_say');

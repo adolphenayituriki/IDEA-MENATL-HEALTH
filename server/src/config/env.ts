@@ -31,6 +31,10 @@ const schema = z.object({
   // Kinyarwanda voice for "read aloud" (services/kinyarwandaSpeech.ts). Needs about 300 MB of memory
   // and a real CPU, so it is off unless switched on; phones' own voices are used meanwhile.
   KINYARWANDA_TTS: z.enum(['on', 'off']).default('off'),
+  // Or run the voice elsewhere (tts-space/, e.g. a free Hugging Face Space): its address and secret.
+  // When set, speech goes there and this server loads no model.
+  KINYARWANDA_TTS_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
+  KINYARWANDA_TTS_TOKEN: z.string().optional(),
   KINYARWANDA_TTS_MODEL_PATH: z.string().default('./.cache/tts/mms-tts-kin.onnx'),
   // Pinned to one version of the file, so it cannot change under us.
   KINYARWANDA_TTS_MODEL_URL: z

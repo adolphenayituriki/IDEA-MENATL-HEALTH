@@ -11,21 +11,33 @@ const CHECK_MS = 60_000;
  * for everyone else, counsellor replies they have not answered. Only a number comes from the
  * server, never message text. Checked every minute while the tab is visible, and on demand.
  */
+type UnreadState = { role: 'staff' | 'user'; count: number; groupCount: number; groupSlug: string | null };
+const EMPTY: UnreadState = { role: 'user', count: 0, groupCount: 0, groupSlug: null };
+
 export function useUnreadMessages(enabled: boolean) {
-  const [state, setState] = useState<{ role: 'staff' | 'user'; count: number }>({ role: 'user', count: 0 });
-  // True when the number went up since the last check: something new arrived.
-  const [fresh, setFresh] = useState(false);
-  const last = useRef<number | null>(null);
+  const [state, setState] = useState<UnreadState>(EMPTY);
+  // What went up since the last check: a counselling message, or a reply to your group post.
+  const [fresh, setFresh] = useState<'message' | 'group' | null>(null);
+  const last = useRef<{ count: number; groupCount: number } | null>(null);
 
   const check = useCallback(async () => {
     try {
       const result = await api.counseling.unread();
-      if (last.current !== null && result.count > last.current) {
-        setFresh(true);
+      const next: UnreadState = {
+        role: result.role,
+        count: result.count,
+        groupCount: result.groups?.count ?? 0,
+        groupSlug: result.groups?.slug ?? null
+      };
+      const before = last.current;
+      if (before && next.count > before.count) {
+        setFresh('message');
         window.dispatchEvent(new Event(NEW_MESSAGE_EVENT));
+      } else if (before && next.groupCount > before.groupCount && next.groupSlug) {
+        setFresh('group');
       }
-      last.current = result.count;
-      setState(result);
+      last.current = { count: next.count, groupCount: next.groupCount };
+      setState(next);
     } catch {
       // Offline or locked: keep the last number; the next check tries again.
     }
@@ -34,8 +46,8 @@ export function useUnreadMessages(enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       last.current = null;
-      setState({ role: 'user', count: 0 });
-      setFresh(false);
+      setState(EMPTY);
+      setFresh(null);
       return;
     }
     void check();
@@ -53,8 +65,8 @@ export function useUnreadMessages(enabled: boolean) {
   }, [enabled, check]);
 
   // Stable, so the toast's auto-close timer is not restarted on every render.
-  const dismiss = useCallback(() => setFresh(false), []);
-  return { ...state, fresh, dismiss, refresh: check };
+  const dismiss = useCallback(() => setFresh(null), []);
+  return { ...state, total: state.count + state.groupCount, fresh, dismiss, refresh: check };
 }
 
 /** Puts "(2) " in front of the tab title while something is waiting, even after a page sets a new title. */

@@ -204,17 +204,23 @@ export function ChatPage() {
     stopSpeaking();
   }, [activeId, stopSpeaking]);
 
+  // Error texts are read when they happen, so changing language does not reload the conversation.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const loadSessions = useCallback(async () => {
     try {
       const list = await api.chat.list();
       setSessions(list);
       setActiveId((current) => current ?? list[0]?.id ?? null);
     } catch {
-      setError(t('errorGeneric'));
+      setError(tRef.current('errorGeneric'));
     } finally {
       setLoadingSessions(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     void loadSessions();
@@ -238,12 +244,12 @@ export function ChatPage() {
         const lastRisk = [...list].reverse().find((message) => message.risk?.level && message.risk.level !== 'low');
         setRisk(lastRisk?.risk || null);
       })
-      .catch(() => !cancelled && setError(t('errorGeneric')))
+      .catch(() => !cancelled && setError(tRef.current('errorGeneric')))
       .finally(() => !cancelled && setLoadingMessages(false));
     return () => {
       cancelled = true;
     };
-  }, [activeId, t]);
+  }, [activeId]);
 
   // Keep the newest message in view, scrolling only the conversation (not the whole page).
   useEffect(() => {

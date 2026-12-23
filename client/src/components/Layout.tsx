@@ -17,6 +17,7 @@ import {
   LogIn,
   Menu,
   MessageCircleHeart,
+  MessagesSquare,
   NotebookPen,
   Pause,
   Phone,
@@ -86,18 +87,20 @@ export function Layout() {
   // Messages waiting for this person: a badge on the account button, a number in the tab title,
   // and a short note when a new one arrives. Not checked while the device is locked.
   const inbox = useUnreadMessages(Boolean(user && !user.locked));
-  useTitleCount(inbox.count);
+  useTitleCount(inbox.total);
   const inboxPath = inbox.role === 'staff' ? '/dashboard' : '/counselling';
   const { refresh: refreshInbox, fresh: inboxFresh, dismiss: dismissInbox } = inbox;
   // Moving between pages (for example after answering) updates the badge straight away.
   useEffect(() => {
     void refreshInbox();
   }, [location.pathname, refreshInbox]);
-  // Already looking at the conversations: that page reloads itself, so no note is needed.
+  // Already looking at the conversations (or at the group with the new reply): no note is needed.
   const onInboxPage = location.pathname === inboxPath;
+  const groupPath = inbox.groupSlug ? `/community/${inbox.groupSlug}` : null;
+  const onToastPage = inboxFresh === 'group' ? location.pathname === groupPath : onInboxPage;
   useEffect(() => {
-    if (inboxFresh && onInboxPage) dismissInbox();
-  }, [inboxFresh, onInboxPage, dismissInbox]);
+    if (inboxFresh && onToastPage) dismissInbox();
+  }, [inboxFresh, onToastPage, dismissInbox]);
   const headerRef = useRef<HTMLElement>(null);
   const hoverOpenedAt = useRef(0);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -454,7 +457,7 @@ export function Layout() {
                     : 'border-blue-100 bg-white hover:bg-blue-50'
                 }`}
                 onClick={() => toggleMenu('user')}
-                aria-label={inbox.count > 0 ? `${t('navAccount')} · ${t('unreadCount').replace('{count}', String(inbox.count))}` : t('navAccount')}
+                aria-label={inbox.total > 0 ? `${t('navAccount')} · ${t('unreadCount').replace('{count}', String(inbox.total))}` : t('navAccount')}
                 aria-expanded={openMenu === 'user'}
                 aria-controls="nav-menu-user"
               >
@@ -463,12 +466,12 @@ export function Layout() {
                 ) : (
                   <UserRound className="h-5 w-5" aria-hidden="true" />
                 )}
-                {inbox.count > 0 && (
+                {inbox.total > 0 && (
                   <span
                     aria-hidden="true"
                     className="absolute -right-1 -top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white ring-2 ring-white"
                   >
-                    {inbox.count > 9 ? '9+' : inbox.count}
+                    {inbox.total > 9 ? '9+' : inbox.total}
                   </span>
                 )}
               </button>
@@ -511,6 +514,17 @@ export function Layout() {
                       </div>
                     )}
                     <div className="p-2">
+                      {inbox.groupCount > 0 && inbox.groupSlug && (
+                        <Link
+                          to={`/community/${inbox.groupSlug}`}
+                          onClick={() => setOpenMenu(null)}
+                          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-ring ${navIdle}`}
+                        >
+                          <MessagesSquare className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                          {t('groupRepliesLink')}
+                          <CountPill count={inbox.groupCount} label={t('unreadCount')} />
+                        </Link>
+                      )}
                       {user?.pinEnabled && !user.locked && (
                         <button
                           type="button"
@@ -798,7 +812,13 @@ export function Layout() {
       )}
 
       <CrisisDialog open={crisisOpen} onClose={() => setCrisisOpen(false)} />
-      {inboxFresh && !onInboxPage && <NewMessageToast role={inbox.role} onClose={dismissInbox} />}
+      {inboxFresh && !onToastPage && (
+        <NewMessageToast
+          kind={inboxFresh === 'group' ? 'group' : inbox.role}
+          groupSlug={inbox.groupSlug}
+          onClose={dismissInbox}
+        />
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import type {
   ChatSession,
   Community,
   CommunityPost,
+  GroupMe,
   AdminReports,
   Consent,
   CounselingRequest,
@@ -198,14 +199,23 @@ export const api = {
   },
   communities: {
     list: () => http.get<Community[]>('/communities').then((response) => response.data),
+    nameIdeas: (slug: string, language: Language) =>
+      http.get<{ ideas: string[] }>(`/communities/${slug}/name-ideas`, { params: { language } }).then((response) => response.data.ideas),
+    setMembership: (slug: string, payload: { alias?: string; pinned?: boolean; language: Language }) =>
+      http.put<{ me: GroupMe }>(`/communities/${slug}/membership`, payload).then((response) => response.data.me),
+    editPost: (id: string, payload: { content: string; language: Language }) =>
+      http.patch<{ post: CommunityPost; status: string }>(`/communities/posts/${id}`, payload).then((response) => response.data),
+    deletePost: (id: string) => http.delete<{ ok: boolean }>(`/communities/posts/${id}`).then((response) => response.data),
+    leave: (slug: string) => http.delete<{ me: GroupMe }>(`/communities/${slug}/membership`).then((response) => response.data.me),
     posts: (slug: string, status?: 'all') =>
       http
-        .get<{ community: Community; posts: CommunityPost[] }>(`/communities/${slug}/posts`, { params: { status } })
+        .get<{ community: Community; posts: CommunityPost[]; me: GroupMe | null }>(`/communities/${slug}/posts`, { params: { status } })
         .then((response) => response.data),
     createPost: (slug: string, payload: { content: string; language: Language; replyToId?: string }) =>
       http
         .post<{
           post: CommunityPost;
+          me: GroupMe | null;
           status: string;
           moderationMessage: string | null;
           risk: RiskInfo;
@@ -257,7 +267,8 @@ export const api = {
         .then((response) => response.data),
     remove: (id: string) => http.delete(`/counseling/requests/${id}`).then((response) => response.data),
     /** Only a number for the header badge: conversations waiting for this person. */
-    unread: () => http.get<{ role: 'staff' | 'user'; count: number }>('/counseling/unread').then((response) => response.data),
+    unread: () =>
+      http.get<{ role: 'staff' | 'user'; count: number; groups?: { count: number; slug: string | null } }>('/counseling/unread').then((response) => response.data),
     inbox: (status?: 'all') =>
       http.get<CounselingRequest[]>('/counseling/inbox', { params: { status } }).then((response) => response.data),
     respond: (id: string, payload: { status?: 'accepted' | 'declined' | 'completed'; response?: string }) =>

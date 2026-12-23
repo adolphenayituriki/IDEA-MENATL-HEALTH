@@ -25,7 +25,22 @@ const postSchema = new Schema(
     reportedBy: { type: [String], default: [] },
     moderatedBy: { type: String, default: null },
     moderatedAt: { type: Date, default: null },
-    pinned: { type: Boolean, default: false }
+    pinned: { type: Boolean, default: false },
+    // Who wrote it: a peer (anonymous nickname) or a counsellor / the Urumuri team (shown by name, with a badge).
+    authorRole: { type: String, enum: ['member', 'counsellor', 'team'], default: 'member' },
+    // Set when the safety check hid the post: by the word rules at once, or by the AI review just after.
+    autoModeration: {
+      by: { type: String, enum: ['rules', 'ai', null], default: null },
+      reason: { type: String, default: null },
+      at: { type: Date, default: null }
+    },
+    // A counsellor's reply to a post still held for review: only that post's author sees it until it is approved.
+    privateTo: { type: String, default: null, index: true },
+    // The author of the post this replies to, so they can be told someone answered. Never sent to the app.
+    notifyOwnerId: { type: String, default: null, index: true },
+    notifySeenAt: { type: Date, default: null },
+    // Set when the author changed the message after posting; shown as "edited".
+    editedAt: { type: Date, default: null }
   },
   { timestamps: true }
 );

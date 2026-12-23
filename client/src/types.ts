@@ -112,6 +112,20 @@ export interface Community {
   rules: Array<{ en: string; rw: string }>;
   displayColor: string;
   postCount: number;
+  lastPostAt?: string | null;
+  /** Set when this person joined the group: their name there, the pin, posts since their last visit. */
+  membership?: { alias: string; pinned: boolean; newCount: number } | null;
+}
+
+/** This person in one group. Not joined yet: no name, the first post or Join gives one. */
+export interface GroupMe {
+  joined: boolean;
+  alias: string | null;
+  pinned: boolean;
+  lastVisitAt: string | null;
+  /** Never saved: the name changes after this many minutes without using the app. */
+  temporary?: boolean;
+  idleMinutes?: number | null;
 }
 
 export type ReportReason = 'unsafe_advice' | 'harassment' | 'personal_info' | 'spam' | 'other';
@@ -123,14 +137,24 @@ export interface CommunityPost {
   reactions: number;
   reactedByMe: boolean;
   replyToId: string | null;
+  /** Set when the author changed it after posting. */
+  editedAt?: string | null;
   pinned: boolean;
   isMine: boolean;
   createdAt?: string;
   /** Only present on your own posts (or for moderators). */
   status?: 'published' | 'pending' | 'removed';
+  /** A peer (anonymous nickname), or a counsellor / the Urumuri team shown by name. */
+  authorRole?: 'member' | 'counsellor' | 'team';
+  /** A counsellor's reply only you can see while your post waits for review. */
+  onlyYou?: boolean;
+  /** Why the safety check hid this post (your own posts, and moderators). */
+  hiddenReason?: string | null;
   /** Moderators only. */
   risk?: RiskInfo;
   reports?: number;
+  hiddenBy?: 'rules' | 'ai' | null;
+  privateReply?: boolean;
 }
 
 export interface StaffProfile {
@@ -274,6 +298,10 @@ export interface ModerationQueue {
     reports: number;
     createdAt?: string;
     community: { en: string; rw: string };
+    communitySlug?: string | null;
+    status?: 'pending' | 'removed';
+    hiddenBy?: 'rules' | 'ai' | null;
+    hiddenReason?: string | null;
   }>;
   safetyEvents: SafetyEvent[];
 }

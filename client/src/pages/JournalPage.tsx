@@ -158,17 +158,30 @@ export function JournalPage() {
   const freePrompt = prompts.find((prompt) => prompt.id === FREE_WRITE_ID);
   const currentPrompt = freeWrite && freePrompt ? freePrompt : guidedPrompts[promptIndex];
 
+  // Entries load once. Changing language only swaps the prompts, quietly, so what is written stays on screen.
+  const tRef = useRef(t);
   useEffect(() => {
-    setLoading(true);
-    setError('');
-    Promise.all([api.journal.prompts(language), api.journal.list()])
-      .then(([promptList, entryList]) => {
-        setPrompts(promptList);
-        setEntries(entryList);
-      })
-      .catch(() => setError(t('errorGeneric')))
+    tRef.current = t;
+  }, [t]);
+
+  useEffect(() => {
+    api.journal
+      .list()
+      .then(setEntries)
+      .catch(() => setError(tRef.current('errorGeneric')))
       .finally(() => setLoading(false));
-  }, [language, t]);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.journal
+      .prompts(language)
+      .then((promptList) => active && setPrompts(promptList))
+      .catch(() => active && setError(tRef.current('errorGeneric')));
+    return () => {
+      active = false;
+    };
+  }, [language]);
 
   // The writing area grows with the text so the whole entry stays visible.
   useEffect(() => {

@@ -9,6 +9,7 @@ import { assessRisk, explainRisk } from '../services/riskService.js';
 import { detectTopics, rankCounsellors, topicsFromText } from '../services/counsellorMatch.js';
 import { photoUrl } from '../services/profilePhoto.js';
 import { donateSample, labelConversation } from '../services/learningService.js';
+import { unseenGroupReplies } from './communities.js';
 import { decryptEmail, sendInBackground, sendNewCounselingRequestEmail } from '../services/mailService.js';
 import { decrypt, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
@@ -422,7 +423,8 @@ counselingRouter.delete(
  * How many conversations are waiting for this person, for the badge in the header. Only a number:
  * no message text, no names. Counsellors (and admins, who see the whole desk): open conversations
  * that need their reply, the same rule as the desk's "Needs reply". Everyone else: their own open
- * conversations where the counsellor wrote last.
+ * conversations where the counsellor wrote last. groups: replies to this person's own group posts
+ * they have not opened yet (a number and the group, nothing else).
  */
 counselingRouter.get(
   '/unread',
@@ -433,7 +435,7 @@ counselingRouter.get(
         scope = await counsellorScope(req);
       } catch {
         // A counsellor account without a profile yet has nothing waiting.
-        res.json({ role: 'staff', count: 0 });
+        res.json({ role: 'staff', count: 0, groups: await unseenGroupReplies(req.ownerId) });
         return;
       }
       const count = await CounselingRequest.countDocuments({
@@ -441,13 +443,13 @@ counselingRouter.get(
         status: { $in: OPEN_STATUSES },
         awaitingReplyFrom: { $ne: 'user' }
       });
-      res.json({ role: 'staff', count });
+      res.json({ role: 'staff', count, groups: await unseenGroupReplies(req.ownerId) });
       return;
     }
     const count = req.ownerId
       ? await CounselingRequest.countDocuments({ ownerId: req.ownerId, status: { $in: OPEN_STATUSES }, awaitingReplyFrom: 'user' })
       : 0;
-    res.json({ role: 'user', count });
+    res.json({ role: 'user', count, groups: await unseenGroupReplies(req.ownerId) });
   })
 );
 

@@ -5,6 +5,7 @@ import { JournalEntry } from '../models/JournalEntry.js';
 import { Message } from '../models/Message.js';
 import { MoodEntry } from '../models/MoodEntry.js';
 import { Post } from '../models/Post.js';
+import { GroupMember } from '../models/GroupMember.js';
 import { ResearchEvent } from '../models/ResearchEvent.js';
 import { SafetyEvent } from '../models/SafetyEvent.js';
 import { Feedback } from '../models/Feedback.js';
@@ -38,8 +39,12 @@ export async function migrateOwnerData(fromOwnerId: string, toOwnerId: string): 
   await Post.updateMany({ reactedBy: fromOwnerId }, { $pull: { reactedBy: fromOwnerId } });
   await Post.updateMany({ reportedBy: fromOwnerId }, { $addToSet: { reportedBy: toOwnerId } });
   await Post.updateMany({ reportedBy: fromOwnerId }, { $pull: { reportedBy: fromOwnerId } });
+  // Group names: where the account already has a place in the same group, it keeps its own.
+  const accountGroups = await GroupMember.find({ ownerId: toOwnerId }).select('communityId').lean();
+  await GroupMember.deleteMany({ ownerId: fromOwnerId, communityId: { $in: accountGroups.map((member) => member.communityId) } });
   await Promise.all([
     moveDonations(fromOwnerId, toOwnerId),
+    GroupMember.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
     ChatSession.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
     Message.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
     JournalEntry.updateMany({ ownerId: fromOwnerId }, { $set: { ownerId: toOwnerId } }),
@@ -64,6 +69,7 @@ export async function deleteOwnerData(ownerId: string): Promise<void> {
     JournalEntry.deleteMany({ ownerId }),
     MoodEntry.deleteMany({ ownerId }),
     Post.deleteMany({ ownerId }),
+    GroupMember.deleteMany({ ownerId }),
     CounselingRequest.deleteMany({ ownerId }),
     SafetyEvent.deleteMany({ ownerId }),
     Consent.deleteMany({ ownerId }),

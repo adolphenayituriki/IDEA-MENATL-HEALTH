@@ -934,6 +934,11 @@ export function DashboardPage() {
                           <span className="text-navy-600"> · {post.community[language]}</span>
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5">
+                          {post.status === 'removed' && post.hiddenBy && (
+                            <span className="rounded bg-navy-100 px-1.5 py-0.5 text-xs font-semibold text-navy-900" title={t('hiddenBySafety')}>
+                              {post.hiddenBy === 'ai' ? t('hiddenByAi') : t('hiddenByRules')}
+                            </span>
+                          )}
                           <RiskBadge level={post.risk.level} />
                           {post.reports > 0 && (
                             <span className="rounded bg-gold-100 px-1.5 py-0.5 text-xs font-semibold text-navy-900">
@@ -943,7 +948,16 @@ export function DashboardPage() {
                         </div>
                       </div>
                       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">{post.content}</p>
-                      <div className="mt-3 flex gap-2">
+                      {post.status === 'removed' && (
+                        <p className="mt-2 text-xs text-navy-700">{t('hiddenDeskNote')}</p>
+                      )}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {post.communitySlug && (
+                          <Link to={`/community/${post.communitySlug}#post-${post.id}`} className="btn-ghost flex-1 sm:flex-none">
+                            <MessageSquareWarning className="h-4 w-4" aria-hidden="true" />
+                            {t('openInGroup')}
+                          </Link>
+                        )}
                         <button className="btn-primary flex-1 sm:flex-none" disabled={busy === post.id} onClick={() => void moderate(post.id, 'published')}>
                           <Check className="h-4 w-4" aria-hidden="true" />
                           {t('approve')}

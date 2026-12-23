@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CrisisContact } from '../models/CrisisContact.js';
 import { Community } from '../models/Community.js';
 import { Post } from '../models/Post.js';
+import { GroupMember } from '../models/GroupMember.js';
 import { User } from '../models/User.js';
 import { Counselor } from '../models/Counselor.js';
 import { CounselingRequest } from '../models/CounselingRequest.js';
@@ -229,6 +230,7 @@ adminManageRouter.delete(
     if (!community) throw new ApiError(404, 'Group not found.', 'not_found');
     // Posts belong to the group: they go with it, so nothing is left that no one can see or moderate.
     const { deletedCount } = await Post.deleteMany({ communityId: community._id });
+    await GroupMember.deleteMany({ communityId: community._id });
     await community.deleteOne();
     res.json({ ok: true, deletedPosts: deletedCount });
   })

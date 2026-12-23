@@ -60,7 +60,17 @@ moderationRouter.get(
   '/queue',
   asyncHandler(async (_req, res) => {
     const [posts, events] = await Promise.all([
-      Post.find({ status: 'pending' }).sort({ createdAt: 1 }).limit(50).lean(),
+      // Held posts, and posts the safety check hid in the last two weeks that no counsellor has looked at,
+      // so a wrong decision can be undone.
+      Post.find({
+        $or: [
+          { status: 'pending' },
+          { status: 'removed', 'autoModeration.by': { $ne: null }, moderatedBy: null, createdAt: { $gte: new Date(Date.now() - 14 * 86_400_000) } }
+        ]
+      })
+        .sort({ createdAt: 1 })
+        .limit(50)
+        .lean(),
       SafetyEvent.find({ level: { $in: ['high', 'crisis'] }, ...openReview })
         .sort({ createdAt: -1 })
         .limit(50)
@@ -83,7 +93,11 @@ moderationRouter.get(
         risk: post.risk,
         reports: post.reports,
         createdAt: post.createdAt,
-        community: communityMap.get(String(post.communityId))?.name || { en: 'Community', rw: 'Itsinda' }
+        community: communityMap.get(String(post.communityId))?.name || { en: 'Community', rw: 'Itsinda' },
+        communitySlug: communityMap.get(String(post.communityId))?.slug || null,
+        status: post.status,
+        hiddenBy: post.autoModeration?.by || null,
+        hiddenReason: post.autoModeration?.reason || null
       })),
       safetyEvents: events.map(serializeSafetyEvent)
     });

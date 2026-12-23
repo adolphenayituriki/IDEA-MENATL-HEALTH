@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { env, isProduction } from './config/env.js';
 import { attachIdentity, requireUnlocked } from './middleware/auth.js';
+import { trackTemporaryNames } from './services/groupIdentity.js';
 import { connectingIp } from './middleware/clientIp.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 import { requestContext } from './middleware/validation.js';
@@ -69,6 +70,8 @@ export function createApp() {
   app.use('/api', edgeLimiter);
   app.use('/api', limiter);
   app.use('/api', attachIdentity);
+  // Group names on unsaved sessions end after a pause in use (see groupIdentity.ts).
+  app.use('/api', trackTemporaryNames);
   // Everything personal needs the PIN on a locked device. Sign-in and crisis help always stay open.
   app.use('/api', (req, res, next) => {
     if (req.path === '/health' || req.path.startsWith('/auth/') || req.path.startsWith('/crisis')) return next();
