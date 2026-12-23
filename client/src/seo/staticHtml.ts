@@ -200,8 +200,9 @@ export function pageHead(page: SeoPage, lang: SeoLanguage, options: HeadOptions)
     `<meta name="twitter:image:alt" content="${imageAlt}" />`
   );
 
-  if (options.googleVerification) {
-    tags.push(`<meta name="google-site-verification" content="${escapeHtml(options.googleVerification)}" />`);
+  // One tag per code (comma-separated), so several Search Console properties can stay verified.
+  for (const code of (options.googleVerification ?? '').split(',').map((value) => value.trim()).filter(Boolean)) {
+    tags.push(`<meta name="google-site-verification" content="${escapeHtml(code)}" />`);
   }
   if (options.bingVerification) {
     tags.push(`<meta name="msvalidate.01" content="${escapeHtml(options.bingVerification)}" />`);

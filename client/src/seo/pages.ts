@@ -55,10 +55,13 @@ export const LOGO_PATH = '/logo-nzigira.png';
 export const LOGO_SIZE = { width: 1200, height: 552 };
 export const ICON_PATH = '/icon-512.png';
 /**
- * Google Search Console ownership code for the old address, idea-mentalhealth.vercel.app (public
- * by design). Verify the new domain in Search Console and set VITE_GOOGLE_SITE_VERIFICATION.
+ * Google Search Console ownership codes (public by design), one per property, comma-separated.
+ * Keep old ones so those properties stay verified; add the code for each new address.
+ * VITE_GOOGLE_SITE_VERIFICATION, when set, replaces this list.
  */
-export const GOOGLE_SITE_VERIFICATION = 'ZdGp_49YZjNCwscqCu4eXN3QAFt_QsPFjeZUHI4xp3c';
+export const GOOGLE_SITE_VERIFICATION = [
+  'ZdGp_49YZjNCwscqCu4eXN3QAFt_QsPFjeZUHI4xp3c' // old address (IDEA)
+].join(',');
 
 // The former names stay as search words, so people who look for them still find the platform.
 const BRAND_KEYWORDS = ['Nzigira Wellness TrustPoint', 'Nzigira', 'Urumuri', 'IDEA Mental Health', 'Rwanda', 'Kigali'];
