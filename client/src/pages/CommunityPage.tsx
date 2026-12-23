@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ChevronRight,
   ArrowUp,
   Check,
   Clock,
@@ -275,7 +276,7 @@ export function CommunityPage() {
           {visibleCommunities.length === 0 ? (
             <EmptyState title={t('noGroupMatch')} text={t('noGroupMatchText')} />
           ) : (
-            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {visibleCommunities.map((community) => {
                 const accent = accents[communityAccents[community.slug] ?? 'blue'];
                 const count = community.postCount;
@@ -301,11 +302,11 @@ export function CommunityPage() {
                           )}
                         </span>
                         <span className="mt-0.5 line-clamp-2 block text-sm leading-relaxed text-dusk">{community.description[language]}</span>
-                        <span className={`mt-1.5 flex flex-wrap items-center gap-x-2 text-xs font-semibold ${accent.text}`}>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs font-semibold text-navy-700">
                           {count > 0 ? (
                             <>
                               <span className="inline-flex items-center gap-1">
-                                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                                <MessageSquare className={`h-3.5 w-3.5 ${accent.text}`} aria-hidden="true" />
                                 {count} {count === 1 ? t('postSingular') : t('posts')}
                               </span>
                               {community.lastPostAt && (
@@ -318,15 +319,15 @@ export function CommunityPage() {
                               {t('groupQuiet')}
                             </span>
                           )}
-                          {/* A clear "open" cue, so people know the whole card opens the group. */}
-                          <span
-                            aria-hidden="true"
-                            className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors duration-300 group-hover:border-transparent group-hover:bg-blue-600 group-hover:text-white ${accent.chip}`}
-                          >
-                            {t('open')}
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                          </span>
                         </span>
+                      </span>
+                      {/* One calm "open" cue: the whole card opens the group. */}
+                      <span
+                        aria-hidden="true"
+                        title={t('openGroup')}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full border border-blue-100 bg-white text-navy-500 transition-all duration-300 group-hover:translate-x-0.5 group-hover:border-blue-600 group-hover:bg-blue-600 group-hover:text-white"
+                      >
+                        <ChevronRight className="h-4 w-4" />
                       </span>
                     </Link>
                   </li>
