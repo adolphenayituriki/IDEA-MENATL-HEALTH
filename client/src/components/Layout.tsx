@@ -284,10 +284,7 @@ export function Layout() {
           <Link to="/" aria-label={`${t('brandName')} – ${t('navHome')}`} className="group flex shrink-0 items-center gap-3 rounded-2xl focus-ring">
             <Logo size={scrolled ? 'lg' : '2xl'} className="group-hover:scale-[1.03]" />
             <span aria-hidden="true" className="hidden h-10 w-px bg-blue-100 sm:block" />
-            <span className="hidden leading-tight sm:block">
-              <span className="block font-display text-xl font-bold tracking-tight text-navy-900">{t('brandName')}</span>
-              <span className="block text-xs font-semibold text-blue-600">{t('headerSubtitle')}</span>
-            </span>
+            <span className="hidden max-w-[9rem] text-xs font-semibold leading-snug text-blue-600 sm:block">{t('headerSubtitle')}</span>
           </Link>
 
           <nav className="ml-6 hidden items-center gap-1.5 lg:flex xl:ml-10" aria-label="Main navigation">
@@ -705,12 +702,7 @@ export function Layout() {
             <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.35fr]">
               <div className="max-w-sm">
                 <Link to="/" className="inline-flex items-center gap-3 rounded-2xl focus-ring" aria-label={t('brandName')}>
-                  <Logo size="xl" />
-                  <span aria-hidden="true" className="h-10 w-px bg-blue-100" />
-                  <span className="leading-tight">
-                    <span className="block font-display text-lg font-bold text-navy-900">{t('brandName')}</span>
-                    <span className="block text-xs font-semibold text-blue-600">{t('headerSubtitle')}</span>
-                  </span>
+                  <Logo size="2xl" />
                 </Link>
                 <p className="mt-5 text-sm leading-relaxed text-navy-700">{t('footerDisclaimer')}</p>
                 <InstallApp className="mt-5" />
@@ -790,7 +782,7 @@ export function Layout() {
 
             <div className="mt-10 flex flex-col gap-3 border-t border-blue-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-navy-600">
-                © {new Date().getFullYear()} IDEA Mental Health. {t('footerRights')}
+                © {new Date().getFullYear()} Nzigira Wellness TrustPoint. {t('footerRights')}
                 <span aria-hidden="true"> · </span>
                 <Link to="/dashboard" className="font-semibold text-blue-700 underline-offset-2 hover:underline focus-ring">
                   {t('forCounsellors')}

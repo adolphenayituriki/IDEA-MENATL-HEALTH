@@ -3,7 +3,7 @@ import { Schema, model, InferSchemaType } from 'mongoose';
 const levels = ['low', 'moderate', 'high', 'crisis'];
 
 /**
- * A message someone chose to donate ("Help Urumuri learn", off by default) so the risk model can
+ * A message someone chose to donate ("Help Nzigira learn", off by default) so the risk model can
  * be retrained and checked against counsellors' judgement. Holds no account or session id:
  * - text: scrubbed of emails, links, phone/ID numbers and handles, then encrypted;
  * - donorHash: a keyed hash of the donor's id, only so their samples can be deleted when they

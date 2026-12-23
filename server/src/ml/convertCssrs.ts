@@ -9,7 +9,7 @@
  * Suicide Severity Rating Scale. Each post becomes one example that inherits its user's label,
  * and carries the user as `group`, so evaluation keeps one person's posts on one side of a split.
  *
- * Label mapping to Urumuri's four levels:
+ * Label mapping to Nzigira's four levels:
  *   Supportive -> low       (users who support others; not at risk themselves)
  *   Indicator  -> moderate  (risk indicators without suicidal ideation)
  *   Ideation   -> high      (suicidal thoughts)

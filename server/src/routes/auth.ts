@@ -1,4 +1,4 @@
-﻿import { Router, type Request, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -145,7 +145,7 @@ authRouter.get(
 );
 
 // People never create email accounts: history is saved with a PIN and a private key instead,
-// so Urumuri holds no email, name or phone number. Email sign-in remains for existing
+// so Nzigira holds no email, name or phone number. Email sign-in remains for existing
 // accounts and for counsellors, who are created by the seed script.
 authRouter.post('/register', (_req, res) => {
   res.status(410).json({
@@ -169,7 +169,7 @@ authRouter.post(
       throw new ApiError(401, 'Invalid email or password.', 'invalid_credentials');
     }
     if (user.disabledAt) {
-      throw new ApiError(403, 'Your access is paused. Please contact the Urumuri administrator.', 'account_paused');
+      throw new ApiError(403, 'Your access is paused. Please contact the Nzigira administrator.', 'account_paused');
     }
     // Shown to the admin as "last sign-in".
     await User.updateOne({ _id: user._id }, { $set: { lastSeenAt: new Date() } });

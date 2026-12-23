@@ -1,5 +1,5 @@
 /**
- * Exports the messages people donated through "Help Urumuri learn" for retraining the risk model.
+ * Exports the messages people donated through "Help Nzigira learn" for retraining the risk model.
  * Work in a folder OUTSIDE the repository, and only with the project's ethical approval:
  *
  *   npm run export-learning -- <folder>

@@ -1,4 +1,4 @@
-﻿import bcrypt from 'bcryptjs';
+import bcrypt from 'bcryptjs';
 import { connectDatabase, disconnectDatabase } from '../db.js';
 import { env, isProduction } from '../config/env.js';
 import { CrisisContact } from '../models/CrisisContact.js';
@@ -6,7 +6,8 @@ import { Community } from '../models/Community.js';
 import { User } from '../models/User.js';
 import { Counselor } from '../models/Counselor.js';
 import { Post } from '../models/Post.js';
-import { crisisContactsSeed, communitiesSeed } from '../data/seedData.js';
+import { SeedMarker } from '../models/SeedMarker.js';
+import { crisisContactsSeed, communitiesSeed, communitiesAddedLater } from '../data/seedData.js';
 import { hashEmail, encrypt, randomId } from '../utils/crypto.js';
 import { ensureAdmin } from '../services/adminAccount.js';
 
@@ -22,6 +23,23 @@ async function seed(): Promise<void> {
 
   if ((await Community.estimatedDocumentCount()) === 0) {
     await Community.insertMany(communitiesSeed.map((community) => ({ ...community, isActive: true })));
+  }
+
+  // Groups added after launch reach existing databases once. The marker means a group the admin
+  // later hides or deletes is never brought back.
+  for (const { slug, after } of communitiesAddedLater) {
+    const key = `community:${slug}`;
+    if (await SeedMarker.exists({ key })) continue;
+    const group = communitiesSeed.find((community) => community.slug === slug);
+    if (group) {
+      await Community.updateOne({ slug }, { $setOnInsert: { ...group, isActive: true } }, { upsert: true });
+      const anchor = after ? await Community.findOne({ slug: after }).select('createdAt').lean() : null;
+      if (anchor?.createdAt) {
+        // createdAt is read-only in Mongoose, so set it with the driver: 1 ms after the anchor group.
+        await Community.collection.updateOne({ slug }, { $set: { createdAt: new Date(anchor.createdAt.getTime() + 1) } });
+      }
+    }
+    await SeedMarker.create({ key });
   }
 
   // The first administrator, from the private ADMIN_EMAIL / ADMIN_PASSWORD host settings.
@@ -69,7 +87,7 @@ async function seed(): Promise<void> {
   if (supportCommunity && (await Post.countDocuments({ ownerId: 'seed-community' })) === 0) {
     const samplePosts = [
       {
-        alias: 'Urumuri Team',
+        alias: 'Nzigira Team',
         content: {
           en: 'Welcome. This is a moderated space. You can share a small step, ask for support, or simply read. If you are in danger, please use the crisis button.',
           rw: 'Murakaza neza. Aha ni ahantu hagenzurwa. Ushobora gusangiza intambwe nto, gusaba inkunga, cyangwa gusoma gusa. Niba uri mu kaga, koresha buto y’ubufasha bwihutirwa.'

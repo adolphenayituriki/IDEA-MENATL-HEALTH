@@ -12,10 +12,10 @@ describe('key word list', () => {
 });
 
 describe('private keys', () => {
-  it('are "urumuri-" and six characters with no look-alikes, like urumuri-k7m4q2', () => {
+  it('are "nzigira-" and six characters with no look-alikes, like nzigira-k7m4q2', () => {
     for (let i = 0; i < 300; i += 1) {
       const key = generatePrivateKey();
-      expect(key).toMatch(/^urumuri-[abcdefghjkmnpqrstuvwxyz23456789]{6}$/);
+      expect(key).toMatch(/^nzigira-[abcdefghjkmnpqrstuvwxyz23456789]{6}$/);
       expect(key).not.toMatch(/-.*[01oil]/);
       expect(key.length).toBe(14);
     }
@@ -28,17 +28,26 @@ describe('private keys', () => {
 
   it('accept the key typed loosely: capitals, spaces, no dash, or only the six characters', () => {
     const key = generatePrivateKey();
-    const code = key.slice('urumuri-'.length);
-    for (const typed of [key, key.toUpperCase(), key.replace('-', ' '), key.replace('-', ''), ` ${code} `, code.toUpperCase(), `Urumuri ${code}`]) {
-      expect(normalizePrivateKey(typed)).toBe(key);
+    const code = key.slice('nzigira-'.length);
+    const expected = normalizePrivateKey(key);
+    expect(expected).not.toBeNull();
+    for (const typed of [key, key.toUpperCase(), key.replace('-', ' '), key.replace('-', ''), ` ${code} `, code.toUpperCase(), `Nzigira ${code}`]) {
+      expect(normalizePrivateKey(typed)).toBe(expected);
     }
   });
 
+  it('open the same history whether written with the new name or the old one (Urumuri)', () => {
+    const key = generatePrivateKey();
+    const code = key.slice('nzigira-'.length);
+    expect(normalizePrivateKey(`urumuri-${code}`)).toBe(normalizePrivateKey(key));
+    expect(hashPrivateKey(normalizePrivateKey(`urumuri-${code}`)!)).toBe(hashPrivateKey(normalizePrivateKey(key)!));
+  });
+
   it('reject short codes with look-alike characters or the wrong length', () => {
-    expect(normalizePrivateKey('urumuri-k7m4q')).toBeNull();
-    expect(normalizePrivateKey('urumuri-k7m4q2x')).toBeNull();
-    expect(normalizePrivateKey('urumuri-k7m4q0')).toBeNull();
-    expect(normalizePrivateKey('urumuri-002')).toBeNull();
+    expect(normalizePrivateKey('nzigira-k7m4q')).toBeNull();
+    expect(normalizePrivateKey('nzigira-k7m4q2x')).toBeNull();
+    expect(normalizePrivateKey('nzigira-k7m4q0')).toBeNull();
+    expect(normalizePrivateKey('nzigira-002')).toBeNull();
   });
 
   it('still accept keys in the three-words format, typed loosely', () => {
@@ -65,7 +74,7 @@ describe('private keys', () => {
     const key = generatePrivateKey();
     const hash = hashPrivateKey(normalizePrivateKey(key) as string);
     expect(hash).toMatch(/^[a-f0-9]{64}$/);
-    expect(hash).not.toContain(key.slice('urumuri-'.length));
+    expect(hash).not.toContain(key.slice('nzigira-'.length));
     expect(hashPrivateKey(normalizePrivateKey(key.toUpperCase()) as string)).toBe(hash);
   });
 });

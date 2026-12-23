@@ -4,7 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 const LINE_KEYS = ['loaderLine1', 'loaderLine2', 'loaderLine3', 'loaderLine4'] as const;
 const LINE_MS = 2400;
 
-/** The Urumuri companion: a friendly face whose mouth moves as if it is speaking. */
+/** The Nzigira companion: a friendly face whose mouth moves as if it is speaking. */
 export function CompanionFace({ className = 'h-24 w-24' }: { className?: string }) {
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">

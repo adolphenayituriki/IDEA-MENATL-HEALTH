@@ -184,7 +184,7 @@ chatRouter.post(
       }
     });
 
-    // Only if the person switched on "Help Urumuri learn"; de-identified, see learningService.
+    // Only if the person switched on "Help Nzigira learn"; de-identified, see learningService.
     await donateSample({
       ownerId: req.ownerId,
       text: req.body.text,

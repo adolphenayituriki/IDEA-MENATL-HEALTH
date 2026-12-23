@@ -298,7 +298,7 @@ export const api = {
       const url = URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'urumuri-data-export.json';
+      link.download = 'nzigira-data-export.json';
       document.body.appendChild(link);
       link.click();
       link.remove();

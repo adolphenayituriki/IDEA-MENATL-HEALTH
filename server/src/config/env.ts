@@ -54,10 +54,10 @@ const schema = z.object({
   // Transactional email via Brevo. Optional: when missing, the app still works and links are shown in the admin page.
   BREVO_API_KEY: z.string().trim().optional(),
   BREVO_SENDER_EMAIL: z.string().trim().email().optional(),
-  BREVO_SENDER_NAME: z.string().trim().default('Urumuri'),
+  BREVO_SENDER_NAME: z.string().trim().default('Nzigira Wellness TrustPoint'),
   BREVO_REPLY_TO: z.string().trim().email().optional(),
   BREVO_LOGO_URL: z.string().trim().optional(),
-  // The public website people open (e.g. https://idea-urumuri-mentalhealth.dts-rw.com). Links and the logo
+  // The public website people open (e.g. https://nzigira-wellnesstrustpoint.dts-rw.com). Links and the logo
   // in emails use it. Falls back to the first CLIENT_URL; never the API's own Render address.
   PUBLIC_SITE_URL: z.string().trim().url().optional()
 });

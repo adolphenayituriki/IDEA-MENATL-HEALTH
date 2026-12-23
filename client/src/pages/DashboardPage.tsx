@@ -81,7 +81,7 @@ function latestText(request: CounselingRequest): { author: 'user' | 'counsellor'
 
 /**
  * "The AI rated this X. Is that right?" One tap. The answer measures the AI against counsellors
- * (admin reports) and, only if the person chose "Help Urumuri learn", labels their donated message.
+ * (admin reports) and, only if the person chose "Help Nzigira learn", labels their donated message.
  */
 function RiskReview({ request, onUpdated }: { request: CounselingRequest; onUpdated: (next: CounselingRequest) => void }) {
   const { t } = useLanguage();

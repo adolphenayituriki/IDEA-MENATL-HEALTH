@@ -156,7 +156,7 @@ export function evaluateRiskModel(examples: TrainingExample[], sources: string[]
     notes.push(
       'C-SSRS data: Gaur et al. (2019), Reddit C-SSRS Suicide Dataset, CC BY 4.0, https://doi.org/10.5281/zenodo.2667859. English only.',
       'C-SSRS labels were given per user, not per post; each post inherits its author\'s label, so many post labels are noisy (e.g. an everyday post by a user labelled "Attempt"). All posts come from r/SuicideWatch, so even "Supportive" (low) posts talk about suicide.',
-      'The released C-SSRS text replaces some words with medical concepts (e.g. "hurt" becomes "Pain"), so its wording differs from how people write in Urumuri.'
+      'The released C-SSRS text replaces some words with medical concepts (e.g. "hurt" becomes "Pain"), so its wording differs from how people write in Nzigira.'
     );
   }
 

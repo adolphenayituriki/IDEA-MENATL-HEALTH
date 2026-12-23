@@ -17,6 +17,7 @@ const color = {
   gold: '#e6a33f',
   green: '#5ab83d',
   navy: '#2e4d6b',
+  violet: '#6d4c9f',
   sun: '#FFC15B',
   petal: '#d99a92',
   cloud: '#d1d8e0',
@@ -233,6 +234,26 @@ const scenes: Record<string, () => ReactNode> = {
       <Arm d="M43 47 C47 52 49 55 51 58" shirt={color.green} />
       <Hand x={12.5} y={58.5} />
       <Hand x={51.5} y={58.5} />
+    </>
+  ),
+  // Sheltered under an umbrella (protection), a hand on the heart; a small heart beside.
+  'gender-based-violence': () => (
+    <>
+      <path d="M8 26 C5.5 23 2 25 4 28 L8 31.5 L12 28 C14 25 10.5 23 8 26 Z" fill={color.petal} />
+      <g transform="translate(0 7)">
+        <path d="M40.5 4 V42" stroke={color.navy} strokeWidth="1.4" strokeLinecap="round" />
+        <Figure shirt={color.violet} skin={SKIN[1]} puff />
+        <Arm d="M43 48 C46 46 45 43.5 41.5 42.5" shirt={color.violet} />
+        <Hand x={41} y={42.3} skin={SKIN[1]} />
+        <Arm d="M21 48 C21 53 24 52 28 48" shirt={color.violet} />
+        <Hand x={28.5} y={47.5} skin={SKIN[1]} />
+      </g>
+      <path
+        d="M20 11 Q40 -5 60 11 Q57.5 8.8 55 11 Q52.5 8.8 50 11 Q47.5 8.8 45 11 Q42.5 8.8 40 11 Q37.5 8.8 35 11 Q32.5 8.8 30 11 Q27.5 8.8 25 11 Q22.5 8.8 20 11 Z"
+        fill={color.violet}
+        stroke="#ffffff"
+        strokeWidth="0.8"
+      />
     </>
   )
 };

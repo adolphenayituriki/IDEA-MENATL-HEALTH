@@ -271,7 +271,7 @@ export const GUIDES: Guide[] = [
       ],
       faq: [
         { q: 'What is the difference between sadness and depression?', a: 'Sadness usually follows a clear event and eases with time. Depression lasts at least two weeks, affects sleep, energy and interest, and makes daily life hard.' },
-        { q: 'Where can I get help for depression in Rwanda?', a: 'You can visit a health centre or district hospital, call the RBC health call centre on 114, or send a private request to a counsellor on Urumuri.' }
+        { q: 'Where can I get help for depression in Rwanda?', a: 'You can visit a health centre or district hospital, call the RBC health call centre on 114, or send a private request to a counsellor on Nzigira.' }
       ]
     },
     rw: {
@@ -314,7 +314,7 @@ export const GUIDES: Guide[] = [
       ],
       faq: [
         { q: 'Agahinda gasanzwe gatandukaniye he n’agahinda gakabije?', a: 'Agahinda gasanzwe gakurikira ikintu kizwi kandi kagenda kagabanuka. Agahinda gakabije kamara nibura ibyumweru bibiri, kakagira ingaruka ku bitotsi, imbaraga n’ubushake, kandi kakagora ubuzima bwa buri munsi.' },
-        { q: 'Nabona he ubufasha ku gahinda gakabije mu Rwanda?', a: 'Ushobora kujya ku kigo nderabuzima cyangwa ku bitaro by’akarere, guhamagara RBC kuri 114, cyangwa kohereza ubusabe bwihariye ku mujyanama kuri Urumuri.' }
+        { q: 'Nabona he ubufasha ku gahinda gakabije mu Rwanda?', a: 'Ushobora kujya ku kigo nderabuzima cyangwa ku bitaro by’akarere, guhamagara RBC kuri 114, cyangwa kohereza ubusabe bwihariye ku mujyanama kuri Nzigira.' }
       ]
     }
   },
@@ -539,7 +539,7 @@ export const GUIDES: Guide[] = [
       ],
       faq: [
         { q: 'What should I say to a friend who wants to die?', a: 'Say you care and that you are glad they told you. Ask directly about suicide, listen, and tell them you will help them reach support today.' },
-        { q: 'Who can I call in Rwanda?', a: 'In immediate danger, call emergency services on 112. For health support, call the RBC health call centre on 114. Urumuri also lists other verified contacts on its crisis page.' }
+        { q: 'Who can I call in Rwanda?', a: 'In immediate danger, call emergency services on 112. For health support, call the RBC health call centre on 114. Nzigira also lists other verified contacts on its crisis page.' }
       ]
     },
     rw: {
@@ -581,7 +581,7 @@ export const GUIDES: Guide[] = [
       ],
       faq: [
         { q: 'Nabwira iki inshuti ishaka gupfa?', a: 'Yibwire ko uyitayeho kandi ko wishimiye ko yakubwiye. Yibaze weruye ibyo kwiyahura, uyumve, kandi uyibwire ko uri buyifashe kubona ubufasha uyu munsi.' },
-        { q: 'Nahamagara nde mu Rwanda?', a: 'Mu kaga gahita, hamagara ubutabazi bwihutirwa kuri 112. Ku bufasha bw’ubuzima, hamagara RBC kuri 114. Urumuri rugaragaza n’indi mirongo yizewe ku rupapuro rw’ubutabazi.' }
+        { q: 'Nahamagara nde mu Rwanda?', a: 'Mu kaga gahita, hamagara ubutabazi bwihutirwa kuri 112. Ku bufasha bw’ubuzima, hamagara RBC kuri 114. Nzigira igaragaza n’indi mirongo yizewe ku rupapuro rw’ubutabazi.' }
       ]
     }
   }

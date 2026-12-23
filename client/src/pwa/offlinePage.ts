@@ -6,7 +6,7 @@ type Lang = 'en' | 'rw';
 const TEXT: Record<Lang, { title: string; lead: string; call: string; danger: string; retry: string; home: string; crisis: string }> = {
   en: {
     title: 'You are offline',
-    lead: 'Urumuri needs the internet for chat, journal and counselling. Phone calls do not: these numbers work without data.',
+    lead: 'Nzigira needs the internet for chat, journal and counselling. Phone calls do not: these numbers work without data.',
     call: 'Call',
     danger: 'If you or someone else is in immediate danger, call 112 now.',
     retry: 'Try again',
@@ -15,7 +15,7 @@ const TEXT: Record<Lang, { title: string; lead: string; call: string; danger: st
   },
   rw: {
     title: 'Nta murandasi ufite',
-    lead: 'Urumuri rukenera murandasi ku kiganiro, ikayi n’ubujyanama. Guhamagara ntibikenera murandasi: izi nimero zikora nta interineti.',
+    lead: 'Nzigira ikenera murandasi ku kiganiro, ikayi n’ubujyanama. Guhamagara ntibikenera murandasi: izi nimero zikora nta interineti.',
     call: 'Hamagara',
     danger: 'Niba wowe cyangwa undi ari mu kaga gahita, hamagara 112 ubu.',
     retry: 'Ongera ugerageze',
@@ -60,7 +60,7 @@ export function offlineHtml(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#078ACB" />
-<title>Urumuri – offline / nta murandasi</title>
+<title>Nzigira – offline / nta murandasi</title>
 <link rel="icon" href="/favicon-32.png" />
 <style>
   *{box-sizing:border-box}
@@ -95,7 +95,7 @@ export function offlineHtml(): string {
 <main>
   <div class="brand">
     <img src="/icon-192.png" alt="" width="40" height="40" />
-    <b>Urumuri</b>
+    <b>Nzigira</b>
     <div class="switch" role="group" aria-label="Language / Ururimi">
       <button type="button" data-set="rw" aria-pressed="false">RW</button>
       <button type="button" data-set="en" aria-pressed="false">EN</button>

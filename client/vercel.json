@@ -9,7 +9,13 @@
     {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "idea-mentalhealth.vercel.app" }],
-      "destination": "https://idea-urumuri-mentalhealth.dts-rw.com/:path*",
+      "destination": "https://nzigira-wellnesstrustpoint.dts-rw.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "nzigirawellness.dts-rw.com" }],
+      "destination": "https://nzigira-wellnesstrustpoint.dts-rw.com/:path*",
       "permanent": true
     }
   ],

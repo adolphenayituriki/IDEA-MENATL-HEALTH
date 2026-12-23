@@ -254,7 +254,7 @@ async function aiReflection(input: CareerGuidanceInput): Promise<AiResult | null
   if (input.assessment && input.assessment.level !== 'low' && input.assessment.level !== 'moderate') return null;
   return generateAiText({
     purpose: 'career',
-    system: `You are the optional career-exploration helper inside Urumuri, a youth wellbeing platform in Rwanda.
+    system: `You are the optional career-exploration helper inside Nzigira Wellness TrustPoint, a youth wellbeing platform in Rwanda.
 Give a short, warm, practical reflection (max 120 words, plain text, no headings) on the young person's career concern.
 Suggest exploration steps, not decisions. Do not invent specific institutions, fees, deadlines or job guarantees.
 You are not a professional career counsellor. Do not ask for identifying details.

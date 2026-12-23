@@ -52,13 +52,17 @@ export function randomId(): string {
   return crypto.randomUUID();
 }
 
-// Private keys are "urumuri-" and six letters or digits, like "urumuri-k7m4q2": short to write
+// Private keys are "nzigira-" and six letters or digits, like "nzigira-k7m4q2": short to write
 // down, and only the six characters need remembering. The alphabet leaves out look-alikes
 // (0/o, 1/l/i), so a written key is never misread. 31^6 is about 887 million keys. The key is
 // what stops someone guessing their way into a history, because the PIN is only 4-6 digits:
 // with the PIN also needed and wrong tries limited, guessing is hopeless. Fewer characters
-// (like urumuri-002) would allow only a thousand people and could be guessed in minutes.
-export const KEY_PREFIX = 'urumuri';
+// (like nzigira-002) would allow only a thousand people and could be guessed in minutes.
+export const KEY_PREFIX = 'nzigira';
+// Keys are looked up by this form, set before the system was renamed (it was Urumuri), so keys
+// given out as "urumuri-xxxxxx" and new "nzigira-xxxxxx" keys both open: only the six characters count.
+const KEY_LOOKUP_PREFIX = 'urumuri';
+const TYPED_PREFIXES = [KEY_PREFIX, KEY_LOOKUP_PREFIX];
 export const KEY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const KEY_CODE_LENGTH = 6;
 
@@ -72,10 +76,11 @@ const WORD_SET = new Set(KEY_WORDS);
 
 function normalizeShortKey(input: string): string | null {
   let code = input.toLowerCase().replace(/[^a-z0-9]/g, '');
-  // The "urumuri" part is optional when typing: the six characters are enough.
-  if (code.startsWith(KEY_PREFIX)) code = code.slice(KEY_PREFIX.length);
+  // The "nzigira" (or older "urumuri") part is optional when typing: the six characters are enough.
+  const typedPrefix = TYPED_PREFIXES.find((prefix) => code.startsWith(prefix));
+  if (typedPrefix) code = code.slice(typedPrefix.length);
   if (code.length !== KEY_CODE_LENGTH) return null;
-  return [...code].every((char) => KEY_ALPHABET.includes(char)) ? `${KEY_PREFIX}-${code}` : null;
+  return [...code].every((char) => KEY_ALPHABET.includes(char)) ? `${KEY_LOOKUP_PREFIX}-${code}` : null;
 }
 
 // Keys given out before the word format (URU-XXXX-XXXX-XXXX-XXXX) keep working.

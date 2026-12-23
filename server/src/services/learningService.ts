@@ -36,7 +36,7 @@ export async function rateDonatedReply(userMessageId: string, helpful: boolean |
   await LearningSample.updateOne({ itemKey: messageKey(userMessageId) }, { $set: { replyHelpful: helpful } });
 }
 
-/** True only if the person's latest consent switched "Help Urumuri learn" on. */
+/** True only if the person's latest consent switched "Help Nzigira learn" on. */
 export async function learningAllowed(ownerId: string | undefined): Promise<boolean> {
   if (!ownerId) return false;
   const consent = await Consent.findOne({ ownerId }).sort({ acceptedAt: -1 }).select('learningOptIn').lean();

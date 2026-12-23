@@ -123,7 +123,7 @@ privacyRouter.get(
         commentCiphertext: undefined,
         comment: item.commentCiphertext ? decrypt(item.commentCiphertext as never) : null
       })),
-      // What was kept for "Help Urumuri learn", exactly as stored (personal details removed).
+      // What was kept for "Help Nzigira learn", exactly as stored (personal details removed).
       learningSamples: donated.map((sample) => ({
         source: sample.source,
         language: sample.language,

@@ -395,7 +395,7 @@ async function findUsableLink(token: string) {
 }
 
 const linkGone = () =>
-  new ApiError(404, 'This link has expired or was already used. Ask the Urumuri administrator for a new one.', 'link_invalid');
+  new ApiError(404, 'This link has expired or was already used. Ask the Nzigira administrator for a new one.', 'link_invalid');
 
 staffRouter.get(
   '/links/:token',

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Urumuri – IDEA Mental Health",
-  "short_name": "Urumuri",
+  "name": "Nzigira Wellness TrustPoint",
+  "short_name": "Nzigira",
   "description": "Private, anonymous mental health support for young people in Rwanda, in Kinyarwanda and English. Crisis numbers work offline.",
   "lang": "en",
   "dir": "ltr",
@@ -25,7 +25,7 @@
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Talk to Urumuri / Vugana na Urumuri",
+      "name": "Talk to Nzigira / Vugana na Nzigira",
       "short_name": "Talk",
       "url": "/chat",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]

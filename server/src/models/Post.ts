@@ -26,7 +26,7 @@ const postSchema = new Schema(
     moderatedBy: { type: String, default: null },
     moderatedAt: { type: Date, default: null },
     pinned: { type: Boolean, default: false },
-    // Who wrote it: a peer (anonymous nickname) or a counsellor / the Urumuri team (shown by name, with a badge).
+    // Who wrote it: a peer (anonymous nickname) or a counsellor / the Nzigira team (shown by name, with a badge).
     authorRole: { type: String, enum: ['member', 'counsellor', 'team'], default: 'member' },
     // Set when the safety check hid the post: by the word rules at once, or by the AI review just after.
     autoModeration: {

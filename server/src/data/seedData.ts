@@ -89,6 +89,20 @@ export const communitiesSeed = [
     displayColor: '#2f6f62'
   },
   {
+    slug: 'gender-based-violence',
+    name: { en: 'Gender-Based Violence Support', rw: 'Ubufasha ku Ihohoterwa Rishingiye ku Gitsina' },
+    description: {
+      en: 'A safe space where anyone affected by gender-based violence is believed, heard and helped to find protection and support.',
+      rw: 'Ahantu hizewe aho buri wese wagizweho ingaruka n’ihohoterwa rishingiye ku gitsina yemerwa, yumvwa kandi agafashwa kubona uburinzi n’ubufasha.'
+    },
+    rules: [
+      { en: 'Believe and respect each person. Never blame anyone for what was done to them.', rw: 'Emera kandi wubahe buri muntu. Ntukagire uwo ushinja ibyo yakorewe.' },
+      { en: 'Do not share names, places or photos that could identify anyone.', rw: 'Ntugashyireho amazina, ahantu cyangwa amafoto byatuma hagira umenyekana.' },
+      { en: 'In danger? Call 112, or 3512 for gender-based violence help (116 for a child).', rw: 'Uri mu kaga? Hamagara 112, cyangwa 3512 ku bufasha ku ihohoterwa rishingiye ku gitsina (116 ku mwana).' }
+    ],
+    displayColor: '#6d4c9f'
+  },
+  {
     slug: 'grief-and-loss',
     name: { en: 'Grief and Loss', rw: 'Agahinda n’Igihombo' },
     description: {
@@ -214,6 +228,14 @@ export const communitiesSeed = [
     ],
     displayColor: '#4b7f9e'
   }
+];
+
+/**
+ * Groups added after launch: put into an existing database once (see SeedMarker), never again.
+ * `after` places the group straight after that one in the list (groups are listed oldest first).
+ */
+export const communitiesAddedLater: Array<{ slug: string; after?: string }> = [
+  { slug: 'gender-based-violence', after: 'school-and-exams' }
 ];
 
 export const journalPrompts = [

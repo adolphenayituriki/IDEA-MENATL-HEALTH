@@ -26,7 +26,7 @@ export function aliasIdeas(language: 'en' | 'rw', taken: Set<string>, count = 4)
 export const aliasKey = (alias: string): string => alias.trim().replace(/\s+/g, ' ').toLowerCase();
 
 // Names that would look like staff, so peers cannot pretend to be a counsellor or the team.
-const reserved = /\b(urumuri|counsel+or|therapist|doctor|dr|admin|moderator|umujyanama|muganga|team|staff|official)\b/i;
+const reserved = /\b(nzigira|trustpoint|urumuri|counsel+or|therapist|doctor|dr|admin|moderator|umujyanama|muganga|team|staff|official)\b/i;
 
 /** Why a chosen group name cannot be used, or null if it is fine. Letters, numbers and spaces, 3 to 24. */
 export function aliasProblem(alias: string): 'length' | 'characters' | 'reserved' | null {

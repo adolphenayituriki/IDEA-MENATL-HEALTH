@@ -128,7 +128,7 @@ export function KeyRevealModal({ privateKey, onClose }: { privateKey: string | n
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'urumuri-private-key.txt';
+    link.download = 'nzigira-private-key.txt';
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -141,8 +141,8 @@ export function KeyRevealModal({ privateKey, onClose }: { privateKey: string | n
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">{t('keyLabel')}</p>
           <p className="mt-2 select-all break-words font-mono text-navy-900" data-private-key>
             {(() => {
-              // New keys: "urumuri-" small, the six characters to remember big. Older keys show as they are.
-              const match = privateKey?.match(/^(urumuri-)(.+)$/);
+              // New keys: "nzigira-" small, the six characters to remember big. Older keys show as they are.
+              const match = privateKey?.match(/^(nzigira-|urumuri-)(.+)$/);
               return match ? (
                 <>
                   <span className="text-lg font-semibold text-navy-500 sm:text-xl">{match[1]}</span>
@@ -368,7 +368,7 @@ export function PrivateKeyStart({
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-xs text-navy-700">
             {t('keyLooksLike')}
             <span className="font-mono text-sm font-semibold text-navy-900">
-              <span className="text-navy-500">urumuri-</span>k7m4q2
+              <span className="text-navy-500">nzigira-</span>k7m4q2
             </span>
           </p>
         )}
@@ -380,7 +380,7 @@ export function PrivateKeyStart({
             <input
               id="private-key-input"
               className="input font-mono text-lg lowercase tracking-wider"
-              placeholder="urumuri-k7m4q2"
+              placeholder="nzigira-k7m4q2"
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"

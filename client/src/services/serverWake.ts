@@ -23,7 +23,7 @@ const SLEEPY_STATUSES = new Set([502, 503, 504]);
 
 /**
  * True for the answers a sleeping or starting host gives: no response at all, or 502/503/504
- * from the host or proxy. Urumuri's own 503s (e.g. "no counsellor available") carry a JSON
+ * from the host or proxy. Nzigira's own 503s (e.g. "no counsellor available") carry a JSON
  * message and are real answers, not sleep.
  */
 export function looksAsleep(error: unknown): boolean {

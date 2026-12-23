@@ -19,12 +19,12 @@ services:
       - key: NODE_VERSION
         value: "22"
       # Addresses the website is served from (comma-separated; allowed to call the API). The first
-      # is the main one. The old Vercel address stays allowed so open tabs keep working.
+      # is the main one. The short address, the old IDEA address and the old Vercel address stay allowed.
       - key: CLIENT_URL
-        value: https://idea-urumuri-mentalhealth.dts-rw.com,https://idea-mentalhealth.vercel.app
+        value: https://nzigira-wellnesstrustpoint.dts-rw.com,https://nzigirawellness.dts-rw.com,https://idea-urumuri-mentalhealth.dts-rw.com,https://idea-mentalhealth.vercel.app
       # The website people open; links in emails (invites, resets) point here, never the Render API URL.
       - key: PUBLIC_SITE_URL
-        value: https://idea-urumuri-mentalhealth.dts-rw.com
+        value: https://nzigira-wellnesstrustpoint.dts-rw.com
       - key: AI_PROVIDER
         value: gemini
       - key: GEMINI_MODEL
@@ -56,6 +56,6 @@ services:
       - key: BREVO_SENDER_EMAIL
         sync: false
       - key: BREVO_SENDER_NAME
-        value: Urumuri
+        value: Nzigira Wellness TrustPoint
       - key: BREVO_LOGO_URL
-        value: https://idea-urumuri-mentalhealth.dts-rw.com/logo-idea.png
+        value: https://nzigira-wellnesstrustpoint.dts-rw.com/logo-nzigira-email.png

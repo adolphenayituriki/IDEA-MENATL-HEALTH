@@ -14,7 +14,7 @@ describe('group names', () => {
   });
 
   it('refuses names that look like staff', () => {
-    for (const name of ['Urumuri Help', 'Counsellor Ann', 'Dr Kind', 'Umujyanama', 'Admin']) expect(aliasProblem(name)).toBe('reserved');
+    for (const name of ['Urumuri Help', 'Nzigira Care', 'TrustPoint Team', 'Counsellor Ann', 'Dr Kind', 'Umujyanama', 'Admin']) expect(aliasProblem(name)).toBe('reserved');
   });
 
   it('suggests different names that nobody in the group uses', () => {

@@ -506,7 +506,7 @@ const riskReviewSchema = z.object({ level: z.enum(['low', 'moderate', 'high', 'c
 /**
  * The counsellor says whether the AI's risk level for this conversation was right. Their answer
  * is kept on the conversation (for the agreement report) and, if the person opted in to
- * "Help Urumuri learn", becomes the label of the matching de-identified sample.
+ * "Help Nzigira learn", becomes the label of the matching de-identified sample.
  */
 counselingRouter.patch(
   '/requests/:id/risk-review',

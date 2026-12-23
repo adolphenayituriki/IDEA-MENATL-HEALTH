@@ -42,21 +42,26 @@ export interface SeoPage {
   rw: SeoCopy;
 }
 
-export const SITE_NAME = 'Urumuri';
-export const ORG_NAME = 'IDEA Mental Health';
+export const SITE_NAME = 'Nzigira Wellness TrustPoint';
+export const ORG_NAME = 'Nzigira Wellness TrustPoint';
 /** Who runs the site and where: search engines weigh this heavily for health topics. */
 export const ORG_DESCRIPTION =
-  'IDEA Mental Health builds Urumuri in Kigali, Rwanda: free, anonymous, bilingual (Kinyarwanda and English) mental health support for young people, with an AI companion, peer groups, written counselling and verified crisis contacts.';
-export const DEFAULT_SITE_URL = 'https://idea-urumuri-mentalhealth.dts-rw.com';
-export const OG_IMAGE_PATH = '/og-image.png';
-export const LOGO_PATH = '/icon-512.png';
+  'Nzigira Wellness TrustPoint (formerly Urumuri), built in Kigali, Rwanda: free, anonymous, bilingual (Kinyarwanda and English) mental health support for young people, with an AI companion, peer groups, written counselling and verified crisis contacts.';
+export const DEFAULT_SITE_URL = 'https://nzigira-wellnesstrustpoint.dts-rw.com';
+// New file name so WhatsApp, Facebook and X fetch the new picture instead of the old cached one.
+export const OG_IMAGE_PATH = '/og-nzigira.png';
+/** The full wordmark (1200 x 552) for search results; the square bulb icon stays for small spaces. */
+export const LOGO_PATH = '/logo-nzigira.png';
+export const LOGO_SIZE = { width: 1200, height: 552 };
+export const ICON_PATH = '/icon-512.png';
 /**
  * Google Search Console ownership code for the old address, idea-mentalhealth.vercel.app (public
  * by design). Verify the new domain in Search Console and set VITE_GOOGLE_SITE_VERIFICATION.
  */
 export const GOOGLE_SITE_VERIFICATION = 'ZdGp_49YZjNCwscqCu4eXN3QAFt_QsPFjeZUHI4xp3c';
 
-const BRAND_KEYWORDS = ['Urumuri', 'IDEA Mental Health', 'Rwanda', 'Kigali'];
+// The former names stay as search words, so people who look for them still find the platform.
+const BRAND_KEYWORDS = ['Nzigira Wellness TrustPoint', 'Nzigira', 'Urumuri', 'IDEA Mental Health', 'Rwanda', 'Kigali'];
 
 const EN_CORE = [
   'mental health Rwanda',
@@ -84,7 +89,7 @@ export const SEO_PAGES: SeoPage[] = [
     priority: 1,
     changefreq: 'weekly',
     en: {
-      title: 'Urumuri – Anonymous Mental Health Support in Rwanda | IDEA Mental Health',
+      title: 'Nzigira Wellness TrustPoint – Anonymous Mental Health Support in Rwanda',
       fullTitle: true,
       description:
         'Private mental health support for young people in Rwanda, in Kinyarwanda and English: an AI companion, journal, mood tracker, peer groups and counsellors.',
@@ -101,7 +106,7 @@ export const SEO_PAGES: SeoPage[] = [
       ],
       h1: 'Mental health support in Kinyarwanda and English',
       intro: [
-        'Urumuri, by IDEA Mental Health, is a private and anonymous place for young people in Rwanda to look after their mental health. You do not need a name, an email address or a phone number to start.',
+        'Nzigira Wellness TrustPoint (formerly Urumuri) is a private and anonymous place for young people in Rwanda to look after their mental health. You do not need a name, an email address or a phone number to start.',
         'Talk things through with an AI companion, write in a guided journal, check in with your mood, join moderated peer support groups, or ask a trained counsellor for help when you are ready to reach a person.'
       ],
       points: [
@@ -114,20 +119,20 @@ export const SEO_PAGES: SeoPage[] = [
       ],
       faq: [
         {
-          q: 'Is Urumuri anonymous?',
-          a: 'Yes. You can use Urumuri without an account, email or phone number. To keep your history on another device, you can save it with a private key and a PIN.'
+          q: 'Is Nzigira anonymous?',
+          a: 'Yes. You can use Nzigira without an account, email or phone number. To keep your history on another device, you can save it with a private key and a PIN.'
         },
         {
-          q: 'Can I use Urumuri in Kinyarwanda?',
-          a: 'Yes. Every part of Urumuri works in Kinyarwanda and English, and you can switch language at any time.'
+          q: 'Can I use Nzigira in Kinyarwanda?',
+          a: 'Yes. Every part of Nzigira works in Kinyarwanda and English, and you can switch language at any time.'
         },
         {
-          q: 'What can Urumuri help with?',
+          q: 'What can Nzigira help with?',
           a: 'Stress and exams, anxiety and panic, low mood and depression, grief and loss, trauma and PTSD, relationships and family, burnout, and planning your studies or career.'
         },
         {
-          q: 'Does Urumuri replace a doctor or an emergency service?',
-          a: 'No. Urumuri is a support tool, not a diagnosis or an emergency service. In an emergency in Rwanda, call 112, or 114 for the RBC health call centre.'
+          q: 'Does Nzigira replace a doctor or an emergency service?',
+          a: 'No. Nzigira is a support tool, not a diagnosis or an emergency service. In an emergency in Rwanda, call 112, or 114 for the RBC health call centre.'
         },
         {
           q: 'Can I talk to a real person?',
@@ -135,16 +140,16 @@ export const SEO_PAGES: SeoPage[] = [
         },
         {
           q: 'Where can I get mental health help in Rwanda?',
-          a: 'You can visit any health centre or district hospital, call the RBC health call centre on 114, or call 112 in an emergency. On Urumuri you can also talk to the AI companion, join a peer group or write to a counsellor, in Kinyarwanda or English.'
+          a: 'You can visit any health centre or district hospital, call the RBC health call centre on 114, or call 112 in an emergency. On Nzigira you can also talk to the AI companion, join a peer group or write to a counsellor, in Kinyarwanda or English.'
         },
         {
-          q: 'Is Urumuri free?',
-          a: 'Yes. Urumuri is free to use. It is built in Kigali, Rwanda, by IDEA Mental Health.'
+          q: 'Is Nzigira free?',
+          a: 'Yes. Nzigira is free to use. It is built in Kigali, Rwanda.'
         }
       ]
     },
     rw: {
-      title: 'Urumuri – Ubufasha ku buzima bwo mu mutwe mu ibanga | IDEA Mental Health',
+      title: 'Nzigira Wellness TrustPoint – Ubufasha ku buzima bwo mu mutwe mu ibanga',
       fullTitle: true,
       description:
         'Ubufasha ku buzima bwo mu mutwe ku rubyiruko rwo mu Rwanda, mu Kinyarwanda n’Icyongereza: umugenzi wa AI, kwandika, ibyiyumvo, amatsinda n’abajyanama.',
@@ -162,7 +167,7 @@ export const SEO_PAGES: SeoPage[] = [
       ],
       h1: 'Ubufasha ku buzima bwo mu mutwe mu Kinyarwanda no mu Cyongereza',
       intro: [
-        'Urumuri, rwa IDEA Mental Health, ni ahantu hatekanye kandi h’ibanga urubyiruko rwo mu Rwanda rushobora kwitaho ubuzima bwo mu mutwe. Ntukeneye izina, imeyili cyangwa nimero ya telefoni kugira ngo utangire.',
+        'Nzigira Wellness TrustPoint (yahoze yitwa Urumuri) ni ahantu hatekanye kandi h’ibanga urubyiruko rwo mu Rwanda rushobora kwitaho ubuzima bwo mu mutwe. Ntukeneye izina, imeyili cyangwa nimero ya telefoni kugira ngo utangire.',
         'Ganira n’umugenzi wa AI, andika mu buryo buyobowe, suzuma uko wiyumva buri munsi, injira mu matsinda y’urungano agenzurwa, cyangwa usabe ubufasha ku mujyanama wabihuguriwe igihe witeguye kuvugana n’umuntu.'
       ],
       points: [
@@ -175,20 +180,20 @@ export const SEO_PAGES: SeoPage[] = [
       ],
       faq: [
         {
-          q: 'Ese Urumuri rukoreshwa mu ibanga?',
-          a: 'Yego. Ushobora gukoresha Urumuri nta konti, nta imeyili, nta nimero ya telefoni. Kugira ngo amateka yawe atabura, ushobora kuyabika ukoresheje urufunguzo rwawe na PIN.'
+          q: 'Ese Nzigira ikoreshwa mu ibanga?',
+          a: 'Yego. Ushobora gukoresha Nzigira nta konti, nta imeyili, nta nimero ya telefoni. Kugira ngo amateka yawe atabura, ushobora kuyabika ukoresheje urufunguzo rwawe na PIN.'
         },
         {
-          q: 'Ese Urumuri ruboneka mu Kinyarwanda?',
-          a: 'Yego. Ibice byose by’Urumuri bikora mu Kinyarwanda no mu Cyongereza, kandi ushobora guhindura ururimi igihe icyo ari cyo cyose.'
+          q: 'Ese Nzigira iboneka mu Kinyarwanda?',
+          a: 'Yego. Ibice byose bya Nzigira bikora mu Kinyarwanda no mu Cyongereza, kandi ushobora guhindura ururimi igihe icyo ari cyo cyose.'
         },
         {
-          q: 'Urumuri rwamfasha iki?',
+          q: 'Nzigira yamfasha iki?',
           a: 'Umunaniro n’ibizamini, guhangayika n’ubwoba, kwiheba n’agahinda gakabije, agahinda ko kubura uwawe, ihungabana, imibanire n’umuryango, umunaniro w’akazi, no gutegura amasomo cyangwa akazi.'
         },
         {
-          q: 'Ese Urumuri rusimbura muganga cyangwa ubutabazi bwihutirwa?',
-          a: 'Oya. Urumuri ni igikoresho cy’inkunga, ntabwo ari diagnosis cyangwa serivisi y’ubutabazi bwihutirwa. Mu gihe cy’akaga mu Rwanda, hamagara 112, cyangwa 114 (RBC).'
+          q: 'Ese Nzigira isimbura muganga cyangwa ubutabazi bwihutirwa?',
+          a: 'Oya. Nzigira ni igikoresho cy’inkunga, ntabwo ari diagnosis cyangwa serivisi y’ubutabazi bwihutirwa. Mu gihe cy’akaga mu Rwanda, hamagara 112, cyangwa 114 (RBC).'
         },
         {
           q: 'Nshobora kuvugana n’umuntu nyawe?',
@@ -196,11 +201,11 @@ export const SEO_PAGES: SeoPage[] = [
         },
         {
           q: 'Nabona he ubufasha ku buzima bwo mu mutwe mu Rwanda?',
-          a: 'Ushobora kujya ku kigo nderabuzima cyangwa ku bitaro by’akarere, guhamagara RBC kuri 114, cyangwa 112 mu gihe cy’akaga. Kuri Urumuri ushobora kandi kuganira n’umugenzi wa AI, kwinjira mu itsinda ry’urungano cyangwa kwandikira umujyanama, mu Kinyarwanda cyangwa mu Cyongereza.'
+          a: 'Ushobora kujya ku kigo nderabuzima cyangwa ku bitaro by’akarere, guhamagara RBC kuri 114, cyangwa 112 mu gihe cy’akaga. Kuri Nzigira ushobora kandi kuganira n’umugenzi wa AI, kwinjira mu itsinda ry’urungano cyangwa kwandikira umujyanama, mu Kinyarwanda cyangwa mu Cyongereza.'
         },
         {
-          q: 'Ese Urumuri ni ubuntu?',
-          a: 'Yego. Gukoresha Urumuri ni ubuntu. Rwubakwa i Kigali, mu Rwanda, na IDEA Mental Health.'
+          q: 'Ese Nzigira ni ubuntu?',
+          a: 'Yego. Gukoresha Nzigira ni ubuntu. Yubakwa i Kigali, mu Rwanda.'
         }
       ]
     }
@@ -223,10 +228,10 @@ export const SEO_PAGES: SeoPage[] = [
         ...EN_CORE,
         ...BRAND_KEYWORDS
       ],
-      h1: 'Your Urumuri companion',
+      h1: 'Your Nzigira companion',
       intro: [
-        'A safe space to slow down, put feelings into words and decide what you need next. The Urumuri companion listens without judgement, in Kinyarwanda or English, at any time of day.',
-        'It is a support tool, not a diagnosis. If your words suggest you may be in danger, Urumuri shows emergency contacts in Rwanda and helps you reach a person.'
+        'A safe space to slow down, put feelings into words and decide what you need next. The Nzigira companion listens without judgement, in Kinyarwanda or English, at any time of day.',
+        'It is a support tool, not a diagnosis. If your words suggest you may be in danger, Nzigira shows emergency contacts in Rwanda and helps you reach a person.'
       ]
     },
     rw: {
@@ -242,10 +247,10 @@ export const SEO_PAGES: SeoPage[] = [
         ...RW_CORE,
         ...BRAND_KEYWORDS
       ],
-      h1: 'Umugenzi wawe Urumuri',
+      h1: 'Umugenzi wawe Nzigira',
       intro: [
-        'Ahantu hatekanye ho gutuza, kuvuga ibyo wumva no kumenya icyo ukeneye ubu. Umugenzi w’Urumuri akumva nta gucira urubanza, mu Kinyarwanda cyangwa mu Cyongereza, igihe icyo ari cyo cyose.',
-        'Ni igikoresho cy’inkunga, ntabwo ari diagnosis. Niba amagambo yawe agaragaza ko ushobora kuba mu kaga, Urumuri rukwereka imirongo y’ubutabazi mu Rwanda rukagufasha kugera ku muntu.'
+        'Ahantu hatekanye ho gutuza, kuvuga ibyo wumva no kumenya icyo ukeneye ubu. Umugenzi wa Nzigira akumva nta gucira urubanza, mu Kinyarwanda cyangwa mu Cyongereza, igihe icyo ari cyo cyose.',
+        'Ni igikoresho cy’inkunga, ntabwo ari diagnosis. Niba amagambo yawe agaragaza ko ushobora kuba mu kaga, Nzigira ikwereka imirongo y’ubutabazi mu Rwanda ikagufasha kugera ku muntu.'
       ]
     }
   },
@@ -451,7 +456,7 @@ export const SEO_PAGES: SeoPage[] = [
       h1: 'Crisis support',
       intro: [
         'You do not have to explain everything perfectly to ask for help. If you are in danger now, call emergency services on 112, or the RBC health call centre on 114.',
-        'Urumuri also lists verified local contacts in Rwanda, including the RBC health call centre, the child help line and gender-based violence support.'
+        'Nzigira also lists verified local contacts in Rwanda, including the RBC health call centre, the child help line and gender-based violence support.'
       ]
     },
     rw: {
@@ -470,7 +475,7 @@ export const SEO_PAGES: SeoPage[] = [
       h1: 'Ubufasha bwihutirwa',
       intro: [
         'Ntugomba gusobanura byose neza kugira ngo usabe ubufasha. Niba uri mu kaga ubu, hamagara ubutabazi bwihutirwa kuri 112, cyangwa ikigo cy’ubuzima RBC kuri 114.',
-        'Urumuri rugaragaza kandi indi mirongo yizewe yo mu Rwanda, irimo ikigo cy’ubuzima RBC, umurongo w’abana n’uwo kurwanya ihohoterwa rishingiye ku gitsina.'
+        'Nzigira igaragaza kandi indi mirongo yizewe yo mu Rwanda, irimo ikigo cy’ubuzima RBC, umurongo w’abana n’uwo kurwanya ihohoterwa rishingiye ku gitsina.'
       ]
     }
   },
@@ -523,20 +528,24 @@ export const SEO_PAGES: SeoPage[] = [
     priority: 0.6,
     changefreq: 'monthly',
     en: {
-      title: 'About Urumuri – Bilingual Mental Health Support for Young Rwandans',
+      title: 'About Nzigira Wellness TrustPoint – Mental Health, Psychosocial Support and Protection in Rwanda',
       description:
-        'What Urumuri is, how it works and how it keeps you safe: a Kinyarwanda and English platform by IDEA Mental Health with an AI companion, journal, mood tracker, peer groups and counselling.',
+        'Nzigira Wellness TrustPoint connects young women, adolescents and vulnerable communities in Rwanda with mental health information, psychosocial support, protection resources and empowerment opportunities, in Kinyarwanda and English.',
       keywords: [
-        'about Urumuri',
-        'IDEA Mental Health',
+        'about Nzigira',
+        'Urumuri',
         'youth mental health Rwanda',
         'bilingual mental health platform',
+        'psychosocial support Rwanda',
+        'gender-based violence support Rwanda',
+        'child protection Rwanda',
         'Kinyarwanda mental health',
         ...BRAND_KEYWORDS
       ],
-      h1: 'About Urumuri',
+      h1: 'About Nzigira Wellness TrustPoint',
       intro: [
-        'Urumuri is a free, bilingual web platform built in Kigali, Rwanda, by IDEA Mental Health. It offers non-clinical mental health support to young people in Rwanda, in Kinyarwanda and English.',
+        'Nzigira Wellness TrustPoint is a free digital support platform built in Kigali, Rwanda. It closes gaps in access to mental health information, psychosocial support, protection resources and empowerment opportunities, particularly for young women, adolescents and other vulnerable communities, in Kinyarwanda and English.',
+        'Many people live with mental health challenges, gender-based violence, domestic violence, child abuse, anxiety, depression and other forms of vulnerability. Our goal is to promote healing, resilience, safety, dignity and wellbeing, so that no one has to face these challenges alone.',
         'It brings together an AI companion, a private journal, a mood tracker, moderated peer groups, written counselling and verified crisis contacts. It does not diagnose and does not replace professional or emergency care.'
       ],
       points: [
@@ -545,24 +554,27 @@ export const SEO_PAGES: SeoPage[] = [
         'Messages that may show serious distress are flagged for a human to review, and crisis contacts are shown right away.',
         'Crisis numbers are checked against official sources, and counsellors are invited and approved by the administrator before anyone can reach them.',
         'The mental health guides are based on World Health Organization information and written for young people in Rwanda.',
-        'Urumuri is developed and evaluated as a final-year Bachelor of Information Technology research project.'
+        'Nzigira is developed and evaluated as a final-year Bachelor of Information Technology research project.'
       ]
     },
     rw: {
-      title: 'Ibyerekeye Urumuri – Ubufasha ku buzima bwo mu mutwe ku rubyiruko',
+      title: 'Ibyerekeye Nzigira Wellness TrustPoint – Ubuzima bwo mu mutwe, ubufasha n’uburinzi mu Rwanda',
       description:
-        'Urumuri ni iki, rukora gute n’uko rukurinda: urubuga rw’indimi ebyiri rwa IDEA Mental Health rufite umugenzi wa AI, kwandika, ibyiyumvo, amatsinda n’ubujyanama.',
+        'Nzigira Wellness TrustPoint ihuza abakobwa n’abagore bakiri bato, ingimbi n’abangavu n’abandi bari mu bihe by’intege nke n’amakuru ku buzima bwo mu mutwe, ubufasha mu mitekerereze n’imibanire, uburyo bwo kurindwa n’amahirwe yo kwiteza imbere.',
       keywords: [
-        'ibyerekeye Urumuri',
-        'IDEA Mental Health',
+        'ibyerekeye Nzigira',
+        'Urumuri',
         'ubuzima bwo mu mutwe',
         'urubyiruko',
+        'ihohoterwa rishingiye ku gitsina',
+        'kurengera abana',
         'Kinyarwanda',
         ...BRAND_KEYWORDS
       ],
-      h1: 'Ibyerekeye Urumuri',
+      h1: 'Ibyerekeye Nzigira Wellness TrustPoint',
       intro: [
-        'Urumuri ni urubuga rw’ubuntu rwubakwa i Kigali, mu Rwanda, na IDEA Mental Health, rukoresha Ikinyarwanda n’Icyongereza. Rufasha urubyiruko rwo mu Rwanda ku buzima bwo mu mutwe, ariko si ubuvuzi.',
+        'Nzigira Wellness TrustPoint ni urubuga rw’ikoranabuhanga rw’ubuntu rwubakwa i Kigali, mu Rwanda, rukoresha Ikinyarwanda n’Icyongereza. Rworohereza abantu kubona amakuru ku buzima bwo mu mutwe, ubufasha mu mitekerereze n’imibanire, uburyo bwo kurindwa n’amahirwe yo kwiteza imbere, cyane cyane abakobwa n’abagore bakiri bato, ingimbi n’abangavu n’abandi bari mu bihe by’intege nke.',
+        'Intego yacu ni uguteza imbere gukira, ubudaheranwa, umutekano, icyubahiro n’imibereho myiza, kugira ngo hatagira uhura n’ibi bibazo wenyine.',
         'Ruhuriza hamwe umugenzi wa AI, aho kwandika wiherereye, gukurikirana ibyiyumvo, amatsinda agenzurwa, ubujyanama bwanditse n’imirongo y’ubutabazi yizewe. Ntirusuzuma indwara kandi ntirusimbura abaganga cyangwa ubutabazi bwihutirwa.'
       ],
       points: [
@@ -571,7 +583,7 @@ export const SEO_PAGES: SeoPage[] = [
         'Ubutumwa bugaragaza agahinda gakomeye bugenzurwa n’umuntu, kandi imirongo y’ubutabazi igahita igaragara.',
         'Nimero z’ubutabazi zigenzurwa ku masoko yemewe, kandi abajyanama batumirwa bakemezwa n’ubuyobozi mbere y’uko hagira ubageraho.',
         'Inyigisho ku buzima bwo mu mutwe zishingiye ku makuru y’Umuryango w’Abibumbye wita ku buzima (OMS/WHO) kandi zandikiwe urubyiruko rwo mu Rwanda.',
-        'Urumuri rukorwa kandi rugasuzumwa nk’umushinga w’ubushakashatsi wo gusoza amasomo ya Bachelor mu ikoranabuhanga (Information Technology).'
+        'Nzigira ikorwa kandi igasuzumwa nk’umushinga w’ubushakashatsi wo gusoza amasomo ya Bachelor mu ikoranabuhanga (Information Technology).'
       ]
     }
   },
@@ -604,14 +616,14 @@ export const SEO_PAGES: SeoPage[] = [
     changefreq: 'yearly',
     en: {
       title: 'Privacy and settings',
-      description: 'Control your language, your saved history and your data on Urumuri.',
+      description: 'Control your language, your saved history and your data on Nzigira.',
       keywords: [],
       h1: 'Privacy and settings',
       intro: ['Control your language, your saved history and your data.']
     },
     rw: {
       title: 'Ibanga n’igenamiterere',
-      description: 'Genzura ururimi, amateka wabitse n’amakuru yawe kuri Urumuri.',
+      description: 'Genzura ururimi, amateka wabitse n’amakuru yawe kuri Nzigira.',
       keywords: [],
       h1: 'Ibanga n’igenamiterere',
       intro: ['Genzura ururimi, amateka wabitse n’amakuru yawe.']
@@ -624,17 +636,17 @@ export const SEO_PAGES: SeoPage[] = [
     changefreq: 'yearly',
     en: {
       title: 'Feedback',
-      description: 'Tell us how Urumuri works for you.',
+      description: 'Tell us how Nzigira works for you.',
       keywords: [],
       h1: 'Feedback',
-      intro: ['Tell us how Urumuri works for you.']
+      intro: ['Tell us how Nzigira works for you.']
     },
     rw: {
       title: 'Ibitekerezo',
-      description: 'Tubwire uko Urumuri rugufasha.',
+      description: 'Tubwire uko Nzigira igufasha.',
       keywords: [],
       h1: 'Ibitekerezo',
-      intro: ['Tubwire uko Urumuri rugufasha.']
+      intro: ['Tubwire uko Nzigira igufasha.']
     }
   },
   {
@@ -644,17 +656,17 @@ export const SEO_PAGES: SeoPage[] = [
     changefreq: 'yearly',
     en: {
       title: 'Counsellor desk',
-      description: 'Sign-in area for Urumuri counsellors.',
+      description: 'Sign-in area for Nzigira counsellors.',
       keywords: [],
       h1: 'Counsellor desk',
-      intro: ['Sign-in area for Urumuri counsellors.']
+      intro: ['Sign-in area for Nzigira counsellors.']
     },
     rw: {
       title: 'Ibiro by’umujyanama',
-      description: 'Aho abajyanama ba Urumuri binjirira.',
+      description: 'Aho abajyanama ba Nzigira binjirira.',
       keywords: [],
       h1: 'Ibiro by’umujyanama',
-      intro: ['Aho abajyanama ba Urumuri binjirira.']
+      intro: ['Aho abajyanama ba Nzigira binjirira.']
     }
   },
   {
@@ -664,17 +676,17 @@ export const SEO_PAGES: SeoPage[] = [
     changefreq: 'yearly',
     en: {
       title: 'Admin',
-      description: 'Urumuri administration.',
+      description: 'Nzigira administration.',
       keywords: [],
       h1: 'Admin',
-      intro: ['Urumuri administration.']
+      intro: ['Nzigira administration.']
     },
     rw: {
       title: 'Ubuyobozi',
-      description: 'Ubuyobozi bwa Urumuri.',
+      description: 'Ubuyobozi bwa Nzigira.',
       keywords: [],
       h1: 'Ubuyobozi',
-      intro: ['Ubuyobozi bwa Urumuri.']
+      intro: ['Ubuyobozi bwa Nzigira.']
     }
   },
   {
@@ -684,17 +696,17 @@ export const SEO_PAGES: SeoPage[] = [
     changefreq: 'yearly',
     en: {
       title: 'Join as a counsellor',
-      description: 'Accept an invitation to counsel on Urumuri.',
+      description: 'Accept an invitation to counsel on Nzigira.',
       keywords: [],
-      h1: 'Join Urumuri as a counsellor',
-      intro: ['Accept an invitation to counsel on Urumuri.']
+      h1: 'Join Nzigira as a counsellor',
+      intro: ['Accept an invitation to counsel on Nzigira.']
     },
     rw: {
       title: 'Injira nk’umujyanama',
-      description: 'Emera ubutumire bwo kuba umujyanama kuri Urumuri.',
+      description: 'Emera ubutumire bwo kuba umujyanama kuri Nzigira.',
       keywords: [],
-      h1: 'Injira muri Urumuri nk’umujyanama',
-      intro: ['Emera ubutumire bwo kuba umujyanama kuri Urumuri.']
+      h1: 'Injira muri Nzigira nk’umujyanama',
+      intro: ['Emera ubutumire bwo kuba umujyanama kuri Nzigira.']
     }
   }
 ];
@@ -732,13 +744,13 @@ export const NAV_LABELS: Record<SeoLanguage, Record<string, string>> = {
 export const UI_TEXT: Record<SeoLanguage, { switchTo: string; loading: string; emergency: string; tagline: string }> = {
   en: {
     switchTo: 'Soma mu Kinyarwanda',
-    loading: 'Loading Urumuri…',
+    loading: 'Loading Nzigira…',
     emergency: 'In danger now? Call 112, or 114 for the RBC health call centre.',
     tagline: 'A little light for the mind'
   },
   rw: {
     switchTo: 'Read in English',
-    loading: 'Urumuri rurimo gufunguka…',
+    loading: 'Nzigira irimo gufunguka…',
     emergency: 'Uri mu kaga ubu? Hamagara 112, cyangwa 114 (RBC).',
     tagline: 'Umucyo muto w’ubwenge'
   }

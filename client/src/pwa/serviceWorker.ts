@@ -8,7 +8,7 @@
  *   they carry private data.
  */
 export function serviceWorkerSource(version: string, precache: string[]): string {
-  return `/* Urumuri service worker. Generated at build time; do not edit. */
+  return `/* Nzigira service worker. Generated at build time; do not edit. */
 const VERSION = ${JSON.stringify(version)};
 const PRECACHE = 'urumuri-precache-' + VERSION;
 const PAGES = 'urumuri-pages';

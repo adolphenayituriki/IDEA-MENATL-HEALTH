@@ -69,6 +69,12 @@ const accents = {
     text: 'text-rose-700',
     chip: 'border-rose-100 bg-rose-50 text-rose-700'
   },
+  violet: {
+    bar: 'bg-violet-600',
+    hover: 'hover:border-violet-300 hover:bg-violet-50/40',
+    text: 'text-violet-700',
+    chip: 'border-violet-100 bg-violet-50 text-violet-700'
+  },
   navy: {
     bar: 'bg-navy-600',
     hover: 'hover:border-navy-300 hover:bg-navy-50/40',
@@ -89,7 +95,8 @@ const communityAccents: Record<string, Accent> = {
   'ptsd-support': 'navy',
   'trauma-and-healing': 'rose',
   'burnout-and-work-stress': 'gold',
-  'stress-and-overwhelm': 'green'
+  'stress-and-overwhelm': 'green',
+  'gender-based-violence': 'violet'
 };
 
 const reportReasons: Array<{ value: ReportReason; label: TranslationKey }> = [
@@ -311,6 +318,14 @@ export function CommunityPage() {
                               {t('groupQuiet')}
                             </span>
                           )}
+                          {/* A clear "open" cue, so people know the whole card opens the group. */}
+                          <span
+                            aria-hidden="true"
+                            className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors duration-300 group-hover:border-transparent group-hover:bg-blue-600 group-hover:text-white ${accent.chip}`}
+                          >
+                            {t('open')}
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                          </span>
                         </span>
                       </span>
                     </Link>

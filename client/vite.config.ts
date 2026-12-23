@@ -92,7 +92,7 @@ function offlineSupport(): Plugin {
       files = [...keep].sort().map((file) => `/${file}`);
     },
     closeBundle() {
-      const precache = ['/', '/crisis', '/rw', '/rw/crisis', '/offline', '/site.webmanifest', '/icon-192.png', '/favicon-32.png', '/logo-idea.png', ...files];
+      const precache = ['/', '/crisis', '/rw', '/rw/crisis', '/offline', '/site.webmanifest', '/icon-192.png', '/favicon-32.png', '/logo-nzigira.png', ...files];
       const version = crypto.createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 12);
       fs.writeFileSync(path.join(outDir, 'offline.html'), offlineHtml());
       fs.writeFileSync(path.join(outDir, 'sw.js'), serviceWorkerSource(version, precache));

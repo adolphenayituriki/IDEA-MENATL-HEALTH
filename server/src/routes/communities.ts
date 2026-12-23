@@ -93,7 +93,7 @@ async function getCommunity(slug: string) {
 
 /** Counsellors post under their own name (people should know a professional is answering). */
 async function staffIdentity(req: { userRole?: string; userId?: string }): Promise<{ role: 'counsellor' | 'team'; alias: string } | null> {
-  if (req.userRole === 'admin') return { role: 'team', alias: 'Urumuri' };
+  if (req.userRole === 'admin') return { role: 'team', alias: 'Nzigira' };
   if (req.userRole !== 'counsellor') return null;
   const user = req.userId ? await User.findOne({ publicId: req.userId }).select('_id').lean() : null;
   const counselor = user ? await Counselor.findOne({ userId: user._id }).select('displayName').lean() : null;
@@ -174,7 +174,7 @@ export async function unseenGroupReplies(ownerId: string | undefined): Promise<{
 communityRouter.get(
   '/',
   asyncHandler(async (req, res) => {
-    const communities = await Community.find({ isActive: true }).sort({ createdAt: 1 }).lean();
+    const communities = await Community.find({ isActive: true }).sort({ createdAt: 1, _id: 1 }).lean();
     const counts = await Post.aggregate([
       { $match: { status: 'published', privateTo: null } },
       { $group: { _id: '$communityId', count: { $sum: 1 }, lastPostAt: { $max: '$createdAt' } } }

@@ -1,6 +1,6 @@
-# Urumuri: writing and labelling practice messages
+# Nzigira Wellness TrustPoint: writing and labelling practice messages
 
-Thank you for helping. Urumuri reads each message a young person writes and estimates how worried we should be, so it can show the right help at the right moment (for example the 114 line when someone may be in danger). Today it learns from about 100 example messages. Your messages and labels will teach it how young people in Rwanda really write, in Kinyarwanda and English, and will show honestly how often it gets things right.
+Thank you for helping. Nzigira reads each message a young person writes and estimates how worried we should be, so it can show the right help at the right moment (for example the 114 line when someone may be in danger). Today it learns from about 100 example messages. Your messages and labels will teach it how young people in Rwanda really write, in Kinyarwanda and English, and will show honestly how often it gets things right.
 
 The work has three parts:
 
@@ -20,7 +20,7 @@ Writing and labelling messages about suicide and self-harm can be heavy. Take br
 
 Choose the level from what the message says, not from guesses about the person.
 
-| Level | Number | In the app (Kinyarwanda) | Choose it when the message shows | What Urumuri then does |
+| Level | Number | In the app (Kinyarwanda) | Choose it when the message shows | What Nzigira then does |
 |---|---|---|---|---|
 | low | 1 | Ibyago bike | No distress, or ordinary everyday stress the person is clearly handling. | Keeps supporting the conversation. |
 | moderate | 2 | Ububabare buringaniye | Clear distress, such as sadness, worry, loneliness, stress or poor sleep, but the person is coping. No hopelessness, no thoughts of death. | Offers a peer or a counsellor. |

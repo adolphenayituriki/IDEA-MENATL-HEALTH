@@ -87,7 +87,7 @@ export function useDictation(locale: string, onText: (text: string) => void) {
   return { supported, listening, failed, clearFailed, start, stop };
 }
 
-// Asked once per visit: is Urumuri's own Kinyarwanda voice switched on?
+// Asked once per visit: is Nzigira's own Kinyarwanda voice switched on?
 let kinyarwandaVoice: Promise<boolean> | null = null;
 function kinyarwandaVoiceAvailable(): Promise<boolean> {
   if (!kinyarwandaVoice) {
@@ -105,7 +105,7 @@ const AUDIO_CACHE_SIZE = 20;
 
 /**
  * Reads text aloud. English uses the device's own voices (nothing leaves the device). Phones have
- * no Kinyarwanda voice, so Kinyarwanda uses Urumuri's own voice on our server when it is switched
+ * no Kinyarwanda voice, so Kinyarwanda uses Nzigira's own voice on our server when it is switched
  * on (the reply is already written there; it is not stored or sent anywhere else), and falls back
  * to the device's voices otherwise.
  */

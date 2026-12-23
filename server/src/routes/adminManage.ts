@@ -190,7 +190,7 @@ function serializeCommunity(community: any, counts?: { published: number; total:
 adminManageRouter.get(
   '/communities',
   asyncHandler(async (_req, res) => {
-    const [communities, counts] = await Promise.all([Community.find().sort({ createdAt: 1 }).lean(), postCounts()]);
+    const [communities, counts] = await Promise.all([Community.find().sort({ createdAt: 1, _id: 1 }).lean(), postCounts()]);
     res.json(communities.map((community) => serializeCommunity(community, counts.get(String(community._id)))));
   })
 );

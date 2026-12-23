@@ -4,7 +4,7 @@ const mockEnv = vi.hoisted(() => ({
   CLIENT_URL: 'https://urumuri.example, http://localhost:5173',
   BREVO_API_KEY: 'test-key' as string | undefined,
   BREVO_SENDER_EMAIL: 'hello@urumuri.example' as string | undefined,
-  BREVO_SENDER_NAME: 'Urumuri',
+  BREVO_SENDER_NAME: 'Nzigira Wellness TrustPoint',
   BREVO_REPLY_TO: undefined as string | undefined,
   BREVO_LOGO_URL: undefined as string | undefined
 }));
@@ -93,7 +93,7 @@ describe('sending', () => {
       const link = 'https://urumuri.example/staff/join#tok';
       await mail.sendCounsellorInviteEmail({ to: 'aline@example.com', displayName: 'Aline', link, expiresInDays: 7, languages: ['en', 'rw'], language: 'en' });
       const en = lastBody();
-      expect(en.subject).toBe('Aline, you are invited to counsel on Urumuri');
+      expect(en.subject).toBe('Aline, you are invited to counsel on Nzigira');
       expect(en.textContent).toContain('Sign up with this email: aline@example.com');
       expect(en.textContent).toContain('Languages you will counsel in: English and Kinyarwanda');
       expect(en.textContent).toContain('Link expires: 29 December 2026 (7 days)');
@@ -133,11 +133,11 @@ describe('sending', () => {
 
   it('marks urgent requests and tells new messages apart from new requests', async () => {
     await mail.sendNewCounselingRequestEmail({ to: 'c@d.co', counselorName: 'Florence', urgency: 'high', language: 'en' });
-    expect(lastBody().subject).toBe('Urgent: New counselling request on Urumuri');
+    expect(lastBody().subject).toBe('Urgent: New counselling request on Nzigira');
     expect(lastBody().htmlContent).toContain('https://urumuri.example/dashboard');
 
     await mail.sendNewCounselingRequestEmail({ to: 'c@d.co', counselorName: 'Florence', urgency: 'low', language: 'rw', kind: 'message' });
-    expect(lastBody().subject).toBe('Ubutumwa bushya kuri Urumuri');
+    expect(lastBody().subject).toBe('Ubutumwa bushya kuri Nzigira');
     expect(lastBody().tags).toEqual(['counselling-message']);
     expect(lastBody().htmlContent).toContain('https://urumuri.example/rw/dashboard');
   });

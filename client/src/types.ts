@@ -144,7 +144,7 @@ export interface CommunityPost {
   createdAt?: string;
   /** Only present on your own posts (or for moderators). */
   status?: 'published' | 'pending' | 'removed';
-  /** A peer (anonymous nickname), or a counsellor / the Urumuri team shown by name. */
+  /** A peer (anonymous nickname), or a counsellor / the Nzigira team shown by name. */
   authorRole?: 'member' | 'counsellor' | 'team';
   /** A counsellor's reply only you can see while your post waits for review. */
   onlyYou?: boolean;

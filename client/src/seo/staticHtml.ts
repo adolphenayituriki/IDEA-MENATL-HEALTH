@@ -3,7 +3,9 @@
  * Pure string functions (no DOM), used by the Vite build in vite.config.ts.
  */
 import {
+  ICON_PATH,
   LOGO_PATH,
+  LOGO_SIZE,
   NAV_LABELS,
   NAV_PATHS,
   OG_IMAGE_PATH,
@@ -53,7 +55,16 @@ function structuredData(page: SeoPage, lang: SeoLanguage, siteUrl: string): stri
       alternateName: SITE_NAME,
       description: ORG_DESCRIPTION,
       url: absolute(siteUrl, '/'),
-      logo: absolute(siteUrl, LOGO_PATH),
+      logo: {
+        '@type': 'ImageObject',
+        '@id': `${absolute(siteUrl, '/')}#logo`,
+        url: absolute(siteUrl, LOGO_PATH),
+        contentUrl: absolute(siteUrl, LOGO_PATH),
+        width: LOGO_SIZE.width,
+        height: LOGO_SIZE.height,
+        caption: ORG_NAME
+      },
+      image: [absolute(siteUrl, LOGO_PATH), absolute(siteUrl, ICON_PATH), absolute(siteUrl, OG_IMAGE_PATH)],
       slogan: UI_TEXT.en.tagline,
       address: { '@type': 'PostalAddress', addressLocality: 'Kigali', addressCountry: 'RW' },
       areaServed: { '@type': 'Country', name: 'Rwanda' },
@@ -78,7 +89,7 @@ function structuredData(page: SeoPage, lang: SeoLanguage, siteUrl: string): stri
       inLanguage: lang,
       isPartOf: { '@id': siteId },
       about: { '@type': 'Thing', name: lang === 'rw' ? 'Ubuzima bwo mu mutwe' : 'Mental health' },
-      primaryImageOfPage: absolute(siteUrl, OG_IMAGE_PATH)
+      primaryImageOfPage: { '@type': 'ImageObject', url: absolute(siteUrl, OG_IMAGE_PATH), width: 1200, height: 630 }
     }
   ];
 
@@ -91,6 +102,7 @@ function structuredData(page: SeoPage, lang: SeoLanguage, siteUrl: string): stri
       operatingSystem: 'Any (web browser)',
       inLanguage: ['en', 'rw'],
       description: copy.description,
+      image: absolute(siteUrl, ICON_PATH),
       publisher: { '@id': orgId }
     });
   } else {
@@ -147,6 +159,7 @@ export function pageHead(page: SeoPage, lang: SeoLanguage, options: HeadOptions)
   const title = pageTitle(copy);
   const url = absolute(options.siteUrl, localizedPath(page.path, lang));
   const image = absolute(options.siteUrl, OG_IMAGE_PATH);
+  const imageAlt = escapeHtml(`${ORG_NAME} logo – ${UI_TEXT[lang].tagline}`);
   const other: SeoLanguage = lang === 'en' ? 'rw' : 'en';
   const tags = [
     `<title>${escapeHtml(title)}</title>`,
@@ -173,15 +186,18 @@ export function pageHead(page: SeoPage, lang: SeoLanguage, options: HeadOptions)
     `<meta property="og:description" content="${escapeHtml(copy.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${image}" />`,
+    `<meta property="og:image:secure_url" content="${image}" />`,
+    `<meta property="og:image:type" content="image/png" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
-    `<meta property="og:image:alt" content="${escapeHtml(`${ORG_NAME} – ${UI_TEXT[lang].tagline}`)}" />`,
+    `<meta property="og:image:alt" content="${imageAlt}" />`,
     `<meta property="og:locale" content="${OG_LOCALE[lang]}" />`,
     `<meta property="og:locale:alternate" content="${OG_LOCALE[other]}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
     `<meta name="twitter:description" content="${escapeHtml(copy.description)}" />`,
-    `<meta name="twitter:image" content="${image}" />`
+    `<meta name="twitter:image" content="${image}" />`,
+    `<meta name="twitter:image:alt" content="${imageAlt}" />`
   );
 
   if (options.googleVerification) {

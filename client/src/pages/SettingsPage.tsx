@@ -261,7 +261,7 @@ export function SettingsPage() {
                   />
                 </div>
 
-                {/* Staff only. People using Urumuri never need an email account. */}
+                {/* Staff only. People using Nzigira never need an email account. */}
                 <details className="group mt-6 rounded-xl border border-blue-100">
                   <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-navy-700">
                     <Mail className="h-4 w-4 text-blue-600" aria-hidden="true" />

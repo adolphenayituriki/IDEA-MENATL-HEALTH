@@ -6,7 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { Modal } from './ui';
 
-/** Features where Urumuri keeps what the person writes or shares. Everything else is open to browse. */
+/** Features where Nzigira keeps what the person writes or shares. Everything else is open to browse. */
 const CONSENT_ROUTES = ['/chat', '/journal', '/mood', '/counselling', '/career'];
 
 function needsConsent(pathname: string): boolean {
@@ -63,7 +63,7 @@ export function ConsentGate() {
     };
   }, [waiting, user?.userId]);
 
-  // Visitors can look around freely; the agreement is only asked for where Urumuri keeps what they share.
+  // Visitors can look around freely; the agreement is only asked for where Nzigira keeps what they share.
   useEffect(() => {
     setOpen(loaded && !waiting && !accepted && gated);
   }, [loaded, waiting, accepted, gated]);

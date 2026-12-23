@@ -87,21 +87,21 @@ function cleanName(value: string | null | undefined, fallback: string): string {
 }
 
 function logoUrl(): string {
-  return env.BREVO_LOGO_URL || siteUrl('/logo-idea.png');
+  return env.BREVO_LOGO_URL || siteUrl('/logo-nzigira-email.png');
 }
 
 const COPY = {
   en: {
-    tagline: 'A little light for the mind',
+    tagline: 'A trusted place for your wellbeing',
     copyLink: 'If the button does not work, copy this link into your browser:',
-    signature: 'The Urumuri team',
-    privacy: 'For privacy, Urumuri emails never include what anyone wrote.'
+    signature: 'The Nzigira Wellness TrustPoint team',
+    privacy: 'For privacy, Nzigira emails never include what anyone wrote.'
   },
   rw: {
-    tagline: 'Urumuri ruto ku mutima',
+    tagline: 'Ahantu hizewe ho kwita ku buzima bwawe',
     copyLink: 'Niba buto idakora, koporora uyu murongo uwushyire muri mushakisha:',
-    signature: 'Itsinda rya Urumuri',
-    privacy: 'Kubw’ibanga, imeyili za Urumuri ntizigera zishyiramo ibyo umuntu yanditse.'
+    signature: 'Itsinda rya Nzigira Wellness TrustPoint',
+    privacy: 'Kubw’ibanga, imeyili za Nzigira ntizigera zishyiramo ibyo umuntu yanditse.'
   }
 } as const;
 
@@ -189,7 +189,7 @@ function renderHtml(content: EmailContent): string {
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #d9e6f2;border-radius:12px;">
         <tr><td style="padding:22px 24px 16px;border-bottom:1px solid #e3ecf5;">
-          <img src="${escapeHtml(logoUrl())}" alt="Urumuri" width="88" style="display:block;width:88px;max-width:88px;height:auto;border:0;outline:none;text-decoration:none;">
+          <img src="${escapeHtml(logoUrl())}" alt="Nzigira Wellness TrustPoint" width="150" style="display:block;width:150px;max-width:150px;height:auto;border:0;outline:none;text-decoration:none;">
         </td></tr>
         <tr><td style="padding:0 24px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -216,7 +216,7 @@ function renderHtml(content: EmailContent): string {
 function renderText(content: EmailContent): string {
   const copy = COPY[content.language];
   const strip = (value: string) => value.replace(/\*\*(.+?)\*\*/g, '$1');
-  const lines = [`Urumuri - ${copy.tagline}`, ''];
+  const lines = [`Nzigira Wellness TrustPoint - ${copy.tagline}`, ''];
   if (content.banner) lines.push(`! ${content.banner}`, '');
   lines.push(content.title, '');
   if (content.details?.length) {
@@ -395,11 +395,11 @@ export function sendCounsellorInviteEmail(input: {
     // The name first makes the subject personal in a crowded inbox; without one, a plain subject.
     cleanName(input.displayName, '')
       ? rw
-        ? `${name}, watumiwe kuba umujyanama kuri Urumuri`
-        : `${name}, you are invited to counsel on Urumuri`
+        ? `${name}, watumiwe kuba umujyanama kuri Nzigira`
+        : `${name}, you are invited to counsel on Nzigira`
       : rw
-        ? 'Watumiwe kuba umujyanama kuri Urumuri'
-        : 'You are invited to counsel on Urumuri',
+        ? 'Watumiwe kuba umujyanama kuri Nzigira'
+        : 'You are invited to counsel on Nzigira',
     rw
       ? {
           language: 'rw',
@@ -412,7 +412,7 @@ export function sendCounsellorInviteEmail(input: {
           ],
           paragraphs: [
             `Muraho ${name},`,
-            '**Urumuri** rufasha urubyiruko mu Rwanda kubona ubufasha ku buzima bwo mu mutwe mu ibanga. Umuyobozi yagutumiye kwinjira nk’umujyanama.',
+            '**Nzigira Wellness TrustPoint** ifasha urubyiruko mu Rwanda kubona ubufasha ku buzima bwo mu mutwe mu ibanga. Umuyobozi yagutumiye kwinjira nk’umujyanama.',
             'Kwiyandikisha bimara iminota nka 3:'
           ],
           steps: [
@@ -428,7 +428,7 @@ export function sendCounsellorInviteEmail(input: {
       : {
           language: 'en',
           preheader: `Set up your counsellor account before ${expires}.`,
-          title: 'You are invited to counsel on Urumuri',
+          title: 'You are invited to counsel on Nzigira Wellness TrustPoint',
           details: [
             { label: 'Sign up with this email', value: input.to },
             ...(languages ? [{ label: 'Languages you will counsel in', value: languages }] : []),
@@ -436,7 +436,7 @@ export function sendCounsellorInviteEmail(input: {
           ],
           paragraphs: [
             `Hello ${name},`,
-            '**Urumuri** helps young people in Rwanda reach mental health support privately. The administrator has invited you to join as a counsellor.',
+            '**Nzigira Wellness TrustPoint** helps young people in Rwanda reach mental health support privately. The administrator has invited you to join as a counsellor.',
             'Setting up takes about 3 minutes:'
           ],
           steps: [
@@ -465,7 +465,7 @@ export function sendStaffPasswordResetEmail(input: {
   return send(
     input.to,
     'staff-password-reset',
-    rw ? 'Hindura ijambo ry’ibanga rya Urumuri' : 'Choose a new Urumuri password',
+    rw ? 'Hindura ijambo ry’ibanga rya Nzigira' : 'Choose a new Nzigira password',
     rw
       ? {
           language: 'rw',
@@ -473,12 +473,12 @@ export function sendStaffPasswordResetEmail(input: {
           title: 'Hindura ijambo ry’ibanga',
           paragraphs: [
             `Muraho ${name},`,
-            'Umuyobozi wa Urumuri yagukoreye umurongo wo guhitamo ijambo ry’ibanga rishya.',
+            'Umuyobozi wa Nzigira yagukoreye umurongo wo guhitamo ijambo ry’ibanga rishya.',
             'Kanda kuri buto iri hasi, wandike imeyili usanzwe winjiriraho, maze uhitemo ijambo ry’ibanga rishya.'
           ],
           action: { label: 'Hitamo ijambo ry’ibanga rishya', url: input.link },
           note: `Uyu murongo ukoreshwa **rimwe gusa** kandi urangira mu **masaha ${hours}**. Ijambo ry’ibanga rya kera rirakomeza gukora kugeza urihinduye.`,
-          footer: 'Niba utabisabye, menyesha umuyobozi wa Urumuri.'
+          footer: 'Niba utabisabye, menyesha umuyobozi wa Nzigira.'
         }
       : {
           language: 'en',
@@ -486,12 +486,12 @@ export function sendStaffPasswordResetEmail(input: {
           title: 'Choose a new password',
           paragraphs: [
             `Hello ${name},`,
-            'The Urumuri administrator created a link for you to choose a new password.',
+            'The Nzigira administrator created a link for you to choose a new password.',
             'Use the button below, enter the email address you sign in with, and choose your new password.'
           ],
           action: { label: 'Choose a new password', url: input.link },
           note: `This link can be used **once** and expires in **${hours} hours**. Your old password keeps working until you change it.`,
-          footer: 'If you did not ask for this, please tell the Urumuri administrator.'
+          footer: 'If you did not ask for this, please tell the Nzigira administrator.'
         }
   );
 }
@@ -507,7 +507,7 @@ export function sendCounsellorApprovedEmail(input: {
   return send(
     input.to,
     'counsellor-approved',
-    rw ? 'Umwirondoro wawe kuri Urumuri wemejwe' : 'Your Urumuri profile is approved',
+    rw ? 'Umwirondoro wawe kuri Nzigira wemejwe' : 'Your Nzigira profile is approved',
     rw
       ? {
           language: 'rw',
@@ -547,7 +547,7 @@ export function sendNewCounsellorJoinedEmail(input: {
   return send(
     input.to,
     'admin-counsellor-joined',
-    rw ? `${counsellor} ategereje kwemezwa kuri Urumuri` : `${counsellor} is waiting for approval on Urumuri`,
+    rw ? `${counsellor} ategereje kwemezwa kuri Nzigira` : `${counsellor} is waiting for approval on Nzigira`,
     rw
       ? {
           language: 'rw',
@@ -559,7 +559,7 @@ export function sendNewCounsellorJoinedEmail(input: {
             'Abantu ntibazamubona kugeza wemeje umwirondoro we. Reba umutwe w’akazi, indimi n’ibimuranga mbere yo kumwemeza.'
           ],
           action: { label: 'Fungura urupapuro rw’umuyobozi', url: admin },
-          footer: 'Wakiriye iyi meyili kuko uri umuyobozi wa Urumuri.'
+          footer: 'Wakiriye iyi meyili kuko uri umuyobozi wa Nzigira.'
         }
       : {
           language: 'en',
@@ -571,7 +571,7 @@ export function sendNewCounsellorJoinedEmail(input: {
             'People will not see them until you approve their profile. Check their title, languages and bio before approving.'
           ],
           action: { label: 'Open the admin page', url: admin },
-          footer: 'You get this email because you are the Urumuri administrator.'
+          footer: 'You get this email because you are the Nzigira administrator.'
         }
   );
 }
@@ -592,8 +592,8 @@ export function sendNewCounselingRequestEmail(input: {
   const dashboard = siteUrl('/dashboard', input.language);
 
   const subject = rw
-    ? `${urgent ? 'Byihutirwa: ' : ''}${message ? 'Ubutumwa bushya' : 'Ubusabe bushya'} kuri Urumuri`
-    : `${urgent ? 'Urgent: ' : ''}${message ? 'New message' : 'New counselling request'} on Urumuri`;
+    ? `${urgent ? 'Byihutirwa: ' : ''}${message ? 'Ubutumwa bushya' : 'Ubusabe bushya'} kuri Nzigira`
+    : `${urgent ? 'Urgent: ' : ''}${message ? 'New message' : 'New counselling request'} on Nzigira`;
 
   return send(
     input.to,
@@ -608,8 +608,8 @@ export function sendNewCounselingRequestEmail(input: {
           paragraphs: [
             `Muraho ${name},`,
             message
-              ? 'Umuntu muganira yakwandikiye ubutumwa bushya kuri Urumuri.'
-              : 'Umuntu yohereje ubusabe bushya bwo kuganira nawe kuri Urumuri.',
+              ? 'Umuntu muganira yakwandikiye ubutumwa bushya kuri Nzigira.'
+              : 'Umuntu yohereje ubusabe bushya bwo kuganira nawe kuri Nzigira.',
             'Injira ku rubuga rwawe kugira ngo ubusome kandi usubize. Kubw’ibanga, ubutumwa ntibushyirwa muri iyi meyili.'
           ],
           action: { label: 'Fungura urubuga rwanjye', url: dashboard },
@@ -626,8 +626,8 @@ export function sendNewCounselingRequestEmail(input: {
           paragraphs: [
             `Hello ${name},`,
             message
-              ? 'Someone you are talking with sent you a new message on Urumuri.'
-              : 'Someone sent you a new counselling request on Urumuri.',
+              ? 'Someone you are talking with sent you a new message on Nzigira.'
+              : 'Someone sent you a new counselling request on Nzigira.',
             'Sign in to your dashboard to read and reply. For privacy, the message is not included in this email.'
           ],
           action: { label: 'Open my dashboard', url: dashboard },
