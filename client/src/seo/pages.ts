@@ -48,6 +48,19 @@ export const ORG_NAME = 'Nzigira Wellness TrustPoint';
 export const ORG_DESCRIPTION =
   'Nzigira Wellness TrustPoint (formerly Urumuri), built in Kigali, Rwanda: free, anonymous, bilingual (Kinyarwanda and English) mental health support for young people, with an AI companion, peer groups, written counselling and verified crisis contacts.';
 export const DEFAULT_SITE_URL = 'https://nzigira-wellnesstrustpoint.dts-rw.com';
+
+/**
+ * The site address from a setting such as VITE_SITE_URL, without a trailing slash. A value that is
+ * not a full http(s) address (for example "ttps://..." typed by mistake) falls back to the default,
+ * so a typo can never break canonical links, the sitemap or robots.txt.
+ */
+export function resolveSiteUrl(value?: string, onInvalid?: (value: string) => void): string {
+  const clean = (value ?? '').trim().replace(/\/+$/, '');
+  if (!clean) return DEFAULT_SITE_URL;
+  if (/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(clean)) return clean;
+  onInvalid?.(clean);
+  return DEFAULT_SITE_URL;
+}
 // New file name so WhatsApp, Facebook and X fetch the new picture instead of the old cached one.
 export const OG_IMAGE_PATH = '/og-nzigira.png';
 /** The full wordmark (1200 x 552) for search results; the square bulb icon stays for small spaces. */

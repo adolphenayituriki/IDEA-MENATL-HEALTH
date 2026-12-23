@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { DEFAULT_SITE_URL, findSeoPage, localizedPath, pageTitle, SEO_PAGES, SITE_NAME, type SeoLanguage } from './pages';
+import { findSeoPage, resolveSiteUrl, localizedPath, pageTitle, SEO_PAGES, SITE_NAME, type SeoLanguage } from './pages';
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, '');
+const SITE_URL = resolveSiteUrl(import.meta.env.VITE_SITE_URL);
 const OG_LOCALE: Record<SeoLanguage, string> = { en: 'en_GB', rw: 'rw_RW' };
 
 function upsertMeta(attribute: 'name' | 'property', key: string, content: string) {

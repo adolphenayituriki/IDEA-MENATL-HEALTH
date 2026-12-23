@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { DEFAULT_SITE_URL, GOOGLE_SITE_VERIFICATION, SEO_PAGES, type SeoLanguage } from './src/seo/pages';
+import { DEFAULT_SITE_URL, GOOGLE_SITE_VERIFICATION, SEO_PAGES, resolveSiteUrl, type SeoLanguage } from './src/seo/pages';
 import { pageBody, pageHead, renderHtml, robotsTxt, shellBody, shellHead, sitemapXml } from './src/seo/staticHtml';
 import { offlineHtml } from './src/pwa/offlinePage';
 import { serviceWorkerSource } from './src/pwa/serviceWorker';
@@ -29,7 +29,9 @@ function seoPages(mode: string): Plugin {
     },
     closeBundle() {
       const env = loadEnv(mode, process.cwd(), 'VITE_');
-      const siteUrl = (env.VITE_SITE_URL || process.env.VITE_SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, '');
+      const siteUrl = resolveSiteUrl(env.VITE_SITE_URL || process.env.VITE_SITE_URL, (bad) =>
+        console.warn(`VITE_SITE_URL "${bad}" is not a full https address; using ${DEFAULT_SITE_URL} instead.`)
+      );
       const options = {
         siteUrl,
         googleVerification:
