@@ -42,6 +42,7 @@ import type {
 } from '../types';
 import { OFFLINE_CRISIS_CONTACTS } from '../pwa/crisisContacts';
 import { canRetryAfterWake, serverWaker } from './serverWake';
+import { buildReadableExport, type DataExport } from '../privacy/readableExport';
 
 export const http = axios.create({
   baseURL: '/api',
@@ -301,16 +302,22 @@ export const api = {
     consent: () => http.get<{ consent: Consent | null }>('/privacy/consent').then((response) => response.data),
     saveConsent: (payload: { version: string; analyticsOptIn: boolean; learningOptIn?: boolean; emergencyUnderstanding: boolean }) =>
       http.post<{ consent: Consent; removedSamples?: number }>('/privacy/consent', payload).then((response) => response.data),
-    exportData: async () => {
-      const response = await http.get('/privacy/export', { responseType: 'blob' });
-      const url = URL.createObjectURL(new Blob([response.data]));
+    /** "readable": one page to open in any browser or print. "json": the raw data file, for other apps. */
+    exportData: async (format: 'readable' | 'json', language: Language) => {
+      const { data } = await http.get<DataExport>('/privacy/export');
+      const day = new Date().toISOString().slice(0, 10);
+      const file =
+        format === 'readable'
+          ? new Blob([buildReadableExport(data, language)], { type: 'text/html;charset=utf-8' })
+          : new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'nzigira-data-export.json';
+      link.download = format === 'readable' ? `nzigira-my-data-${day}.html` : `nzigira-my-data-${day}.json`;
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
     deleteAll: () => http.delete('/privacy/me').then((response) => response.data)
   },

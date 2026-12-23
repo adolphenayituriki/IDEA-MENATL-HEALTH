@@ -9,6 +9,8 @@ import { CounselingRequest } from '../models/CounselingRequest.js';
 import { Consent } from '../models/Consent.js';
 import { ResearchEvent } from '../models/ResearchEvent.js';
 import { User } from '../models/User.js';
+import { Community } from '../models/Community.js';
+import { Counselor } from '../models/Counselor.js';
 import { Feedback } from '../models/Feedback.js';
 import { asyncHandler } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validation.js';
@@ -76,7 +78,15 @@ privacyRouter.get(
       LearningSample.find({ donorHash: donorHash(req.ownerId) }).lean()
     ]);
 
-    res.setHeader('Content-Disposition', 'attachment; filename="urumuri-data-export.json"');
+    // Names only, so the readable copy can say "Grief and loss" or "Counsellor Aline" instead of an ID.
+    const [communities, counsellors] = await Promise.all([
+      Community.find({ _id: { $in: [...new Set(posts.map((post) => String(post.communityId)))] } }, { name: 1 }).lean(),
+      Counselor.find({ _id: { $in: [...new Set(counseling.map((request) => String(request.counselorId)))] } }, { displayName: 1 }).lean()
+    ]);
+    const groupNames = new Map(communities.map((group) => [String(group._id), group.name]));
+    const counsellorNames = new Map(counsellors.map((counsellor) => [String(counsellor._id), counsellor.displayName]));
+
+    res.setHeader('Content-Disposition', 'attachment; filename="nzigira-data-export.json"');
     res.json({
       exportedAt: new Date().toISOString(),
       account: user
@@ -102,11 +112,13 @@ privacyRouter.get(
         // Other people's IDs must never leave the server.
         reactedBy: undefined,
         reportedBy: undefined,
+        groupName: groupNames.get(String(post.communityId)) ?? null,
         content: decrypt(post.ciphertext as never)
       })),
       counseling: counseling.map((request) => ({
         ...request,
         ciphertext: undefined,
+        counsellorName: counsellorNames.get(String(request.counselorId)) ?? null,
         message: decrypt(request.ciphertext as never),
         responseCiphertext: undefined,
         response: request.responseCiphertext ? decrypt(request.responseCiphertext as never) : null,
