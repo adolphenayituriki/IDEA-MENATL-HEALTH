@@ -287,8 +287,9 @@ export function Layout() {
               size={scrolled ? 'md' : 'xl'}
               className={`group-hover:scale-[1.03] max-[359px]:!h-10 ${scrolled ? '!h-12' : '!h-12 sm:!h-[3.75rem]'}`}
             />
-            <span aria-hidden="true" className="hidden h-10 w-px bg-blue-100 sm:block" />
-            <span className="hidden max-w-[9rem] text-xs font-semibold leading-snug text-blue-600 sm:block">{t('headerSubtitle')}</span>
+            {/* Hidden on small laptops (lg), where the full menu needs the room; back from xl. */}
+            <span aria-hidden="true" className="hidden h-10 w-px bg-blue-100 sm:block lg:hidden xl:block" />
+            <span className="hidden max-w-[9rem] text-xs font-semibold leading-snug text-blue-600 sm:block lg:hidden xl:block">{t('headerSubtitle')}</span>
           </Link>
 
           <nav className="ml-6 hidden items-center gap-1.5 lg:flex xl:ml-10" aria-label="Main navigation">
@@ -381,7 +382,7 @@ export function Layout() {
                 title={t('breatheShort')}
               >
                 <Wind className={`h-4 w-4 transition-transform duration-300 group-hover:rotate-12 ${breatheOpen ? 'animate-pulse-slow' : ''}`} />
-                <span className="hidden lg:inline">{t('breatheShort')}</span>
+                <span className="hidden xl:inline">{t('breatheShort')}</span>
               </button>
 
               {breatheOpen && (

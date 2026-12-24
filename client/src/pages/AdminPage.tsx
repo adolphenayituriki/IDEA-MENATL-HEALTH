@@ -27,7 +27,8 @@ import { api, getApiError } from '../services/api';
 import { CrisisContactsManager } from '../components/admin/CrisisContactsManager';
 import { CommunitiesManager } from '../components/admin/CommunitiesManager';
 import { AdminReportsPanel } from '../components/admin/AdminReportsPanel';
-import { LanguageChoice, ProfileFields, splitTopics, toProfileForm, type ProfileForm } from '../components/StaffProfileFields';
+import { ProfileFields, splitTopics, toProfileForm, type ProfileForm } from '../components/StaffProfileFields';
+import { InviteForm } from '../components/admin/InviteForm';
 import type { Language, StaffInvite, StaffMember } from '../types';
 
 /**
@@ -619,62 +620,19 @@ export function AdminPage() {
             </button>
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={invite}>
-            <p className="muted">{t('inviteCounsellorText')}</p>
-            <div>
-              <label className="label" htmlFor="invite-name">{t('counsellorName')}</label>
-              <input id="invite-name" className="input" value={inviteName} onChange={(event) => setInviteName(event.target.value)} minLength={2} maxLength={60} required />
-              <p className="mt-1 text-xs text-navy-600">{t('counsellorNameHint')}</p>
-            </div>
-            <div>
-              <label className="label" htmlFor="invite-email">{t('counsellorEmail')}</label>
-              <input id="invite-email" className="input" type="email" autoComplete="off" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required />
-              <p className="mt-1 text-xs text-navy-600">{t('counsellorEmailHint')}</p>
-            </div>
-            <fieldset>
-              <legend className="label">{t('counselLanguages')}</legend>
-              <LanguageChoice
-                value={inviteLanguages}
-                onChange={(next) => {
-                  setInviteLanguages(next);
-                  // Someone who counsels in one language reads the email in it too; the admin can still change it.
-                  if (next.length === 1) setInviteMailLanguage(next[0]);
-                }}
-              />
-            </fieldset>
-            <fieldset>
-              <legend className="label">{t('inviteEmailLanguage')}</legend>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ['rw', t('kinyarwanda')],
-                    ['en', t('english')]
-                  ] as Array<[Language, string]>
-                ).map(([code, label]) => (
-                  <label
-                    key={code}
-                    className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition ${
-                      inviteMailLanguage === code ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-blue-200 bg-white text-navy-700'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="invite-mail-language"
-                      className="h-4 w-4 accent-blue-600"
-                      checked={inviteMailLanguage === code}
-                      onChange={() => setInviteMailLanguage(code)}
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-              <p className="mt-1 text-xs text-navy-600">{t('inviteEmailLanguageHint')}</p>
-            </fieldset>
-            {error && <Alert tone="danger">{error}</Alert>}
-            <button className="btn-primary w-full" disabled={busy === 'invite' || inviteLanguages.length === 0}>
-              {t('createInviteLink')}
-            </button>
-          </form>
+          <InviteForm
+            name={inviteName}
+            email={inviteEmail}
+            languages={inviteLanguages}
+            mailLanguage={inviteMailLanguage}
+            onName={setInviteName}
+            onEmail={setInviteEmail}
+            onLanguages={setInviteLanguages}
+            onMailLanguage={setInviteMailLanguage}
+            onSubmit={invite}
+            busy={busy === 'invite'}
+            error={error}
+          />
         )}
       </Modal>
 
