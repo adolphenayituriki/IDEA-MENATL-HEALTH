@@ -1781,7 +1781,7 @@ export const rw: Record<TranslationKey, string> = {
   sus3: "Natekereje ko Nzigira yoroshye gukoresha.",
   sus4: "Ndatekereza ko nakenera ubufasha bw’umuhanga mu ikoranabuhanga kugira ngo nshobore gukoresha Nzigira.",
   sus5: "Nasanze ibice bitandukanye bya Nzigira bihuye neza.",
-  sus6: "Natekereje ko mu Rumuri harimo ibintu byinshi bidahuye.",
+  sus6: "Natekereje ko muri Nzigira harimo ibintu byinshi bidahuye.",
   sus7: "Ndatekereza ko abantu benshi bamenya gukoresha Nzigira vuba cyane.",
   sus8: "Nasanze Nzigira iruhije cyane gukoresha.",
   sus9: "Numvise nizeye cyane igihe nakoreshaga Nzigira.",

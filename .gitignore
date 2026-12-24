@@ -10,8 +10,10 @@ coverage
 *.tsbuildinfo
 # Local tool state (contains a local password)
 .opencode/
-# Thesis document kept local; remove this line to publish it
+# Thesis document kept local; remove these lines to publish it
 *.pdf
+thesis/
+University_of_Rwanda_BIT_Final_Project_Template*.docx
 .opencode
 
 # Local email previews (npm run emails:preview)
