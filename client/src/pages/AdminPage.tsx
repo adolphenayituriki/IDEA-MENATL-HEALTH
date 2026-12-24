@@ -610,7 +610,7 @@ export function AdminPage() {
       )}
       </div>
 
-      <Modal open={inviteOpen} onClose={closeInvite} title={shared ? shared.title : t('inviteCounsellor')}>
+      <Modal open={inviteOpen} onClose={closeInvite} title={shared ? shared.title : t('inviteCounsellor')} wide={shared ? false : 'extra'}>
         {shared ? (
           <div className="space-y-4">
             <ShareLink url={shared.url} message={shared.message} note={shared.note} />

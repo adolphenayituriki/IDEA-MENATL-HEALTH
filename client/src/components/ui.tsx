@@ -57,7 +57,8 @@ export function Modal({
   onClose: () => void;
   title?: string;
   children: ReactNode;
-  wide?: boolean;
+  /** true: up to 672px; 'extra': up to 768px, for two-column forms. */
+  wide?: boolean | 'extra';
   closeable?: boolean;
 }) {
   const titleId = useId();
@@ -92,7 +93,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-blue-200 bg-white shadow-2xl shadow-blue-900/25 animate-fade-up sm:rounded-2xl ${
-          wide ? 'sm:max-w-2xl' : 'sm:max-w-md'
+          wide === 'extra' ? 'sm:max-w-3xl' : wide ? 'sm:max-w-2xl' : 'sm:max-w-md'
         }`}
       >
         {(title || closeable) && (
