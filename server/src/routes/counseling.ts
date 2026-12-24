@@ -131,6 +131,14 @@ counselingRouter.get(
   })
 );
 
+/** The admin, or the counsellor whose profile it is. */
+async function maySeeUnapproved(req: { userId?: string; userRole?: string }, ownerId: unknown): Promise<boolean> {
+  if (req.userRole === 'admin') return true;
+  if (req.userRole !== 'counsellor' || !req.userId) return false;
+  const user = await User.findOne({ publicId: req.userId, deletedAt: null }).select('_id').lean();
+  return Boolean(user && String(user._id) === String(ownerId));
+}
+
 /**
  * An approved counsellor's profile photo. The address carries a version (?v=), so the picture
  * can be cached for a long time and a new photo still shows at once.
@@ -139,15 +147,22 @@ counselingRouter.get(
   '/counselors/:id/photo',
   asyncHandler(async (req, res) => {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new ApiError(404, 'Photo not found', 'not_found');
-    const counselor = await Counselor.findOne({ _id: req.params.id, verified: true })
+    const counselor = await Counselor.findOne({ _id: req.params.id })
       .select('+photo.data +photo.contentType')
       .lean();
     const data = counselor?.photo?.data;
     const contentType = counselor?.photo?.contentType;
-    if (!data || !contentType) throw new ApiError(404, 'Photo not found', 'not_found');
+    if (!counselor || !data || !contentType) throw new ApiError(404, 'Photo not found', 'not_found');
+    // Everyone sees approved counsellors. Before approval only the counsellor (on their own
+    // profile) and the admin (who approves them) may, so they can check the picture first.
+    if (!counselor.verified && !(await maySeeUnapproved(req, counselor.userId))) {
+      throw new ApiError(404, 'Photo not found', 'not_found');
+    }
     res.set({
       'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=604800, immutable',
+      // A photo not yet public is kept out of shared caches.
+      'Cache-Control': counselor.verified ? 'public, max-age=604800, immutable' : 'private, max-age=604800, immutable',
+      ...(counselor.verified ? {} : { Vary: 'Cookie' }),
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'"
     });

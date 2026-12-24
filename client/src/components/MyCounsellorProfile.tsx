@@ -47,6 +47,8 @@ function MyProfileEditor() {
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
+  // A photo address that failed to load; the initials show instead of a broken picture.
+  const [brokenPhoto, setBrokenPhoto] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -152,8 +154,13 @@ function MyProfileEditor() {
       {/* Photo, name and approval status: how people see them in the list. */}
       <div className="flex flex-col gap-4 rounded-2xl border border-blue-100 bg-blue-50/50 p-4 sm:flex-row sm:items-center">
         <div className="relative mx-auto shrink-0 sm:mx-0">
-          {profile.photoUrl ? (
-            <img src={profile.photoUrl} alt="" className="h-20 w-20 rounded-full object-cover shadow-sm ring-4 ring-white" />
+          {profile.photoUrl && profile.photoUrl !== brokenPhoto ? (
+            <img
+              src={profile.photoUrl}
+              alt=""
+              className="h-20 w-20 rounded-full bg-blue-100 object-cover shadow-sm ring-4 ring-white"
+              onError={() => setBrokenPhoto(profile.photoUrl ?? null)}
+            />
           ) : (
             <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-2xl font-bold text-white ring-4 ring-white">
               {initials(profile.displayName) || '•'}
