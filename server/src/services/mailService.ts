@@ -50,9 +50,13 @@ export function siteUrl(path: string, language: MailLanguage = 'en'): string {
   return `${base}${language === 'rw' ? '/rw' : ''}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-/** The link a counsellor opens to join or reset. The secret sits after "#", so it never reaches server logs. */
+/**
+ * The link a counsellor opens to join or reset. The secret is part of the path, not after "#":
+ * email click tracking (Brevo) can drop the "#..." part, which left the page with no link to
+ * open. The join page removes the secret from the address bar as soon as it has read it.
+ */
 export function staffLinkUrl(token: string, language: MailLanguage): string {
-  return `${siteUrl('/staff/join', language)}#${token}`;
+  return siteUrl(`/staff/join/${encodeURIComponent(token)}`, language);
 }
 
 /** Reads a stored (encrypted) staff email; null when missing or unreadable. */
@@ -128,50 +132,69 @@ function richText(value: string): string {
   return escapeHtml(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
+// Brand colours (as on the website): navy, blue, gold and green.
+const C = {
+  page: '#eef3f8',
+  navy: '#162d42',
+  ink: '#102a43',
+  text: '#243b53',
+  muted: '#52667a',
+  blue: '#066e9d',
+  blueSoft: '#eaf4fa',
+  line: '#d9e6f2',
+  gold: '#ffc15b',
+  green: '#b9e8a5'
+} as const;
+
 function renderHtml(content: EmailContent): string {
   const copy = COPY[content.language];
+  const site = siteBase();
   const paragraphs = content.paragraphs
-    .map((paragraph) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.7;color:#243b53;">${richText(paragraph)}</p>`)
+    .map((paragraph) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.65;color:${C.text};">${richText(paragraph)}</p>`)
     .join('');
   const details = content.details?.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:#f0f5fb;border:1px solid #d9e6f2;border-radius:10px;">
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;background:${C.blueSoft};border-left:4px solid ${C.blue};border-radius:8px;">
          ${content.details
            .map(
-             (row, index) => `<tr><td style="padding:${index === 0 ? '12px' : '6px'} 14px ${index === content.details!.length - 1 ? '12px' : '6px'};">
-               <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#627d98;">${escapeHtml(row.label)}</p>
-               <p style="margin:2px 0 0;font-size:15px;font-weight:700;line-height:1.4;color:#102a43;word-break:break-word;">${escapeHtml(row.value)}</p>
+             (row, index) => `<tr><td style="padding:${index === 0 ? '14px' : '7px'} 16px ${index === content.details!.length - 1 ? '14px' : '7px'};">
+               <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:${C.muted};">${escapeHtml(row.label)}</p>
+               <p style="margin:3px 0 0;font-size:16px;font-weight:700;line-height:1.4;color:${C.ink};word-break:break-word;">${escapeHtml(row.value)}</p>
              </td></tr>`
            )
            .join('')}
        </table>`
     : '';
   const steps = content.steps?.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 6px;">
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;">
          ${content.steps
            .map(
              (step, index) => `<tr>
-               <td width="34" valign="top" style="padding:0 0 12px;">
-                 <div style="width:26px;height:26px;border-radius:13px;background:#1f5fa8;color:#ffffff;font-size:13px;font-weight:700;line-height:26px;text-align:center;">${index + 1}</div>
+               <td width="40" valign="top" style="padding:0 0 14px;">
+                 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="28" height="28" align="center" valign="middle" bgcolor="${C.blue}" style="width:28px;height:28px;border-radius:14px;background:${C.blue};color:#ffffff;font-size:14px;font-weight:700;line-height:28px;text-align:center;">${index + 1}</td></tr></table>
                </td>
-               <td valign="top" style="padding:3px 0 12px;font-size:15px;line-height:1.6;color:#243b53;">${richText(step)}</td>
+               <td valign="top" style="padding:4px 0 14px;font-size:16px;line-height:1.6;color:${C.text};">${richText(step)}</td>
              </tr>`
            )
            .join('')}
        </table>`
     : '';
-  // Full width so it is easy to tap on a phone; the <a> is the whole button in every client.
+  // A "bulletproof" button: the whole coloured block is the link, so it works in every email
+  // app, is easy to tap on a phone and still shows when images are blocked.
   const action = content.action
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 18px;"><tr><td align="center" style="border-radius:8px;background:#1f5fa8;">
-         <a href="${escapeHtml(content.action.url)}" style="display:block;padding:15px 24px;font-size:16px;font-weight:700;color:#ffffff;text-align:center;text-decoration:none;border-radius:8px;">${escapeHtml(content.action.label)}</a>
-       </td></tr></table>
-       <p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#627d98;">${escapeHtml(copy.copyLink)}</p>
-       <p style="margin:0;font-size:12px;line-height:1.6;word-break:break-all;"><a href="${escapeHtml(content.action.url)}" style="color:#1f5fa8;">${escapeHtml(content.action.url)}</a></p>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 20px;"><tr>
+         <td align="center" bgcolor="${C.blue}" style="border-radius:10px;background:${C.blue};">
+           <a href="${escapeHtml(content.action.url)}" target="_blank" style="display:block;padding:17px 24px;font-size:17px;font-weight:700;line-height:1.3;color:#ffffff;text-align:center;text-decoration:none;border-radius:10px;">${escapeHtml(content.action.label)}&nbsp;&rarr;</a>
+         </td></tr></table>
+       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7fafc;border:1px dashed #b8cbdd;border-radius:8px;"><tr><td style="padding:12px 14px;">
+         <p style="margin:0 0 6px;font-size:13px;line-height:1.5;color:${C.muted};">${escapeHtml(copy.copyLink)}</p>
+         <p style="margin:0;font-size:13px;line-height:1.5;word-break:break-all;"><a href="${escapeHtml(content.action.url)}" target="_blank" style="color:${C.blue};text-decoration:underline;">${escapeHtml(content.action.url)}</a></p>
+       </td></tr></table>`
     : '';
   const note = content.note
-    ? `<p style="margin:18px 0 0;padding:10px 12px;background:#f0f5fb;border-radius:8px;font-size:13px;line-height:1.6;color:#334e68;">${richText(content.note)}</p>`
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;background:#fff8ed;border-left:4px solid #e6a33f;border-radius:8px;"><tr><td style="padding:12px 14px;font-size:14px;line-height:1.6;color:#5c3a10;">${richText(content.note)}</td></tr></table>`
     : '';
   const banner = content.banner
-    ? `<tr><td style="padding:16px 0 0;"><p style="margin:0;padding:10px 12px;background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;font-size:13px;font-weight:700;color:#9f1239;">${escapeHtml(content.banner)}</p></td></tr>`
+    ? `<tr><td style="padding:0 28px;"><p style="margin:22px 0 0;padding:12px 14px;background:#fff1f2;border:1px solid #fecdd3;border-radius:8px;font-size:14px;font-weight:700;line-height:1.5;color:#9f1239;">${escapeHtml(content.banner)}</p></td></tr>`
     : '';
 
   return `<!doctype html>
@@ -179,40 +202,53 @@ function renderHtml(content: EmailContent): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(content.title)}</title>
+<style>
+  @media (max-width: 480px) {
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .h1 { font-size: 22px !important; }
+  }
+</style>
 </head>
-<body style="margin:0;padding:0;background:#f5f8fc;font-family:Arial,Helvetica,sans-serif;color:#102a43;-webkit-text-size-adjust:100%;">
+<body style="margin:0;padding:0;background:${C.page};font-family:Arial,Helvetica,sans-serif;color:${C.ink};-webkit-text-size-adjust:100%;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(content.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f8fc;padding:20px 10px;">
-    <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #d9e6f2;border-radius:12px;">
-        <tr><td style="padding:22px 24px 16px;border-bottom:1px solid #e3ecf5;">
-          <img src="${escapeHtml(logoUrl())}" alt="Nzigira Wellness TrustPoint" width="150" style="display:block;width:150px;max-width:150px;height:auto;border:0;outline:none;text-decoration:none;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background:${C.page};">
+    <tr><td align="center" style="padding:24px 10px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(16,42,67,0.08);">
+        <tr><td style="font-size:0;line-height:0;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+            <td width="50%" height="6" bgcolor="#078acb" style="height:6px;background:#078acb;"></td>
+            <td width="25%" height="6" bgcolor="${C.gold}" style="height:6px;background:${C.gold};"></td>
+            <td width="25%" height="6" bgcolor="${C.green}" style="height:6px;background:${C.green};"></td>
+          </tr></table>
         </td></tr>
-        <tr><td style="padding:0 24px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            ${banner}
-            <tr><td style="padding:22px 0 0;">
-              <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#1f5fa8;">${escapeHtml(copy.tagline)}</p>
-              <h1 style="margin:0;font-size:22px;line-height:1.3;color:#102a43;">${escapeHtml(content.title)}</h1>
-            </td></tr>
-            <tr><td style="padding:18px 0 22px;">${details}${paragraphs}${steps}${action}${note}</td></tr>
-          </table>
+        <tr><td class="px" style="padding:20px 28px 18px;">
+          <a href="${escapeHtml(site)}" target="_blank" style="text-decoration:none;color:${C.navy};font-size:18px;font-weight:700;">
+            <img src="${escapeHtml(logoUrl())}" alt="Nzigira Wellness TrustPoint" width="160" style="display:block;width:160px;max-width:160px;height:auto;border:0;outline:none;text-decoration:none;color:${C.navy};font-size:18px;font-weight:700;">
+          </a>
         </td></tr>
-        <tr><td style="padding:18px 24px 22px;border-top:1px solid #e3ecf5;background:#fafcfe;border-radius:0 0 12px 12px;">
-          <p style="margin:0 0 6px;font-size:12px;line-height:1.6;color:#627d98;">${richText(content.footer)}</p>
-          <p style="margin:0;font-size:12px;line-height:1.6;color:#627d98;">${escapeHtml(copy.privacy)}</p>
-          <p style="margin:12px 0 0;font-size:12px;font-weight:700;letter-spacing:0.06em;color:#486581;">${escapeHtml(copy.signature.toUpperCase())}</p>
+        <tr><td class="px" bgcolor="${C.navy}" style="padding:26px 28px 28px;background:${C.navy};">
+          <p style="margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:0.09em;text-transform:uppercase;color:${C.gold};">${escapeHtml(copy.tagline)}</p>
+          <h1 class="h1" style="margin:0;font-size:25px;line-height:1.3;font-weight:700;color:#ffffff;">${escapeHtml(content.title)}</h1>
+          <p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#d1e9f7;">${escapeHtml(content.preheader)}</p>
+        </td></tr>
+        ${banner}
+        <tr><td class="px" style="padding:26px 28px 28px;">${details}${paragraphs}${steps}${action}${note}</td></tr>
+        <tr><td class="px" bgcolor="#f7fafc" style="padding:20px 28px 24px;background:#f7fafc;border-top:1px solid ${C.line};">
+          <p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:${C.muted};">${richText(content.footer)}</p>
+          <p style="margin:0;font-size:13px;line-height:1.6;color:${C.muted};">&#128274;&nbsp;${escapeHtml(copy.privacy)}</p>
+          <p style="margin:14px 0 0;font-size:12px;font-weight:700;letter-spacing:0.07em;color:${C.navy};">${escapeHtml(copy.signature.toUpperCase())}</p>
         </td></tr>
       </table>
+      <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:${C.muted};"><a href="${escapeHtml(site)}" target="_blank" style="color:${C.muted};text-decoration:underline;">${escapeHtml(site.replace(/^https?:\/\//, ''))}</a></p>
     </td></tr>
   </table>
 </body>
 </html>`;
 }
-
 function renderText(content: EmailContent): string {
   const copy = COPY[content.language];
   const strip = (value: string) => value.replace(/\*\*(.+?)\*\*/g, '$1');

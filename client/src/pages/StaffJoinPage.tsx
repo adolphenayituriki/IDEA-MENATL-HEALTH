@@ -1,22 +1,56 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Alert, PageHeader, Spinner } from '../components/ui';
 import { ProfileFields, splitTopics, type ProfileForm } from '../components/StaffProfileFields';
 import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { api, getApiError } from '../services/api';
+import { api, getApiError, getApiErrorCode } from '../services/api';
+import type { TranslationKey } from '../i18n/translations';
 import type { StaffLink } from '../types';
 
-/** The link's secret is after "#", so it is never sent to a server in the address. */
-function readToken(): string {
-  return window.location.hash.replace(/^#/, '').trim();
+/** Kept for this tab only, so a refresh still works after the secret leaves the address bar. */
+const TOKEN_KEY = 'nzigira.staffLink';
+
+const LINK_ERRORS: Record<string, TranslationKey> = {
+  link_invalid: 'linkInvalid',
+  link_used: 'linkUsed',
+  link_replaced: 'linkReplaced',
+  link_expired: 'linkExpired'
+};
+
+/**
+ * The secret comes in the path (/staff/join/<secret>); older emails put it after "#". It is
+ * then taken out of the address bar, so it does not stay in history or show in a screenshot.
+ */
+function readToken(param: string | undefined): string {
+  const fromAddress = (param ?? '').trim() || window.location.hash.replace(/^#/, '').trim();
+  try {
+    if (fromAddress) sessionStorage.setItem(TOKEN_KEY, fromAddress);
+    const token = fromAddress || sessionStorage.getItem(TOKEN_KEY) || '';
+    if (fromAddress) {
+      const clean = window.location.pathname.replace(/\/staff\/join\/[^/]+\/?$/, '/staff/join');
+      window.history.replaceState(window.history.state, '', clean);
+    }
+    return token;
+  } catch {
+    return fromAddress;
+  }
+}
+
+function forgetToken() {
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Private mode without storage: nothing was kept.
+  }
 }
 
 export function StaffJoinPage() {
   const { t } = useLanguage();
   const { refresh } = useAuth();
-  const [token] = useState(readToken);
+  const params = useParams<{ token?: string }>();
+  const [token] = useState(() => readToken(params.token));
   const [link, setLink] = useState<StaffLink | null>(null);
   const [loading, setLoading] = useState(Boolean(token));
   const [error, setError] = useState('');
@@ -43,7 +77,12 @@ export function StaffJoinPage() {
         setLink(data);
         setForm((current) => ({ ...current, displayName: data.displayName, languages: data.languages }));
       })
-      .catch((linkError) => setError(getApiError(linkError, t('errorGeneric'))))
+      .catch((linkError) => {
+        const known = LINK_ERRORS[getApiErrorCode(linkError) ?? ''];
+        // A link that can never work again is not kept for a refresh.
+        if (known) forgetToken();
+        setError(known ? t(known) : getApiError(linkError, t('errorGeneric')));
+      })
       .finally(() => setLoading(false));
   }, [token, t]);
 
@@ -70,14 +109,15 @@ export function StaffJoinPage() {
             }
           : { email: email.trim(), password }
       );
-      // The link is used up: take it out of the address bar and the browser history.
-      window.history.replaceState(null, '', window.location.pathname);
+      // The link is used up: forget it.
+      forgetToken();
       setPassword('');
       setConfirm('');
       setDone(true);
       await refresh();
     } catch (submitError) {
-      setError(getApiError(submitError, t('errorGeneric')));
+      const known = LINK_ERRORS[getApiErrorCode(submitError) ?? ''];
+      setError(known ? t(known) : getApiError(submitError, t('errorGeneric')));
     } finally {
       setBusy(false);
     }
@@ -118,7 +158,10 @@ export function StaffJoinPage() {
     return (
       <div>
         {header}
-        <Alert tone="danger">{error || t('errorGeneric')}</Alert>
+        <Alert tone="danger">
+          <p>{error || t('errorGeneric')}</p>
+          <Link to="/dashboard" className="btn-secondary mt-3">{t('counsellorSignIn')}</Link>
+        </Alert>
       </div>
     );
   }

@@ -30,9 +30,13 @@ import { AdminReportsPanel } from '../components/admin/AdminReportsPanel';
 import { LanguageChoice, ProfileFields, splitTopics, toProfileForm, type ProfileForm } from '../components/StaffProfileFields';
 import type { Language, StaffInvite, StaffMember } from '../types';
 
-/** The address a counsellor opens. The secret sits after "#", so it never reaches any server log. */
+/**
+ * The address a counsellor opens, the same form as in the email. The secret is in the path
+ * because email click tracking can drop a "#..." part; the join page removes it from the
+ * address bar as soon as it has read it.
+ */
 export function staffLinkUrl(token: string, language: Language): string {
-  return `${window.location.origin}${language === 'rw' ? '/rw' : ''}/staff/join#${token}`;
+  return `${window.location.origin}${language === 'rw' ? '/rw' : ''}/staff/join/${encodeURIComponent(token)}`;
 }
 
 type Status = 'admin' | 'paused' | 'waiting' | 'active' | 'notTaking';
@@ -113,6 +117,7 @@ export function AdminPage() {
   const [inviteName, setInviteName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteLanguages, setInviteLanguages] = useState<Language[]>(['rw', 'en']);
+  const [inviteMailLanguage, setInviteMailLanguage] = useState<Language>('rw');
   const [shared, setShared] = useState<{ title: string; url: string; message: string; note: string } | null>(null);
   const [editing, setEditing] = useState<{ member: StaffMember; form: ProfileForm } | null>(null);
   const [pausing, setPausing] = useState<StaffMember | null>(null);
@@ -182,10 +187,15 @@ export function AdminPage() {
   const invite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     await run('invite', async () => {
-      const result = await api.admin.invite({ email: inviteEmail.trim(), displayName: inviteName.trim(), languages: inviteLanguages });
+      const result = await api.admin.invite({
+        email: inviteEmail.trim(),
+        displayName: inviteName.trim(),
+        languages: inviteLanguages,
+        emailLanguage: inviteMailLanguage
+      });
       setShared({
         title: t('linkReadyTitle'),
-        url: staffLinkUrl(result.token, inviteLanguages.includes('rw') ? 'rw' : 'en'),
+        url: staffLinkUrl(result.token, inviteMailLanguage),
         message: t('inviteMessage'),
         note: t('linkReadyText')
       });
@@ -623,7 +633,42 @@ export function AdminPage() {
             </div>
             <fieldset>
               <legend className="label">{t('counselLanguages')}</legend>
-              <LanguageChoice value={inviteLanguages} onChange={setInviteLanguages} />
+              <LanguageChoice
+                value={inviteLanguages}
+                onChange={(next) => {
+                  setInviteLanguages(next);
+                  // Someone who counsels in one language reads the email in it too; the admin can still change it.
+                  if (next.length === 1) setInviteMailLanguage(next[0]);
+                }}
+              />
+            </fieldset>
+            <fieldset>
+              <legend className="label">{t('inviteEmailLanguage')}</legend>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ['rw', t('kinyarwanda')],
+                    ['en', t('english')]
+                  ] as Array<[Language, string]>
+                ).map(([code, label]) => (
+                  <label
+                    key={code}
+                    className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold transition ${
+                      inviteMailLanguage === code ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-blue-200 bg-white text-navy-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="invite-mail-language"
+                      className="h-4 w-4 accent-blue-600"
+                      checked={inviteMailLanguage === code}
+                      onChange={() => setInviteMailLanguage(code)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-navy-600">{t('inviteEmailLanguageHint')}</p>
             </fieldset>
             {error && <Alert tone="danger">{error}</Alert>}
             <button className="btn-primary w-full" disabled={busy === 'invite' || inviteLanguages.length === 0}>

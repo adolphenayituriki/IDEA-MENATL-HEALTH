@@ -40,7 +40,7 @@ describe('links', () => {
   it('points at the public site, with /rw for Kinyarwanda and the secret after #', () => {
     expect(mail.siteUrl('/dashboard')).toBe('https://urumuri.example/dashboard');
     expect(mail.siteUrl('/dashboard', 'rw')).toBe('https://urumuri.example/rw/dashboard');
-    expect(mail.staffLinkUrl('abc123', 'rw')).toBe('https://urumuri.example/rw/staff/join#abc123');
+    expect(mail.staffLinkUrl('abc123', 'rw')).toBe('https://urumuri.example/rw/staff/join/abc123');
   });
 
   it('prefers Kinyarwanda when the counsellor speaks it', () => {

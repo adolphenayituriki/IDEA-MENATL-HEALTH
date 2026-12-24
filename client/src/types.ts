@@ -187,6 +187,8 @@ export interface StaffInvite {
   displayName: string;
   emailHint: string;
   languages: Language[];
+  /** The language the invitation email was written in. */
+  emailLanguage?: Language;
   expiresAt: string;
   createdAt: string;
 }
@@ -237,6 +239,8 @@ export type CommunityInput = Pick<AdminCommunity, 'name' | 'description' | 'rule
 
 export interface StaffLink {
   kind: 'join' | 'reset';
+  /** The language the admin chose for the invitation; null for password links. */
+  language?: Language | null;
   displayName: string;
   emailHint: string;
   languages: Language[];

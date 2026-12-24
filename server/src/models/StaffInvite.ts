@@ -13,6 +13,8 @@ const staffInviteSchema = new Schema(
     emailHint: { type: String },
     displayName: { type: String },
     languages: [{ type: String, enum: ['en', 'rw'] }],
+    // join: the language the admin chose for the email and the join page.
+    emailLanguage: { type: String, enum: ['en', 'rw'] },
     // reset: whose password it resets.
     userId: { type: Schema.Types.ObjectId, ref: 'User' },
     createdBy: { type: String, required: true },

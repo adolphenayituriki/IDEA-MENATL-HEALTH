@@ -45,7 +45,9 @@ const textField = (max: number) => z.string().trim().max(max);
 const inviteSchema = z.object({
   email: z.string().trim().email().max(254),
   displayName: z.string().trim().min(2).max(60),
-  languages: languagesField
+  languages: languagesField,
+  /** The language of the email and the join page; defaults to Kinyarwanda when they counsel in it. */
+  emailLanguage: z.enum(['en', 'rw']).optional()
 });
 
 const profileFields = {
@@ -85,6 +87,7 @@ function serializeInvite(invite: {
   displayName?: string | null;
   emailHint?: string | null;
   languages?: string[] | null;
+  emailLanguage?: string | null;
   expiresAt: Date;
   createdAt?: Date;
 }) {
@@ -93,6 +96,7 @@ function serializeInvite(invite: {
     displayName: invite.displayName ?? '',
     emailHint: invite.emailHint ?? '',
     languages: invite.languages ?? [],
+    emailLanguage: invite.emailLanguage === 'rw' || invite.emailLanguage === 'en' ? invite.emailLanguage : preferredLanguage(invite.languages),
     expiresAt: invite.expiresAt,
     createdAt: invite.createdAt
   };
@@ -170,7 +174,8 @@ adminRouter.post(
   '/invites',
   validateBody(inviteSchema),
   asyncHandler(async (req, res) => {
-    const { email, displayName, languages } = req.body as z.infer<typeof inviteSchema>;
+    const { email, displayName, languages, emailLanguage } = req.body as z.infer<typeof inviteSchema>;
+    const language = emailLanguage ?? preferredLanguage(languages);
     const emailHash = hashEmail(email);
     if (await User.exists({ emailHash, deletedAt: null })) {
       throw new ApiError(409, 'An account with this email already exists.', 'email_in_use');
@@ -185,11 +190,11 @@ adminRouter.post(
       emailHint: maskEmail(email),
       displayName,
       languages,
+      emailLanguage: language,
       createdBy: req.userId,
       expiresAt: new Date(Date.now() + JOIN_LINK_DAYS * 24 * 60 * 60_000)
     });
     // Awaited: the admin page tells the admin whether the email went out or they must send the link.
-    const language = preferredLanguage(languages);
     const mail = await sendCounsellorInviteEmail({
       to: email,
       displayName,
@@ -389,20 +394,33 @@ const linkLimiter = rateLimit({
 
 const tokenPattern = /^[A-Za-z0-9_-]{20,64}$/;
 
-async function findUsableLink(token: string) {
-  if (!tokenPattern.test(token)) return null;
-  return StaffInvite.findOne({ tokenHash: hashLinkToken(token), usedAt: null, revokedAt: null, expiresAt: { $gt: new Date() } });
-}
+type LinkProblem = 'link_invalid' | 'link_used' | 'link_replaced' | 'link_expired';
 
-const linkGone = () =>
-  new ApiError(404, 'This link has expired or was already used. Ask the Nzigira administrator for a new one.', 'link_invalid');
+const LINK_MESSAGES: Record<LinkProblem, string> = {
+  link_invalid: 'This link is not complete or not valid. Open it again from the email, or ask the Nzigira administrator for a new one.',
+  link_used: 'This link was already used. If you set up your account, sign in instead.',
+  link_replaced: 'A newer invitation replaced this link, or it was cancelled. Use the most recent email from Nzigira.',
+  link_expired: 'This link has expired. Ask the Nzigira administrator for a new one.'
+};
+
+const linkGone = (problem: LinkProblem = 'link_invalid') => new ApiError(404, LINK_MESSAGES[problem], problem);
+
+/** The link, or an error that says why it can no longer be used, so the page can say what to do next. */
+async function findUsableLink(token: string) {
+  if (!tokenPattern.test(token)) throw linkGone();
+  const invite = await StaffInvite.findOne({ tokenHash: hashLinkToken(token) });
+  if (!invite) throw linkGone();
+  if (invite.usedAt) throw linkGone('link_used');
+  if (invite.revokedAt) throw linkGone('link_replaced');
+  if (invite.expiresAt <= new Date()) throw linkGone('link_expired');
+  return invite;
+}
 
 staffRouter.get(
   '/links/:token',
   linkLimiter,
   asyncHandler(async (req, res) => {
     const invite = await findUsableLink(req.params.token);
-    if (!invite) throw linkGone();
     let displayName = invite.displayName ?? '';
     if (invite.kind === 'reset') {
       const user = await User.findOne({ _id: invite.userId, deletedAt: null, disabledAt: null }).lean();
@@ -411,6 +429,7 @@ staffRouter.get(
     }
     res.json({
       kind: invite.kind,
+      language: invite.emailLanguage === 'rw' || invite.emailLanguage === 'en' ? invite.emailLanguage : null,
       displayName,
       emailHint: invite.emailHint ?? '',
       languages: invite.languages ?? [],
@@ -426,7 +445,6 @@ staffRouter.post(
   asyncHandler(async (req, res) => {
     const body = req.body as z.infer<typeof acceptSchema>;
     const invite = await findUsableLink(req.params.token);
-    if (!invite) throw linkGone();
     const emailHash = hashEmail(body.email);
     const problems = staffPasswordProblems(body.email, body.password);
     if (problems.length) throw new ApiError(400, problems.join(' '), 'weak_password');
@@ -437,7 +455,7 @@ staffRouter.post(
       if (user.emailHash !== emailHash) {
         throw new ApiError(400, 'Use the email address you sign in with.', 'email_mismatch');
       }
-      if (!(await claim(invite._id))) throw linkGone();
+      if (!(await claim(invite._id))) throw linkGone('link_used');
       user.set('passwordHash', await bcrypt.hash(body.password, 12));
       user.set('emailCiphertext', encrypt(body.email));
       await user.save();
@@ -456,7 +474,7 @@ staffRouter.post(
     if (await User.exists({ emailHash, deletedAt: null })) {
       throw new ApiError(409, 'An account with this email already exists. Sign in instead.', 'email_in_use');
     }
-    if (!(await claim(invite._id))) throw linkGone();
+    if (!(await claim(invite._id))) throw linkGone('link_used');
 
     let user;
     try {

@@ -92,7 +92,7 @@ export const api = {
   admin: {
     staff: () =>
       http.get<{ staff: StaffMember[]; invites: StaffInvite[] }>('/admin/staff').then((response) => response.data),
-    invite: (payload: { email: string; displayName: string; languages: Language[] }) =>
+    invite: (payload: { email: string; displayName: string; languages: Language[]; emailLanguage?: Language }) =>
       http.post<{ invite: StaffInvite; token: string; emailSent?: boolean; emailConfigured?: boolean; emailReason?: string }>('/admin/invites', payload).then((response) => response.data),
     cancelInvite: (id: string) => http.delete(`/admin/invites/${id}`).then((response) => response.data),
     updateProfile: (userId: string, payload: Partial<Omit<StaffProfile, 'id'>>) =>
