@@ -285,7 +285,7 @@ adminManageRouter.delete(
         const to = decryptEmail(targetUser.emailCiphertext);
         if (to) {
           const counselorName = target.displayName;
-          const language = preferredLanguage(target.languages);
+          const language = targetUser.language === 'rw' || targetUser.language === 'en' ? targetUser.language : preferredLanguage(target.languages);
           sendInBackground(() => sendNewCounselingRequestEmail({ to, counselorName, urgency, language, kind: 'request' }));
         }
       } else if (open.length > 0) {

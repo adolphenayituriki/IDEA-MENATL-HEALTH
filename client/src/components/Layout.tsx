@@ -277,7 +277,7 @@ export function Layout() {
       >
         {/* Layout: the logo and its name first, navigation next, then quiet tools and the account on the right. */}
         <div
-          className={`page-shell relative flex items-center gap-3 transition-[height] duration-300 ${
+          className={`page-shell relative flex items-center gap-2 transition-[height] duration-300 max-[359px]:gap-1.5 sm:gap-3 ${
             scrolled ? 'h-[76px]' : 'h-[84px] sm:h-[100px]'
           }`}
         >
@@ -285,7 +285,7 @@ export function Layout() {
             {/* A little smaller than the bar, so the logo has space above and below it. */}
             <Logo
               size={scrolled ? 'md' : 'xl'}
-              className={`group-hover:scale-[1.03] ${scrolled ? '!h-12' : '!h-12 sm:!h-[3.75rem]'}`}
+              className={`group-hover:scale-[1.03] max-[359px]:!h-10 ${scrolled ? '!h-12' : '!h-12 sm:!h-[3.75rem]'}`}
             />
             <span aria-hidden="true" className="hidden h-10 w-px bg-blue-100 sm:block" />
             <span className="hidden max-w-[9rem] text-xs font-semibold leading-snug text-blue-600 sm:block">{t('headerSubtitle')}</span>
@@ -366,11 +366,12 @@ export function Layout() {
             </NavLink>
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+          {/* Narrow gaps on phones, so the bar fits a 320px screen without scrolling sideways. */}
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
             <div className="relative">
               <button
                 type="button"
-                className={`group inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold transition focus-ring ${
+                className={`group inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold transition focus-ring max-[359px]:px-2.5 ${
                   breatheOpen ? 'bg-blue-50 text-blue-700' : 'text-navy-700 hover:bg-blue-50 hover:text-blue-700'
                 }`}
                 onClick={toggleBreathe}
@@ -452,7 +453,7 @@ export function Layout() {
             <div className="relative">
               <button
                 type="button"
-                className={`relative flex h-10 w-10 items-center justify-center rounded-full border text-sm font-bold text-blue-700 transition focus-ring ${
+                className={`relative flex h-10 w-10 items-center justify-center rounded-full border text-sm font-bold text-blue-700 transition focus-ring max-[359px]:h-9 max-[359px]:w-9 ${
                   openMenu === 'user' || accountLinks.some((item) => isActive(item.to))
                     ? 'border-blue-200 bg-blue-50'
                     : 'border-blue-100 bg-white hover:bg-blue-50'
@@ -561,7 +562,7 @@ export function Layout() {
 
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 transition hover:border-blue-200 hover:bg-blue-50 focus-ring lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-blue-100 bg-white text-blue-700 transition hover:border-blue-200 hover:bg-blue-50 focus-ring max-[359px]:h-9 max-[359px]:w-9 lg:hidden"
               onClick={() => {
                 setMobileOpen((open) => !open);
                 setOpenMenu(null);

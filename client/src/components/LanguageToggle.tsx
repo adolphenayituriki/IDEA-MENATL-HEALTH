@@ -54,7 +54,7 @@ export function LanguageToggle({ variant = 'default' }: { variant?: 'default' | 
       role="radiogroup"
       aria-label={t('languageSection')}
       className={`relative grid grid-cols-2 items-center rounded-full border border-blue-100 bg-blue-50/80 p-1 shadow-inner shadow-blue-900/5 ${
-        variant === 'wide' ? 'h-11 w-full max-w-xs' : variant === 'compact' ? 'h-11 w-[96px]' : 'h-10 w-[128px]'
+        variant === 'wide' ? 'h-11 w-full max-w-xs' : variant === 'compact' ? 'h-11 w-[84px] max-[359px]:w-[76px]' : 'h-10 w-[128px]'
       }`}
     >
       <span

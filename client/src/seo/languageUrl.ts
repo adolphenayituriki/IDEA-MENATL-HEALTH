@@ -17,6 +17,12 @@ function storedLanguage(): Language | null {
   }
 }
 
+/** An invitation or password link: /staff/join/<secret>, or the older /staff/join#<secret>. */
+export function isStaffLink(pathname = window.location.pathname, hash = window.location.hash): boolean {
+  const path = pathname.replace(/^\/rw(?=\/|$)/, '').replace(/\/+$/, '');
+  return /^\/staff\/join\/[^/]+$/.test(path) || (path === '/staff/join' && hash.length > 1);
+}
+
 /** The same page in another language, keeping the query and hash. */
 export function addressFor(language: Language): string {
   const { pathname, search, hash } = window.location;
@@ -29,6 +35,16 @@ export function addressFor(language: Language): string {
  * so each address always shows its own language to them.
  */
 export function preferredLanguageRedirect(): string | null {
+  // A counsellor's link from an email opens in the email's language, whatever was chosen
+  // before on this device, and that language becomes the choice for the pages after it.
+  if (isStaffLink()) {
+    try {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, addressLanguage());
+    } catch {
+      // Private mode: the address alone decides the language.
+    }
+    return null;
+  }
   if (addressLanguage() === 'rw') {
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'rw');

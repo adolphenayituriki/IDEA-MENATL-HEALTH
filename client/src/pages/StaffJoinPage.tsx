@@ -23,7 +23,7 @@ const LINK_ERRORS: Record<string, TranslationKey> = {
  * The secret comes in the path (/staff/join/<secret>); older emails put it after "#". It is
  * then taken out of the address bar, so it does not stay in history or show in a screenshot.
  */
-function readToken(param: string | undefined): string {
+function readToken(param: string | undefined): { token: string; fresh: boolean } {
   const fromAddress = (param ?? '').trim() || window.location.hash.replace(/^#/, '').trim();
   try {
     if (fromAddress) sessionStorage.setItem(TOKEN_KEY, fromAddress);
@@ -32,9 +32,10 @@ function readToken(param: string | undefined): string {
       const clean = window.location.pathname.replace(/\/staff\/join\/[^/]+\/?$/, '/staff/join');
       window.history.replaceState(window.history.state, '', clean);
     }
-    return token;
+    // "fresh": just opened from the email or a shared link, not after a refresh or a language switch.
+    return { token, fresh: Boolean(fromAddress) };
   } catch {
-    return fromAddress;
+    return { token: fromAddress, fresh: Boolean(fromAddress) };
   }
 }
 
@@ -47,10 +48,10 @@ function forgetToken() {
 }
 
 export function StaffJoinPage() {
-  const { t } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const { refresh } = useAuth();
   const params = useParams<{ token?: string }>();
-  const [token] = useState(() => readToken(params.token));
+  const [{ token, fresh }] = useState(() => readToken(params.token));
   const [link, setLink] = useState<StaffLink | null>(null);
   const [loading, setLoading] = useState(Boolean(token));
   const [error, setError] = useState('');
@@ -71,9 +72,17 @@ export function StaffJoinPage() {
 
   useEffect(() => {
     if (!token) return;
+    let switching = false;
     api.staff
       .link(token)
       .then((data) => {
+        // Continue in the invitation's language, e.g. when an English address was shared for a
+        // Kinyarwanda invitation. Only on first opening, so the counsellor can still switch.
+        if (fresh && data.language && data.language !== language) {
+          switching = true;
+          setLanguage(data.language);
+          return;
+        }
         setLink(data);
         setForm((current) => ({ ...current, displayName: data.displayName, languages: data.languages }));
       })
@@ -83,8 +92,13 @@ export function StaffJoinPage() {
         if (known) forgetToken();
         setError(known ? t(known) : getApiError(linkError, t('errorGeneric')));
       })
-      .finally(() => setLoading(false));
-  }, [token, t]);
+      // While the page reloads in the other language, keep showing the spinner.
+      .finally(() => {
+        if (!switching) setLoading(false);
+      });
+    // Only when the link is first read; a language change reloads the page anyway.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

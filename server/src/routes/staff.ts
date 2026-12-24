@@ -80,6 +80,15 @@ const acceptSchema = z.object({
 });
 
 const OPEN_STATUSES = ['pending', 'accepted'];
+
+/**
+ * The language a counsellor reads emails in: their account's language, which starts as the
+ * language of their invitation. Very old accounts fall back to the languages they counsel in.
+ */
+function accountLanguage(language: string | null | undefined, languages?: readonly string[] | null): 'en' | 'rw' {
+  if (language === 'rw' || language === 'en') return language;
+  return preferredLanguage(languages);
+}
 const objectId = /^[a-f\d]{24}$/i;
 
 function serializeInvite(invite: {
@@ -243,7 +252,7 @@ adminRouter.patch(
 
     if (newlyApproved) {
       const displayName = profile.displayName;
-      const language = preferredLanguage(profile.languages);
+      const language = accountLanguage(user.language, profile.languages);
       sendInBackground(async () => {
         const account = await User.findById(user._id).select('+emailCiphertext').lean();
         const to = decryptEmail(account?.emailCiphertext);
@@ -289,7 +298,7 @@ adminRouter.post(
     const account = await User.findById(user._id).select('+emailCiphertext').lean();
     const to = decryptEmail(account?.emailCiphertext);
     const profile = await Counselor.findOne({ userId: user._id }).lean();
-    const language = preferredLanguage(profile?.languages);
+    const language = accountLanguage(user.language, profile?.languages);
     // Counsellors who joined before emails were stored have none on file; the admin sends the link.
     const mail = to
       ? await sendStaffPasswordResetEmail({
@@ -485,7 +494,8 @@ staffRouter.post(
         emailHint: maskEmail(body.email),
         passwordHash: await bcrypt.hash(body.password, 12),
         role: 'counsellor',
-        language: body.languages.includes('rw') ? 'rw' : 'en'
+        // The language of the invitation carries on: the site and later emails use it.
+        language: invite.emailLanguage === 'rw' || invite.emailLanguage === 'en' ? invite.emailLanguage : preferredLanguage(body.languages)
       });
       // Not visible to people until the admin approves the profile.
       await Counselor.create({
