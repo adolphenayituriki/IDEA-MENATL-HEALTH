@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -24,6 +24,8 @@ import type { AdminReports, RiskLevel } from '../../types';
 import { Alert, Spinner } from '../ui';
 
 const PERIODS = [7, 30, 90] as const;
+/** How often the overview refreshes itself while the tab is open and visible. */
+const REFRESH_MS = 60_000;
 const LEVELS: RiskLevel[] = ['low', 'moderate', 'high', 'crisis'];
 const RISK_KEYS: Record<RiskLevel, TranslationKey> = { low: 'riskLow', moderate: 'riskModerate', high: 'riskHigh', crisis: 'riskCrisis' };
 const STATUS_KEYS: Record<string, TranslationKey> = {
@@ -130,7 +132,7 @@ function Sparkline({ values }: { values: number[] }) {
     <div className="h-8" aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
-          <Area type="monotone" dataKey="value" stroke={SERIES.first} strokeWidth={2} fill={SERIES.first} fillOpacity={0.12} isAnimationActive={false} />
+          <Area type="linear" dataKey="value" stroke={SERIES.first} strokeWidth={2} fill={SERIES.first} fillOpacity={0.12} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -390,21 +392,46 @@ export function AdminReportsPanel() {
   const [error, setError] = useState('');
   const [metric, setMetric] = useState<Metric>('activePeople');
   const [showTable, setShowTable] = useState(false);
+  const [staleNote, setStaleNote] = useState(false);
+  const lastLoaded = useRef(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      setReport(await api.admin.reports(days));
-    } catch (loadError) {
-      setError(getApiError(loadError, t('errorGeneric')));
-    } finally {
-      setLoading(false);
-    }
-  }, [days, t]);
+  /** silent: a background refresh; the page is not dimmed, and on failure the last numbers stay. */
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
+      try {
+        setReport(await api.admin.reports(days));
+        lastLoaded.current = Date.now();
+        setStaleNote(false);
+      } catch (loadError) {
+        if (silent) setStaleNote(true);
+        else setError(getApiError(loadError, t('errorGeneric')));
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [days, t]
+  );
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  // Near real time: refresh every minute while the tab is visible, and at once on coming back to it.
+  // A hidden tab makes no requests, which also lets the free server plan sleep.
+  useEffect(() => {
+    const refreshIfDue = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastLoaded.current >= REFRESH_MS - 1000) void load(true);
+    };
+    const timer = window.setInterval(refreshIfDue, REFRESH_MS);
+    document.addEventListener('visibilitychange', refreshIfDue);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfDue);
+    };
   }, [load]);
 
   const dayLabel = useMemo(() => {
@@ -443,8 +470,15 @@ export function AdminReportsPanel() {
       </div>
       <div className="flex items-center gap-2">
         {report && (
-          <span className="hidden text-xs text-navy-600 sm:inline">
-            {t('reportsGenerated')} {new Date(report.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <span className="flex items-center gap-1.5 text-xs text-navy-600" aria-live="polite">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-green-600" />
+            </span>
+            <span>
+              <span className="hidden sm:inline">{t('reportsAutoRefresh')} · </span>
+              {t('reportsGenerated')} {new Date(report.generatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
           </span>
         )}
         <button type="button" className="btn-ghost px-3" onClick={() => void load()} aria-label={t('refresh')} title={t('refresh')}>
@@ -498,6 +532,7 @@ export function AdminReportsPanel() {
         {t('reportsPrivacy')}
       </p>
       {error && <Alert tone="danger">{error}</Alert>}
+      {staleNote && <p className="text-xs font-semibold text-navy-700">{t('reportsUpdateFailed')}</p>}
 
       <div className={`space-y-4 transition ${loading ? 'opacity-60' : ''}`} aria-busy={loading}>
         {/* Headline numbers, each with its change and a small trend. */}
@@ -591,15 +626,16 @@ export function AdminReportsPanel() {
                 <XAxis dataKey="label" interval={tickInterval} tick={{ fontSize: 11, fill: INK.secondary }} tickLine={false} axisLine={{ stroke: INK.axis }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: INK.secondary }} tickLine={false} axisLine={false} />
                 <Tooltip content={<ChartTooltip />} cursor={{ stroke: INK.axis, strokeWidth: 1 }} />
+                {/* Straight lines between days: a count has no values in between. */}
                 <Area isAnimationActive={false}
-                  type="monotone"
+                  type="linear"
                   dataKey={metric}
                   name={metricLabels[metric]}
                   stroke={SERIES.first}
                   strokeWidth={2}
                   fill="url(#ov-area)"
                   activeDot={{ r: 5, stroke: '#ffffff', strokeWidth: 2 }}
-                  dot={false}
+                  dot={days === 90 ? false : { r: 2.5, fill: SERIES.first, stroke: '#ffffff', strokeWidth: 1 }}
                 />
               </AreaChart>
             </ResponsiveContainer>

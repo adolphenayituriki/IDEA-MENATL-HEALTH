@@ -11,7 +11,7 @@ import { photoUrl } from '../services/profilePhoto.js';
 import { donateSample, labelConversation } from '../services/learningService.js';
 import { unseenGroupReplies } from './communities.js';
 import { decryptEmail, sendInBackground, sendNewCounselingRequestEmail } from '../services/mailService.js';
-import { decrypt, encrypt } from '../utils/crypto.js';
+import { decryptForList, encrypt } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody, languageSchema } from '../middleware/validation.js';
 import { requireRole } from '../middleware/auth.js';
@@ -71,19 +71,19 @@ function serializeRequest(request: any, options: { staff?: boolean } = {}) {
     thread.push({
       id: 'legacy-response',
       author: 'counsellor',
-      text: decrypt(request.responseCiphertext),
+      text: decryptForList(request.responseCiphertext, 'counselling reply'),
       createdAt: request.resolvedAt || request.updatedAt
     });
   }
   for (const item of request.thread || []) {
-    thread.push({ id: String(item._id), author: item.author, text: decrypt(item.ciphertext), createdAt: item.createdAt });
+    thread.push({ id: String(item._id), author: item.author, text: decryptForList(item.ciphertext, 'counselling thread'), createdAt: item.createdAt });
   }
   const lastCounsellorMessage = [...thread].reverse().find((item) => item.author === 'counsellor');
   return {
     id: String(request._id),
     language: request.language,
     urgency: request.urgency,
-    message: decrypt(request.ciphertext),
+    message: decryptForList(request.ciphertext, 'counselling request'),
     status: request.status,
     risk: { level: request.risk?.level || 'low', score: request.risk?.score || 0 },
     response: lastCounsellorMessage?.text ?? null,

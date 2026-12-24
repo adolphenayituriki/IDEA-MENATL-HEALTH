@@ -11,7 +11,7 @@ import { Message } from '../models/Message.js';
 import { MoodEntry } from '../models/MoodEntry.js';
 import { JournalEntry } from '../models/JournalEntry.js';
 import { Feedback } from '../models/Feedback.js';
-import { decrypt } from '../utils/crypto.js';
+import { decryptForList } from '../utils/crypto.js';
 import { asyncHandler, ApiError } from '../middleware/errors.js';
 import { validateBody } from '../middleware/validation.js';
 import { requireRole } from '../middleware/auth.js';
@@ -89,7 +89,7 @@ moderationRouter.get(
       posts: posts.map((post) => ({
         id: String(post._id),
         alias: post.alias,
-        content: decrypt(post.ciphertext as never),
+        content: decryptForList(post.ciphertext as never, 'moderation queue'),
         risk: post.risk,
         reports: post.reports,
         createdAt: post.createdAt,

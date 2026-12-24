@@ -15,7 +15,7 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { api, getApiError } from '../services/api';
+import { api, getApiError, getApiErrorCode } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import type {
@@ -670,22 +670,39 @@ export function DashboardPage() {
       if (quiet) setRefreshing(true);
       else setLoading(true);
       try {
-        const [queueData, inboxData, metricData, qualityData, feedbackData] = await Promise.all([
+        // Each part loads on its own: one that fails does not empty the rest of the desk.
+        const [queueResult, inboxResult, metricResult, qualityResult, feedbackResult] = await Promise.allSettled([
           api.moderation.queue(),
           api.counseling.inbox(),
           api.moderation.metrics(),
           api.moderation.modelQuality(),
           api.feedback.summary()
         ]);
-        setQueue(queueData);
-        setOpenRequests(inboxData);
-        setMetrics(metricData);
-        setQuality(qualityData);
-        setFeedback(feedbackData);
-        setUpdatedAt(new Date());
-        setError('');
-      } catch (loadError) {
-        setError(getApiError(loadError, t('errorGeneric')));
+        if (queueResult.status === 'fulfilled') setQueue(queueResult.value);
+        if (inboxResult.status === 'fulfilled') setOpenRequests(inboxResult.value);
+        if (metricResult.status === 'fulfilled') setMetrics(metricResult.value);
+        if (qualityResult.status === 'fulfilled') setQuality(qualityResult.value);
+        if (feedbackResult.status === 'fulfilled') setFeedback(feedbackResult.value);
+
+        const parts: Array<[PromiseSettledResult<unknown>, TranslationKey]> = [
+          [inboxResult, 'deskTabRequests'],
+          [queueResult, 'deskTabSafety'],
+          [metricResult, 'deskTabInsights'],
+          [qualityResult, 'deskTabInsights'],
+          [feedbackResult, 'deskTabInsights']
+        ];
+        const failed = parts.filter(([result]) => result.status === 'rejected');
+        if (failed.length === 0) {
+          setError('');
+        } else {
+          const names = [...new Set(failed.map(([, key]) => t(key)))].join(', ');
+          // A clear reason from the server (e.g. no profile linked) is worth showing as it is.
+          const reason = failed
+            .map(([result]) => (result.status === 'rejected' && getApiErrorCode(result.reason) !== 'server_error' ? getApiError(result.reason, '') : ''))
+            .find(Boolean);
+          setError(`${t('deskPartsFailed').replace('{parts}', names)}${reason ? ` ${reason}` : ''}`);
+        }
+        if (failed.length < parts.length) setUpdatedAt(new Date());
       } finally {
         setLoading(false);
         setRefreshing(false);

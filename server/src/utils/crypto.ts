@@ -41,6 +41,20 @@ export function decrypt(value: EncryptedValue | string | null | undefined): stri
   ]).toString('utf8');
 }
 
+/**
+ * decrypt() for lists shown to staff: one stored value that cannot be read (for example after
+ * the encryption key changed) gives an empty text instead of failing the whole list. Nothing
+ * of the value is logged.
+ */
+export function decryptForList(value: Parameters<typeof decrypt>[0], where: string): string {
+  try {
+    return decrypt(value);
+  } catch {
+    console.error(`Could not decrypt a stored value (${where})`);
+    return '';
+  }
+}
+
 export function hashEmail(email: string): string {
   return createHash('sha256')
     .update(email.trim().toLowerCase())
